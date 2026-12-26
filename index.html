@@ -313,7 +313,66 @@
 
   </main>
 
-  <section class="safe">
+  
+<!-- Encuesta Leon 2026-12-26 -->
+<section class="encuesta-leon" id="encuesta-juegos-proximo-video" data-namespace="ratatuinxdoficial-cmd.github.io" aria-labelledby="encuesta-juegos-proximo-video-titulo">
+  <style>
+    #encuesta-juegos-proximo-video{max-width:760px;margin:28px auto;padding:22px;border:2px solid #ff2d95;border-radius:20px;background:#160a2e;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.25);font-family:inherit}
+    #encuesta-juegos-proximo-video h2{margin:0 0 8px;font-size:1.55rem;line-height:1.2}
+    #encuesta-juegos-proximo-video p{margin:0 0 16px;opacity:.92}
+    #encuesta-juegos-proximo-video .encuesta-opciones{display:grid;gap:10px}
+    #encuesta-juegos-proximo-video .encuesta-opcion{position:relative;overflow:hidden;width:100%;text-align:left;border:1px solid rgba(255,255,255,.35);border-radius:14px;background:rgba(255,255,255,.08);color:#fff;padding:14px 16px;font:inherit;font-weight:700;cursor:pointer}
+    #encuesta-juegos-proximo-video .encuesta-opcion:hover:not(:disabled),#encuesta-juegos-proximo-video .encuesta-opcion:focus-visible{border-color:#ff2d95;outline:2px solid #00e5ff;outline-offset:2px}
+    #encuesta-juegos-proximo-video .encuesta-opcion:disabled{cursor:default;opacity:1}
+    #encuesta-juegos-proximo-video .encuesta-opcion.votada{border-color:#ff2d95;box-shadow:inset 0 0 0 1px #ff2d95}
+    #encuesta-juegos-proximo-video .encuesta-resultado{float:right;margin-left:12px;color:#ff2d95}
+    #encuesta-juegos-proximo-video .encuesta-barra{display:block;height:7px;margin-top:10px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+    #encuesta-juegos-proximo-video .encuesta-barra span{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ff2d95,#00e5ff);transition:width .5s ease}
+    #encuesta-juegos-proximo-video .encuesta-estado{margin:14px 0 0;font-size:.95rem}
+    #encuesta-juegos-proximo-video .encuesta-nota{margin:6px 0 0;font-size:.8rem;opacity:.72}
+  </style>
+  <h2 id="encuesta-juegos-proximo-video-titulo">📊 Encuesta</h2>
+  <p>¿Qué juego quieres en el próximo vídeo de RATATUIN-XD?</p>
+  <div class="encuesta-opciones">
+      <button type="button" class="encuesta-opcion" data-key="encuesta-proximo-geometry-dash"><span>🟩 Geometry Dash</span><span class="encuesta-resultado" hidden></span><span class="encuesta-barra"><span></span></span></button>
+      <button type="button" class="encuesta-opcion" data-key="encuesta-proximo-pvz"><span>🌻 Plantas vs Zombies</span><span class="encuesta-resultado" hidden></span><span class="encuesta-barra"><span></span></span></button>
+      <button type="button" class="encuesta-opcion" data-key="encuesta-proximo-minecraft"><span>⛏️ Minecraft</span><span class="encuesta-resultado" hidden></span><span class="encuesta-barra"><span></span></span></button>
+      <button type="button" class="encuesta-opcion" data-key="encuesta-proximo-roblox"><span>🧱 Roblox</span><span class="encuesta-resultado" hidden></span><span class="encuesta-barra"><span></span></span></button>
+      <button type="button" class="encuesta-opcion" data-key="encuesta-proximo-pokemon"><span>🃏 Cartas Pokémon</span><span class="encuesta-resultado" hidden></span><span class="encuesta-barra"><span></span></span></button>
+  </div>
+  <p class="encuesta-estado" aria-live="polite">Toca una opción para votar.</p>
+  <p class="encuesta-nota">Voto anónimo, uno por dispositivo. Solo se suma el número de votos de cada opción.</p>
+  <script>
+  (function(){
+    var root=document.getElementById('encuesta-juegos-proximo-video'); if(!root) return;
+    var ns=root.getAttribute('data-namespace'), buttons=[].slice.call(root.querySelectorAll('.encuesta-opcion'));
+    var status=root.querySelector('.encuesta-estado'), storageKey='encuesta-'+root.id, voted=null;
+    try{voted=localStorage.getItem(storageKey);}catch(e){}
+    function url(action,key){return 'https://abacus.jasoncameron.dev/'+action+'/'+encodeURIComponent(ns)+'/'+encodeURIComponent(key);}
+    function read(key){return fetch(url('get',key),{cache:'no-store'}).then(function(r){return r.ok?r.json():{value:0};}).then(function(d){return Number(d.value)||0;}).catch(function(){return 0;});}
+    function show(counts){
+      var total=counts.reduce(function(a,b){return a+b;},0);
+      buttons.forEach(function(btn,i){
+        var pct=total?Math.round(counts[i]*100/total):0;
+        var res=btn.querySelector('.encuesta-resultado'); res.hidden=false; res.textContent=pct+'% · '+counts[i];
+        btn.querySelector('.encuesta-barra span').style.width=pct+'%';
+        btn.disabled=!!voted; btn.classList.toggle('votada',btn.getAttribute('data-key')===voted);
+      });
+      status.textContent=voted?('✅ ¡Gracias por votar! '+total+(total===1?' voto':' votos')+' en total.'):'Toca una opción para votar.';
+    }
+    function refresh(){return Promise.all(buttons.map(function(b){return read(b.getAttribute('data-key'));})).then(show);}
+    buttons.forEach(function(btn){btn.addEventListener('click',function(){
+      if(voted) return; voted=btn.getAttribute('data-key');
+      buttons.forEach(function(b){b.disabled=true;}); status.textContent='Guardando tu voto…';
+      try{localStorage.setItem(storageKey,voted);}catch(e){}
+      fetch(url('hit',voted),{cache:'no-store'}).then(function(){return refresh();}).catch(function(){status.textContent='✅ ¡Gracias por votar!';});
+    });});
+    refresh();
+  })();
+  </script>
+</section>
+
+   <section class="safe">
     <h2>Descarga segura</h2>
     <ul>
       <li>Todos los botones llevan a la tienda oficial: Google Play en Android y App Store en iPhone.</li>

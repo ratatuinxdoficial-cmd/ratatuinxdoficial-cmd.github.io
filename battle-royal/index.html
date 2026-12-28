@@ -396,7 +396,7 @@ const skinTex=detailTex('#b57a52',1800,256,(g,w,h)=>{
  for(let i=0;i<90;i++){g.strokeStyle='rgba(120,65,40,'+(.04+Math.random()*.08)+')';g.lineWidth=1;
   g.beginPath();const x=Math.random()*w,y=Math.random()*h;g.moveTo(x,y);
   g.quadraticCurveTo(x+12-Math.random()*24,y+8,x+24-Math.random()*48,y+18);g.stroke();}});
-const navyTex=detailTex('#1b3570',3200,256,(g,w,h)=>{
+const navyTex=detailTex('#16294f',3200,256,(g,w,h)=>{
  g.strokeStyle='rgba(255,255,255,.055)';g.lineWidth=1;
  for(let x=0;x<w;x+=5){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}
  for(let y=0;y<h;y+=5){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}});
@@ -426,8 +426,8 @@ const MAT={
  skinDark:new THREE.MeshPhongMaterial({color:0xa96f49,shininess:14,specular:0x442211}),
  hair:new THREE.MeshLambertMaterial({color:0x21150e}),
  navy:new THREE.MeshLambertMaterial({map:navyTex,emissive:0x0a1430}),
- navyPlain:new THREE.MeshLambertMaterial({color:0x101f42}),
- policeVest:new THREE.MeshLambertMaterial({map:vestTex('POLICÍA','#111827','#273449')}),
+ navyPlain:new THREE.MeshLambertMaterial({color:0x14264a}),
+ policeVest:new THREE.MeshLambertMaterial({map:vestTex('POLICE','#16213c','#273449')}),
  camo:new THREE.MeshLambertMaterial({map:camoTex,emissive:0x141a0c}),
  terrorVest:new THREE.MeshLambertMaterial({map:vestTex('','#3b3528','#211d17')}),
  knit:new THREE.MeshLambertMaterial({map:knitTex}),
@@ -441,7 +441,13 @@ const MAT={
  eye:new THREE.MeshPhongMaterial({color:0x2b160c,shininess:100,specular:0xffffff}),
  mouth:new THREE.MeshLambertMaterial({color:0x7c3b32}),
  gun:new THREE.MeshPhongMaterial({color:0x191b20,shininess:55,specular:0x666677}),
- gun2:new THREE.MeshPhongMaterial({color:0x2c2f36,shininess:45,specular:0x555566})};
+ gun2:new THREE.MeshPhongMaterial({color:0x2c2f36,shininess:45,specular:0x555566}),
+ helmetPolice:new THREE.MeshPhongMaterial({color:0x1c2e57,shininess:42,specular:0x8899bb}),
+ helmetTerror:new THREE.MeshPhongMaterial({color:0x2f3527,shininess:30,specular:0x667055}),
+ lensPolice:new THREE.MeshPhongMaterial({color:0x6d5cff,shininess:120,specular:0xffffff,emissive:0x241a66}),
+ lensTerror:new THREE.MeshPhongMaterial({color:0xc07a24,shininess:120,specular:0xffffff,emissive:0x442200}),
+ maskPolice:new THREE.MeshLambertMaterial({color:0x1a2c52}),
+ maskTerror:new THREE.MeshLambertMaterial({map:knitTex})};
 function makeAvatar(kind){
  const police=kind==='police',g=new THREE.Group(),upper=new THREE.Group();
  upper.position.y=1.0;g.add(upper);
@@ -466,8 +472,8 @@ function makeAvatar(kind){
    box(hip,.11,.07,.29,MAT.olive,side*.195,-.17,0);}
   const boot=new THREE.Group();boot.position.set(0,-.90,.03);hip.add(boot);
   box(boot,.31,.11,.62,MAT.black,0,-.025,.10);
-  box(boot,.29,.20,.48,police?MAT.leather:MAT.brown,0,.08,.03);
-  sph(boot,.155,police?MAT.leather:MAT.brown,0,.045,.28,1,.62,1.15);
+  box(boot,.29,.20,.48,MAT.brown,0,.08,.03);
+  sph(boot,.155,MAT.brown,0,.045,.28,1,.62,1.15);
   for(let i=0;i<3;i++)box(boot,.20,.025,.035,MAT.silver,0,.145+i*.035,.20-i*.055,-.35);
   return hip;}
  const legL=leg(-1),legR=leg(1);
@@ -547,44 +553,35 @@ function makeAvatar(kind){
  /* cabeza */
  const head=new THREE.Group();head.position.set(0,1.28,0);head.scale.set(.94,.96,.94);upper.add(head);
  cyl(head,.16,.19,.28,MAT.skin,0,-.28,0);
- if(police){
-  sph(head,.39,MAT.skin,0,0,0,.92,1.06,.98);
-  sph(head,.30,MAT.skin,0,-.20,.10,.82,.72,.78);                 /* mandíbula */
-  sph(head,.11,MAT.skin,-.36,-.02,0,.45,.75,.65);                /* orejas */
-  sph(head,.11,MAT.skin,.36,-.02,0,.45,.75,.65);
-  sph(head,.075,MAT.skinDark,0,-.08,.38,.75,1.15,.8);            /* nariz */
-  for(const sx of[-1,1]){
-   sph(head,.085,MAT.white,sx*.145,.08,.335,1,.72,.42);
-   sph(head,.045,MAT.eye,sx*.145,.08,.39,1,1,.45);
-   sph(head,.014,MAT.white,sx*.13,.105,.425);
-   box(head,.17,.035,.035,MAT.hair,sx*.15,.205,.36,0,0,sx*-.10); /* cejas */
-   sph(head,.09,new THREE.MeshLambertMaterial({color:0xd99a72}),sx*.22,-.16,.30,1,.62,.35);}
-  torus(head,.085,.014,MAT.mouth,0,-.27,.34,0,0,Math.PI,Math.PI);
-  sph(head,.40,MAT.hair,0,.10,-.10,.94,.92,.96);                 /* pelo corto */
-  sph(head,.37,MAT.skin,0,-.03,.10,.90,1.0,.88);
-  for(const sx of[-1,1])box(head,.08,.28,.20,MAT.hair,sx*.35,.02,-.05);
-  cyl(head,.43,.46,.24,MAT.navy,0,.34,-.02,0,0,0,1,.92);         /* gorra policial */
-  sph(head,.43,MAT.navy,0,.45,-.02,1,.42,.92);
-  cyl(head,.30,.34,.045,MAT.black,0,.24,.43,0,0,0,1.25,.78);     /* visera */
-  cyl(head,.085,.085,.03,MAT.gold,0,.38,.40,Math.PI/2);
-  box(head,.72,.07,.05,MAT.gold,0,.22,.34);
- }else{
-  sph(head,.40,MAT.knit,0,0,0,.94,1.08,1.0);                     /* pasamontañas */
-  sph(head,.31,MAT.knit,0,-.24,.08,.88,.78,.82);
-  sph(head,.27,MAT.skin,0,.08,.25,1.02,.52,.62);                 /* abertura de ojos */
-  for(const sx of[-1,1]){
-   sph(head,.082,MAT.white,sx*.14,.09,.405,1,.70,.40);
-   sph(head,.043,MAT.eye,sx*.14,.09,.455,1,1,.45);
-   sph(head,.013,MAT.white,sx*.125,.115,.49);
-   box(head,.18,.045,.04,MAT.hair,sx*.15,.215,.42,0,0,sx*-.16);}
-  sph(head,.07,MAT.skinDark,0,-.05,.42,.72,1.05,.7);
-  box(head,.30,.055,.045,MAT.black,0,-.25,.36);                  /* boca cubierta */
-  for(let i=0;i<4;i++)torus(head,.34-i*.025,.012,MAT.black,0,-.16-i*.09,.16,1.15,0,0,Math.PI);
-  cyl(head,.425,.435,.17,MAT.olive,0,.30,0,0,0,0,1,.96);         /* cinta */
-  box(head,.20,.12,.04,MAT.black,0,.30,.41);
-  box(head,.10,.42,.035,MAT.olive,-.28,.02,-.38,.18,0,.18);      /* nudo de la cinta */
-  box(head,.10,.34,.035,MAT.olive,-.14,-.02,-.42,.12,0,-.12);
- }
+ /* casco + gafas + máscara, como la imagen de referencia */
+ const helmetMat=police?MAT.helmetPolice:MAT.helmetTerror;
+ const lensMat=police?MAT.lensPolice:MAT.lensTerror;
+ const maskMat=police?MAT.maskPolice:MAT.maskTerror;
+ sph(head,.39,MAT.skin,0,0,0,.92,1.06,.98);                      /* cara */
+ sph(head,.30,MAT.skin,0,-.20,.10,.82,.72,.78);                  /* mandíbula */
+ sph(head,.44,helmetMat,0,.17,-.07,.98,.90,1.0);                 /* casco */
+ sph(head,.40,helmetMat,0,.30,-.04,.96,.62,.98);                 /* cúpula del casco */
+ cyl(head,.455,.465,.11,helmetMat,0,.24,-.02,0,0,0,1,.96);       /* borde del casco */
+ box(head,.20,.13,.05,MAT.black,0,.34,.38);                      /* frontal del casco */
+ sph(head,.045,police?MAT.gold:MAT.olive,0,.34,.42,1,1,.5);      /* placa / marca */
+ for(const sx of[-1,1]){
+  sph(head,.20,helmetMat,sx*.37,-.04,-.02,.52,1.05,.95);        /* laterales / orejeras */
+  box(head,.07,.30,.16,MAT.black,sx*.39,-.26,.10,0,0,sx*.10);   /* correa de barbilla */
+  box(head,.16,.07,.30,MAT.black,sx*.38,.10,.12);               /* cinta de las gafas */
+  box(head,.05,.05,.34,MAT.black,sx*.43,.24,-.02);}             /* raíl lateral */
+ /* gafas grandes con lente de color, como en la imagen */
+ sph(head,.31,MAT.black,0,.07,.30,1.18,.46,.48);                 /* montura */
+ sph(head,.28,lensMat,0,.07,.35,1.14,.38,.42);                   /* lente */
+ box(head,.22,.028,.03,MAT.white,-.12,.14,.47,0,0,-.28);        /* brillo de la lente */
+ box(head,.10,.022,.03,MAT.white,.15,.03,.47,0,0,-.28);
+ sph(head,.07,MAT.skinDark,0,-.10,.38,.72,1.0,.75);              /* nariz */
+ /* máscara / braga cubriendo mandíbula y cuello */
+ sph(head,.32,maskMat,0,-.30,.13,.94,.76,.76);
+ sph(head,.13,MAT.skin,0,-.25,.38,1.15,.48,.36);                 /* boca visible */
+ box(head,.15,.028,.03,MAT.mouth,0,-.25,.45);
+ cyl(head,.30,.36,.30,maskMat,0,-.52,-.02,0,0,0,1,.88);          /* cuello de la máscara */
+ if(!police){box(head,.10,.34,.04,MAT.olive,-.30,-.18,-.36,.15,0,.16); /* pañuelo trasero */
+  box(head,.10,.26,.04,MAT.olive,-.15,-.22,-.40,.10,0,-.12);}
  g.userData={legL,legR,armL,armR,upper,head,gun,phase:Math.random()*6,crouchAmt:0,lean:0,flinch:0};
  return g;}
 let rival=makeAvatar('terrorist'),rivalKind='terrorist';scene.add(rival);

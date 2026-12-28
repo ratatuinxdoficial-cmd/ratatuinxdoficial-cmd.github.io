@@ -10,4 +10,5 @@ https://ratatuinxdoficial-cmd.github.io/battle-royal/
 - Armas: Pistola, Rifle, Escopeta, Francotirador y Cuchillo, con mira. Granada con daño en área y bomba de humo (con límite y recarga). Sangre roja al impactar. Sonido de disparos sintetizado con WebAudio, seco y potente con eco corto, distinto por arma (sin archivos de audio).
 - Rampas subibles a los contenedores, agacharse con un toque, tienda de ventajas con monedas (sin skins).
 - Controles: joystick + arrastrar el dedo para mirar/apuntar (móvil), WASD + ratón (PC).
+- Personajes: el niño del vídeo (gorra azul al revés con rosa, pelo rizado, camiseta celeste de rayas) contra una rata (orejas redondas rosas, hocico con nariz rosa, bigotes, dientes y cola larga rosa). Contra la máquina y como anfitrión online eres el niño y el rival es la rata; si te unes a una sala eres la rata y el rival es el niño. En el menú se ven los dos.
 - Todo el juego es un solo `index.html`.

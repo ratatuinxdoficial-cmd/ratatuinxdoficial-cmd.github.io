@@ -327,23 +327,70 @@ const bigSign=new THREE.Mesh(new THREE.PlaneGeometry(21,4.4),
  new THREE.MeshBasicMaterial({map:neonTex('BATTLE ROYAL','#ff2ea6'),transparent:false}));
 bigSign.position.set(0,9.5,-31);scene.add(bigSign);
 box(-9,5.4,-31.3,.35,10.8,.35,M(0x222233));box(9,5.4,-31.3,.35,10.8,.35,M(0x222233));
-/* ================= rival (muñeco visible; tú vas en primera persona) ================= */
-function makeAvatar(){const g=new THREE.Group();
+/* ================= rival rata (visible; tú vas en primera persona) ================= */
+function makeAvatar(kind){const g=new THREE.Group();
+ if(kind==='kid'){ /* el niño del vídeo que pasó Leon */
+  const part=(w,h,d,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));
+   m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;};
+  const sph=(r,c,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),M(c));
+   m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;g.add(m);return m;};
+  const legL=part(.42,.85,.42,0x22304d,-.24,.43,0),legR=part(.42,.85,.42,0x22304d,.24,.43,0);
+  part(.46,.18,.62,0xffffff,-.24,.09,.07);part(.46,.18,.62,0xffffff,.24,.09,.07);
+  part(.47,.07,.3,0xff5ec4,-.24,.2,.18);part(.47,.07,.3,0xff5ec4,.24,.2,.18); /* zapatillas blancas con rosa */
+  part(1.05,1.05,.55,0x7fd4ff,0,1.38,0);                                      /* camiseta celeste */
+  part(1.07,.16,.57,0xffffff,0,1.62,0);part(1.07,.16,.57,0xffffff,0,1.3,0);
+  part(1.07,.16,.57,0xffffff,0,.98,0);                                         /* rayas */
+  const armL=part(.34,.95,.34,0x7fd4ff,-.72,1.4,0);
+  sph(.16,0xf2c49b,-.72,.9,0);
+  const armR=part(.34,.95,.34,0xf2c49b,.72,1.45,.3);armR.rotation.x=1.25;
+  sph(.16,0xf2c49b,.7,1.62,.72);
+  sph(.4,0xf2c49b,0,2.3,0,1,1.02,1);                                           /* cabeza */
+  sph(.07,0x14141c,-.16,2.36,.36);sph(.07,0x14141c,.16,2.36,.36);             /* ojos */
+  sph(.05,0xe8a87c,0,2.22,.4);                                                 /* nariz */
+  part(.2,.05,.04,0xb85c4a,0,2.08,.38);                                        /* boca */
+  for(const [hx,hy,hz] of [[-.3,2.52,.18],[0,2.6,.22],[.3,2.52,.18],[-.36,2.38,-.05],[.36,2.38,-.05],[0,2.58,-.22]])
+   sph(.17,0x2b1c12,hx,hy,hz);                                                 /* pelo rizado */
+  part(.78,.22,.78,0x2456ff,0,2.74,-.04);part(.68,.09,.52,0xff5ec4,0,2.66,-.58); /* gorra azul al revés con rosa */
+  part(.14,.2,1.2,0x1c1c22,.55,1.62,.8);
+  part(.1,.1,.3,0xff7a18,.55,1.66,1.45);
+  g.userData={legL,legR,armL};return g;}
  const part=(w,h,d,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));
   m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;};
- const legL=part(.42,.85,.42,0x22304d,-.24,.43,0),legR=part(.42,.85,.42,0x22304d,.24,.43,0);
- part(.46,.18,.6,0xff3355,-.24,.09,.06);part(.46,.18,.6,0xff3355,.24,.09,.06); /* zapatillas */
- part(1.05,1.05,.55,0xff5ec4,0,1.38,0);                                        /* camiseta rosa */
- part(1.07,.3,.57,0xffd166,0,1.05,0);
- const armL=part(.34,.95,.34,0xff5ec4,-.72,1.4,0);
- const armR=part(.34,.95,.34,0xf2c49b,.72,1.45,.3);armR.rotation.x=1.25;
- part(.72,.72,.72,0xf2c49b,0,2.28,0);                                          /* cabeza */
- part(.14,.14,.06,0x1c1c22,-.17,2.34,.37);part(.14,.14,.06,0x1c1c22,.17,2.34,.37); /* ojos */
- part(.8,.24,.8,0x2456ff,0,2.72,0);part(.7,.1,.55,0x2456ff,0,2.64,-.6);        /* gorra al revés */
+ const sph=(r,c,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),M(c));
+  m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;g.add(m);return m;};
+ const FUR=0x8d93a3,FURD=0x6e7484,PINK=0xff9eb8;
+ const legL=part(.4,.85,.42,FURD,-.24,.43,0),legR=part(.4,.85,.42,FURD,.24,.43,0);
+ part(.4,.16,.72,PINK,-.24,.08,.14);part(.4,.16,.72,PINK,.24,.08,.14);       /* patas de rata */
+ part(1.02,1.05,.58,FUR,0,1.38,0);                                            /* cuerpo de rata */
+ sph(.42,0xd8dce6,0,1.32,.24,1,1.15,.55);                                     /* barriga clara */
+ part(1.04,.26,.6,0xffd166,0,1.02,0);                                         /* cinturón */
+ const armL=part(.32,.95,.32,FUR,-.7,1.4,0);
+ sph(.17,PINK,-.7,.9,0);                                                      /* garra izquierda */
+ const armR=part(.32,.95,.32,FUR,.7,1.45,.3);armR.rotation.x=1.25;
+ sph(.17,PINK,.7,1.62,.72);                                                   /* garra que agarra el arma */
+ sph(.44,FUR,0,2.3,0,1,.95,1);                                                /* cabeza de rata */
+ const snout=new THREE.Mesh(new THREE.ConeGeometry(.27,.72,18),M(0xa7adbd));
+ snout.rotation.x=Math.PI/2;snout.position.set(0,2.2,.55);snout.castShadow=true;g.add(snout);
+ sph(.11,0xff5f8f,0,2.2,.92);                                                 /* nariz rosa */
+ part(.16,.2,.05,0xffffff,0,2.02,.72);                                        /* dientes */
+ sph(.09,0x14141c,-.2,2.42,.36);sph(.09,0x14141c,.2,2.42,.36);                /* ojos */
+ sph(.03,0xffffff,-.17,2.46,.43);sph(.03,0xffffff,.23,2.46,.43);
+ for(const sx of[-1,1]){sph(.24,FUR,sx*.36,2.72,-.02,1,1,.38);               /* orejas redondas */
+  sph(.15,PINK,sx*.36,2.72,.08,1,1,.3);                                       /* interior rosa */
+  for(let i=0;i<3;i++){const w=part(.62,.018,.018,0xf2f2f7,sx*.52,2.24-i*.07,.72);
+   w.rotation.z=sx*(.12-i*.14);w.rotation.y=-sx*.35;}}                        /* bigotes */
+ part(.62,.18,.62,0x2456ff,0,2.78,-.05);part(.56,.08,.45,0x2456ff,0,2.7,-.52);/* gorra al revés entre las orejas */
+ const tailCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,1.05,-.3),
+  new THREE.Vector3(.15,.65,-.85),new THREE.Vector3(.45,.35,-1.35),
+  new THREE.Vector3(.85,.55,-1.7),new THREE.Vector3(1.05,1.05,-1.85)]);
+ const tail=new THREE.Mesh(new THREE.TubeGeometry(tailCurve,24,.065,8),M(PINK));
+ tail.castShadow=true;g.add(tail);                                            /* cola larga rosa */
  part(.14,.2,1.2,0x1c1c22,.55,1.62,.8);                                       /* su arma */
  part(.1,.1,.3,0xff7a18,.55,1.66,1.45);
  g.userData={legL,legR,armL};return g;}
-let rival=makeAvatar();scene.add(rival);
+let rival=makeAvatar('rat'),rivalKind='rat';scene.add(rival);
+let kidPreview=makeAvatar('kid');scene.add(kidPreview); /* en el menú se ven los dos: rata y niño */
+function setRivalKind(k){if(k===rivalKind)return;rivalKind=k;scene.remove(rival);rival=makeAvatar(k);scene.add(rival);}
 /* ================= arma en primera persona (solo arma y manos) ================= */
 const WEAPONS=[
  {n:'Pistola',      dmg:18,ammo:12,rate:260,auto:false,spread:.012,pellets:1,len:.42,scopeFov:50},
@@ -368,8 +415,12 @@ function buildViewGun(wi){while(view.children.length)view.remove(view.children[0
  if(wi===4){add(.05,.07,.24,M(0x3a2415),.27,-.26,-.5);              /* mango cuchillo */
   const blade=add(.012,.09,.42,new THREE.MeshLambertMaterial({color:0xdfe8f2,emissive:0x445566}),.27,-.22,-.83);
   blade.rotation.x=.12;add(.05,.02,.1,accent,.27,-.26,-.63);}
- add(.11,.11,.17,M(0xf2c49b),.27,-.3,-.48);                        /* mano */
- add(.13,.13,.3,M(0x2456ff),.29,-.35,-.27);                       /* manga */
+ const iAmRat=(typeof online!=='undefined'&&online&&!isHost);
+ if(iAmRat){add(.11,.11,.17,M(0x8d93a3),.27,-.3,-.48);              /* garra de rata */
+  add(.035,.035,.12,M(0xff9eb8),.235,-.27,-.58);add(.035,.035,.12,M(0xff9eb8),.27,-.26,-.59);
+  add(.035,.035,.12,M(0xff9eb8),.305,-.27,-.58);}                   /* dedos rosas */
+ else add(.11,.11,.17,M(0xf2c49b),.27,-.3,-.48);                    /* mano del niño */
+ add(.13,.13,.3,M(iAmRat?0x6e7484:0x7fd4ff),.29,-.35,-.27);         /* manga */
  muzzle=new THREE.Mesh(new THREE.PlaneGeometry(.34,.34),
   new THREE.MeshBasicMaterial({color:0xffc46b,transparent:true,opacity:0,side:THREE.DoubleSide}));
  muzzle.position.set(.27,-.2,-.48-w.len);view.add(muzzle);}
@@ -412,6 +463,7 @@ function respawnMe(){hp=maxHp();grenades=2;smokes=1;grenadeT=smokeT=0;updateItem
 function respawnOp(){op.hp=op.maxHp;op.dead=false;op.pos.set(0,0,-mySpawnZ);}
 function start(onlineMode){online=onlineMode;playing=true;myScore=opScore=0;
  mySpawnZ=(online&&!isHost)?-26:26;
+ setRivalKind((online&&!isHost)?'kid':'rat');kidPreview.visible=false;
  op.maxHp=100;respawnMe();respawnOp();setWeapon(1);
  $('lobby').style.display='none';$('end').style.display='none';$('hud').style.display='block';
  updateHud();msg(online?'🌐 ¡Online! Primero a 5':'🤖 Contra la máquina ('+DIFF[diff].n+'). Primero a 5');}
@@ -420,9 +472,9 @@ function endGame(){playing=false;setScope(false);
  $('endTitle').textContent=win?'🏆 ¡GANASTE!':'💀 PERDISTE';
  $('endText').textContent='Marcador '+myScore+' — '+opScore+(win?' · +50 🪙':'')+' · Monedas: 🪙 '+coins;
  $('hud').style.display='none';$('end').style.display='flex';}
-$('endBtn').onclick=()=>{$('end').style.display='none';$('lobby').style.display='block';
+$('endBtn').onclick=()=>{$('end').style.display='none';$('lobby').style.display='block';setRivalKind('rat');
  if(conn){try{conn.close();}catch(e){}conn=null;}if(peer){try{peer.destroy();}catch(e){}peer=null;}};
-$('exitBtn').onclick=()=>{playing=false;$('hud').style.display='none';$('lobby').style.display='block';
+$('exitBtn').onclick=()=>{playing=false;$('hud').style.display='none';$('lobby').style.display='block';setRivalKind('rat');
  if(conn){try{conn.close();}catch(e){}conn=null;}if(peer){try{peer.destroy();}catch(e){}peer=null;}};
 function kill(me){ /* me=true: yo elimino al rival */
  if(me){myScore++;coins+=10;msg('💥 ¡Eliminación! +10 🪙');}
@@ -877,8 +929,10 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   const t=now*.00008;
   camera.position.set(Math.sin(t)*27,9.5,Math.cos(t)*27);
   camera.lookAt(0,1.6,0);
-  rival.position.set(0,3,-0);rival.position.y=groundH(0,0);rival.rotation.y=Math.PI;
+  rival.position.set(1.6,0,0);rival.position.y=groundH(1.6,0);rival.rotation.y=Math.PI;
   rival.visible=true;
+  kidPreview.position.set(-1.6,0,0);kidPreview.position.y=groundH(-1.6,0);kidPreview.rotation.y=Math.PI;
+  kidPreview.visible=true;
  }
  renderer.render(scene,camera);}
 loop();

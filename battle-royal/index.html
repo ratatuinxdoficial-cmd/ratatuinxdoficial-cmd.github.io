@@ -403,13 +403,22 @@ const bigSign=new THREE.Mesh(new THREE.PlaneGeometry(21,4.4),
  new THREE.MeshBasicMaterial({map:neonTex('BATTLE ROYAL','#ff2ea6'),transparent:false}));
 bigSign.position.set(0,9.5,-31);scene.add(bigSign);
 box(-9,5.4,-31.3,.35,10.8,.35,M(0x222233));box(9,5.4,-31.3,.35,10.8,.35,M(0x222233));
+/* La arena urbana es SOLO del mapa 0: contenedores, rampas, edificios, neón y farolas */
+const urbanOnly=[],perimeterWalls=[],perimeterStrips=[];
+scene.children.slice().forEach(o=>{
+ if(o===sky||o===sunBall||o===sunGlow||o===ground||o===sun||o.isHemisphereLight)return;
+ const gp=o.geometry&&o.geometry.parameters;
+ if(gp&&(gp.width===66||gp.depth===66)&&o.position.y<2){perimeterWalls.push(o);return;}
+ if(gp&&o.position.y>3.4&&o.position.y<3.6&&(gp.width===66||gp.depth===66)){perimeterStrips.push(o);return;}
+ urbanOnly.push(o);});
+solids.forEach(s=>{if(s.hw<33&&s.hd<33)s.map=0;}); /* colisión urbana solo en Arena */
 /* ================= mapas elegibles ================= */
 let currentMap=+(localStorage.getItem('rb_map')||0);if(!(currentMap>=0&&currentMap<=3))currentMap=0;
 const MAPS=[
- {n:'Arena urbana',sign:'ARENA URBANA',color:'#ff2ea6',fog:0x8a3d7a,sun:0xff9a3d,ground:null},
- {n:'Desierto',sign:'DESIERTO',color:'#ffb347',fog:0xc98a4b,sun:0xffd9a0,ground:'sand'},
- {n:'Nieve',sign:'NIEVE',color:'#7ee7ff',fog:0xa8c4d8,sun:0xd8ecff,ground:'snow'},
- {n:'Selva',sign:'SELVA',color:'#19ff9b',fog:0x1d4d33,sun:0xb8ffb0,ground:'jungle'}];
+ {n:'Arena urbana',sign:'ARENA URBANA',color:'#ff2ea6',fog:0x8a3d7a,sun:0xff9a3d,ground:null,wall:0xffffff,strip:0xff2ea6,sunBall:0xffc46b,fogNear:55,fogFar:150,sunI:2.9},
+ {n:'Desierto',sign:'DESIERTO',color:'#ffb347',fog:0xd9a86a,sun:0xffe0ae,ground:'sand',wall:0xd8b083,strip:0xff9a3d,sunBall:0xfff0c0,fogNear:70,fogFar:190,sunI:3.4},
+ {n:'Nieve',sign:'NIEVE',color:'#7ee7ff',fog:0xc7dbe8,sun:0xeaf6ff,ground:'snow',wall:0xbcd6e8,strip:0x7ee7ff,sunBall:0xffffff,fogNear:42,fogFar:135,sunI:2.5},
+ {n:'Selva',sign:'SELVA',color:'#19ff9b',fog:0x24543a,sun:0xd6ffc4,ground:'jungle',wall:0x7fae7a,strip:0x19ff9b,sunBall:0xeaffc9,fogNear:38,fogFar:125,sunI:2.7}];
 const sandTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#c9a35f';g.fillRect(0,0,w,h);
  for(let i=0;i<7000;i++){g.fillStyle='rgba('+(140+Math.random()*110|0)+','+(100+Math.random()*80|0)+',40,'+(Math.random()*.4)+')';
   g.fillRect(Math.random()*w,Math.random()*h,2,2);}
@@ -463,11 +472,69 @@ mapCrate(3,0,-20,9,2.4,1.6,trunkMat);mapCrate(3,0,20,9,2.4,1.6,trunkMat);
 mapCrate(3,-20,-6,4,2,4,rockMat);mapCrate(3,20,6,4,2,4,rockMat);
 mapBarrel(3,-13,-18,trunkMat);mapBarrel(3,13,18,trunkMat);
 mapBarrel(3,14,2,leafMat);mapBarrel(3,-14,-2,leafMat);
+/* ===== layouts REALMENTE distintos por mapa ===== */
+function mapBox(map,x,y,z,w,h,d,mat,ry,rx,rz){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+ m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);m.castShadow=m.receiveShadow=true;mapGroups[map].add(m);return m;}
+function mapSph(map,x,y,z,r,mat,sx,sy,sz){const m=new THREE.Mesh(new THREE.SphereGeometry(r,18,13),mat);
+ m.position.set(x,y,z);m.scale.set(sx||1,sy||1,sz||1);m.castShadow=m.receiveShadow=true;mapGroups[map].add(m);return m;}
+function mapCyl(map,x,y,z,rt,rb,h,mat,rx,rz){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,18),mat);
+ m.position.set(x,y,z);m.rotation.set(rx||0,0,rz||0);m.castShadow=m.receiveShadow=true;mapGroups[map].add(m);return m;}
+function mapCone(map,x,y,z,r,h,mat){const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,10),mat);
+ m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;mapGroups[map].add(m);return m;}
+const darkMat=M(0x241a12),roofMat=M(0x8a5a34),stoneMat=M(0x7d7a6e),stone2Mat=M(0x5f665c);
+const waterMat=std({color:0x1d7f9e,roughness:.08,metalness:.55,envMapIntensity:1.5});
+/* DESIERTO: pueblo de adobe, torre, mercado, pozo y dunas (sin contenedores ni rampas) */
+[[-16,-14],[16,14],[-17,13],[17,-13]].forEach(([x,z],i)=>{
+ mapCrate(1,x,z,8,3.4,6,i%2?adobeMat:adobe2Mat);
+ mapBox(1,x,3.62,z,8.7,.45,6.7,roofMat);
+ mapBox(1,x+(i%2?2:-2),1.15,z+(z<0?3.03:-3.03),1.25,2.3,.08,darkMat);
+ mapBox(1,x+(i%2?-2.2:2.2),2.15,z+(z<0?3.03:-3.03),1.1,.85,.08,M(0x3a2c18));
+ for(let b=-3;b<=3;b+=1.5)mapCyl(1,x+b,3.25,z+(z<0?3.25:-3.25),.09,.09,.8,roofMat,Math.PI/2);});
+mapCrate(1,-25,-25,5,7,5,adobe2Mat);mapBox(1,-25,7.35,-25,6,.7,6,roofMat);
+mapCrate(1,25,25,5,5.5,5,adobeMat);mapBox(1,25,5.85,25,6,.7,6,roofMat);
+[[-12,24],[12,-24]].forEach(([x,z])=>{ /* puestos de mercado */
+ mapCrate(1,x,z,5,1.15,2.2,crateMat);
+ mapBox(1,x,2.75,z,5.8,.16,3.2,M(x<0?0xc2184a:0x147a8a),0,0,.10);
+ for(const dx of[-2.4,2.4])mapCyl(1,x+dx,1.45,z,0.07,0.07,2.9,roofMat);});
+mapCyl(1,0,.55,0,1.65,1.85,1.1,stoneMat);solids.push({x:0,z:0,hw:1.7,hd:1.7,top:1.1,map:1});
+mapCyl(1,0,1.12,0,1.35,1.35,.08,waterMat);
+[[-27,4,7],[27,-5,8],[-4,-28,6],[5,28,6]].forEach(([x,z,r])=>mapSph(1,x,-r*.72,z,r,M(0xd9b878),1,.32,1));
+[[-10,-25],[10,25],[-26,22],[26,-22]].forEach(([x,z])=>mapCone(1,x,1.1,z,1.7,2.4,stoneMat));
+/* NIEVE: fortaleza de hielo, cabaña, iglús, lago helado y pinos (sin ciudad) */
+mapCrate(2,0,-8,14,3.2,1.6,iceMat);mapCrate(2,-7,4,1.6,3.2,12,iceMat);mapCrate(2,7,4,1.6,3.2,12,iceMat);
+[[-7,-8],[7,-8],[-7,10],[7,10]].forEach(([x,z])=>{mapCyl(2,x,2.6,z,1.7,2.0,5.2,iceMat);
+ mapCone(2,x,6.1,z,2.1,1.9,snowMat);solids.push({x,z,hw:1.8,hd:1.8,top:5.2,map:2});});
+mapCrate(2,-17,15,8,3.2,6,trunkMat);mapBox(2,-17,4.15,15,9,.5,4.2,snowMat,0,.48);
+mapBox(2,-17,4.15,15,9,.5,4.2,snowMat,0,-.48);mapBox(2,-15,1.15,11.96,1.2,2.3,.08,darkMat);
+[[17,-16],[-18,-18]].forEach(([x,z])=>{mapSph(2,x,0,z,3.1,snowMat,1,.72,1);
+ mapSph(2,x+(x<0?2.6:-2.6),0,z+1.4,1.25,snowMat,1,.62,1);
+ solids.push({x,z,hw:2.8,hd:2.8,top:2.2,map:2});});
+const lake=new THREE.Mesh(new THREE.CircleGeometry(7,30),std({color:0x9fd4ee,roughness:.05,metalness:.65,envMapIntensity:1.7}));
+lake.rotation.x=-Math.PI/2;lake.position.set(13,.025,20);lake.scale.y=.62;lake.receiveShadow=true;mapGroups[2].add(lake);
+[[-24,2],[24,-2],[-12,-25],[12,25],[24,22],[-24,-24]].forEach(([x,z])=>mapCone(2,x,1.5,z,.75,3.2,iceMat));
+[[-27,-8],[27,8],[-3,28],[3,-28]].forEach(([x,z])=>mapSph(2,x,-1.4,z,4.4,snowMat,1,.38,1));
+/* SELVA: templo escalonado, pilares, ruinas, río y vegetación densa (sin ciudad) */
+mapCrate(3,0,0,13,1.15,13,stone2Mat);mapCrate(3,0,0,9.5,1.15,9.5,stoneMat,1.15);
+mapCrate(3,0,0,6,1.15,6,stone2Mat,2.3);mapCrate(3,0,0,3.4,2.2,3.4,stoneMat,3.45);
+mapBox(3,0,5.95,0,4.3,.55,4.3,leafMat);
+[[-12,-12],[12,-12],[-12,12],[12,12],[-12,0],[12,0]].forEach(([x,z])=>{
+ mapCyl(3,x,2.5,z,.72,.88,5,stoneMat);mapBox(3,x,5.25,z,1.9,.55,1.9,stone2Mat);
+ mapSph(3,x+.55,4.55,z+.35,.62,leafMat,1,.75,1);solids.push({x,z,hw:.85,hd:.85,top:5,map:3});});
+mapCrate(3,-19,-18,9,2.7,1.5,stone2Mat);mapCrate(3,19,18,9,2.7,1.5,stone2Mat);
+mapCrate(3,-19,18,1.5,3.6,8,stoneMat);mapCrate(3,19,-18,1.5,3.6,8,stoneMat);
+const river=new THREE.Mesh(new THREE.PlaneGeometry(5.5,58),waterMat);
+river.rotation.x=-Math.PI/2;river.position.set(17,.025,0);river.receiveShadow=true;mapGroups[3].add(river);
+mapBox(3,17,.32,0,7,.28,3.2,trunkMat); /* puente de troncos */
+for(let i=-3;i<=3;i++)mapCyl(3,17+i*.95,.55,0,.30,.30,3.4,trunkMat,Math.PI/2);
+[[-25,-6],[25,7],[-7,-24],[7,24],[-25,24],[25,-25],[-15,7],[15,-8]].forEach(([x,z],i)=>{
+ mapSph(3,x,.75,z,1.55+(i%3)*.35,i%2?leafMat:M(0x3f8a3a),1.15,.72,1);
+ mapSph(3,x+1.15,.55,z+.7,1.05,leafMat,1,.7,1);});
+[[-22,-22],[22,22],[-4,-27],[4,27]].forEach(([x,z])=>mapCone(3,x,1.25,z,1.8,2.7,rockMat));
 function applyMap(i,quiet){currentMap=clamp(i|0,0,3);localStorage.setItem('rb_map',currentMap);
  const mp=MAPS[currentMap];
- mapGroups.forEach((g,j)=>g.visible=j===currentMap);
+ mapGroups.forEach((g,j)=>g.visible=j===currentMap);urbanOnly.forEach(o=>o.visible=currentMap===0);
  ground.material.map=mp.ground?GROUND_TEX[mp.ground]:asphaltTex;ground.material.needsUpdate=true;
- scene.fog.color.setHex(mp.fog);sun.color.setHex(mp.sun);
+ scene.fog.color.setHex(mp.fog);scene.fog.near=mp.fogNear;scene.fog.far=mp.fogFar;sun.color.setHex(mp.sun);sun.intensity=mp.sunI;sunBall.material.color.setHex(mp.sunBall);wallMat.color.setHex(mp.wall);perimeterStrips.forEach(o=>o.material.color.setHex(mp.strip));
  bigSign.material.map=neonTex(mp.sign,mp.color);bigSign.material.needsUpdate=true;
  document.querySelectorAll('#maps button').forEach(b=>b.classList.toggle('on',+b.dataset.m===currentMap));
  if(!quiet&&$('mapMsg'))$('mapMsg').textContent='🗺️ Mapa: '+mp.n+'. En online manda el mapa de quien crea la sala.';}
@@ -561,6 +628,14 @@ function palm(){const g=new THREE.Group();
  for(let i=0;i<3;i++){const coco=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),std({color:0x6b4a22,roughness:.9}));
   coco.position.set(.8+i*.28,5.25,(i-1)*.3);g.add(coco);}return g;}
 [[-26,-18],[26,16],[-25,20],[25,-21]].forEach(([x,z],i)=>mapProp(3,palm(),x,z,.92+i*.1,i*1.7));
+/* props urbanos posteriores (charcos, barreras, neumáticos, conos, cables): solo Arena */
+scene.children.slice().forEach(o=>{
+ if(urbanOnly.includes(o)||perimeterWalls.includes(o)||perimeterStrips.includes(o))return;
+ if(o===sky||o===sunBall||o===sunGlow||o===ground||o===sun||mapGroups.includes(o))return;
+ if(o.isPoints||o.isSprite)return; /* polvo y nubes en todos */
+ if(o.geometry&&o.geometry.type==='ConeGeometry'&&o.position.z<-120)return; /* montañas */
+ urbanOnly.push(o);});
+applyMap(currentMap,true);
 /* grafiti RATATUIN-XD con spray en algunas paredes */
 const sprayTex=canvasTex(1024,320,(g,w,h)=>{g.clearRect(0,0,w,h);
  g.textAlign='center';g.textBaseline='middle';
@@ -697,15 +772,16 @@ function makeAvatar(kind){
   cyl(hip,.175,.145,.50,pants,0,-.24,0,0,0,0,1,.82);
   sph(hip,.145,pants,0,-.50,.015,1,.9,.9);
   box(hip,.26,.28,.09,MAT.black,0,-.50,.14,-.08);                  /* rodillera */
-  cyl(hip,.135,.11,.43,pants,0,-.72,0,0,0,0,1,.84);
+  const knee=new THREE.Group();knee.position.set(0,-.50,0);hip.add(knee);
+  cyl(knee,.135,.11,.43,pants,0,-.22,0,0,0,0,1,.84);
   {box(hip,.09,.24,.26,pants,side*.165,-.30,0);                    /* bolsillo cargo */
    box(hip,.10,.07,.27,police?MAT.navyPlain:MAT.olive,side*.17,-.17,0);}
-  const boot=new THREE.Group();boot.position.set(0,-.90,.03);hip.add(boot);
+  const boot=new THREE.Group();boot.position.set(0,-.40,.03);knee.add(boot);
   box(boot,.31,.11,.62,MAT.black,0,-.025,.10);
   box(boot,.29,.20,.48,MAT.leather,0,.08,.03);
   sph(boot,.155,MAT.leather,0,.045,.28,1,.62,1.15);
   for(let i=0;i<3;i++)box(boot,.20,.025,.035,MAT.silver,0,.145+i*.035,.20-i*.055,-.35);
-  return hip;}
+  hip.userData={knee,boot};return hip;}
  const legL=leg(-1),legR=leg(1);
  /* pelvis, cinturón y torso con chaleco táctico */
  sph(upper,.40,police?MAT.navy:MAT.camo,0,.03,0,1.08,.62,.70);
@@ -902,32 +978,52 @@ function setRivalKind(k){if(k===rivalKind)return;rivalKind=k;scene.remove(rival)
    agachado con rodillas flexionadas, salto/caída y arma siempre encarada. */
 function animateAvatar(av,dt,speed,strafe,crouching,airborne,aimPitch,running){
  const u=av.userData;if(!u||!u.legL)return;
- const moving=speed>.25;
- if(moving&&!airborne)u.phase+=dt*(4.6+speed*1.55);else u.phase+=dt*.85;
- const amp=moving?clamp(speed/5.6,.25,1):0,s=Math.sin(u.phase),c=Math.cos(u.phase);
+ u.t=(u.t||0)+dt;
+ const targetAmp=(!airborne&&speed>.25)?clamp(speed/5.4,.18,1):0;
+ u.amp=(u.amp||0)+(targetAmp-(u.amp||0))*Math.min(1,dt*7); /* arranque/frenada suaves */
+ u.spd=(u.spd||0)+(speed-(u.spd||0))*Math.min(1,dt*8);
+ const amp=u.amp;
+ if(amp>.01&&!airborne)u.phase+=dt*(2.1+u.spd*1.42); /* cadencia según velocidad, sin patinar */
+ const s=Math.sin(u.phase),c=Math.cos(u.phase);
  u.crouchAmt+=((crouching?1:0)-u.crouchAmt)*Math.min(1,dt*11);
  u.lean+=(clamp(strafe,-1,1)-u.lean)*Math.min(1,dt*8);
  u.flinch=Math.max(0,(u.flinch||0)-dt*5);
  const cr=u.crouchAmt,air=airborne?1:0;
- const stride=(running?.78:.58)*amp*(1-cr*.55);
- u.legL.rotation.x=s*stride-cr*.92+air*.48;
- u.legR.rotation.x=-s*stride-cr*.92-air*.34;
- u.legL.rotation.z=.075+u.lean*.10;u.legR.rotation.z=-.075+u.lean*.10;
- u.upper.position.y=1.0-cr*.38+Math.abs(c)*.055*amp+air*.05+Math.sin(u.phase*1.7)*.012*(1-amp);
- u.upper.rotation.x=cr*.38+amp*.10+air*.16+u.flinch*.22;
- u.upper.rotation.z=-u.lean*.13+Math.sin(u.phase)*.035*amp;
- u.upper.rotation.y=Math.sin(u.phase)*.085*amp;u.head.rotation.y=-Math.sin(u.phase)*.045*amp;
- u.head.rotation.x=clamp(-(aimPitch||0)*.55,-.45,.45)-cr*.18-u.flinch*.18;
- u.head.rotation.z=u.lean*.06;
- const bob=Math.sin(u.phase*2)*.045*amp;
- u.armL.rotation.x=-1.08+bob-cr*.18+air*.28;
- u.armR.rotation.x=-1.02-bob-cr*.14+air*.22+u.flinch*.35;
- u.armL.rotation.z=.52-u.lean*.08;u.armR.rotation.z=-.20-u.lean*.08;
- if(u.armL.userData.elbow)u.armL.userData.elbow.rotation.x=-.28-Math.abs(s)*.16*amp;
- if(u.armR.userData.elbow)u.armR.userData.elbow.rotation.x=-.42+u.flinch*.3;
- if(u.gun){u.gun.position.y=.58+Math.sin(u.phase*2)*.018*amp-cr*.05;
-  u.gun.rotation.x=-.03+clamp(-(aimPitch||0),-.55,.55)*.72+u.flinch*.28;
-  u.gun.rotation.z=Math.sin(u.phase)*.025*amp-u.lean*.05;}
+ const stride=(running?.72:.55)*amp*(1-cr*.5);
+ /* cadera: balanceo con armónico, no péndulo perfecto */
+ const swingL=s*stride+.10*Math.sin(u.phase*2)*amp,swingR=-s*stride-.10*Math.sin(u.phase*2)*amp;
+ u.legL.rotation.x=swingL-cr*.88+air*.42;
+ u.legR.rotation.x=swingR-cr*.88-air*.30;
+ u.legL.rotation.z=.055+u.lean*.09+s*.018*amp;
+ u.legR.rotation.z=-.055+u.lean*.09+s*.018*amp;
+ /* rodilla: se flexiona al avanzar la pierna (fase de balanceo) y casi recta al apoyar */
+ const kneeL=amp*(.10+.95*Math.pow(Math.max(0,-c),1.6))*(running?1.18:1)+cr*1.15+air*.55;
+ const kneeR=amp*(.10+.95*Math.pow(Math.max(0,c),1.6))*(running?1.18:1)+cr*1.15+air*.28;
+ if(u.legL.userData.knee)u.legL.userData.knee.rotation.x=kneeL;
+ if(u.legR.userData.knee)u.legR.userData.knee.rotation.x=kneeR;
+ /* tobillo: pie plano al apoyar, punta al despegar */
+ if(u.legL.userData.boot)u.legL.userData.boot.rotation.x=-(swingL+kneeL)*.72+Math.max(0,s)*.38*amp-cr*.25;
+ if(u.legR.userData.boot)u.legR.userData.boot.rotation.x=-(swingR+kneeR)*.72+Math.max(0,-s)*.38*amp-cr*.25;
+ /* pelvis: doble rebote por zancada, caída lateral y contrarrotación de hombros */
+ u.upper.position.y=1.0-cr*.38-amp*(.030+.034*Math.cos(u.phase*2))+air*.05+Math.sin(u.t*1.7)*.010*(1-amp);
+ u.upper.position.x=s*.045*amp+u.lean*.05;
+ u.upper.rotation.x=cr*.36+amp*(running?.14:.09)+air*.14+u.flinch*.22;
+ u.upper.rotation.z=-u.lean*.12+s*.045*amp;
+ u.upper.rotation.y=s*.10*amp;
+ u.head.rotation.y=-s*.055*amp; /* cabeza estabilizada mirando al frente */
+ u.head.rotation.x=clamp(-(aimPitch||0)*.55,-.45,.45)-cr*.16-u.flinch*.18+Math.cos(u.phase*2)*.018*amp;
+ u.head.rotation.z=u.lean*.05-s*.02*amp;
+ /* brazos/arma con retardo respecto a las piernas, como peso real */
+ const bob=Math.sin(u.phase*2-.55)*.05*amp,sway=Math.sin(u.phase-.45)*.035*amp;
+ u.armL.rotation.x=-1.08+bob-cr*.16+air*.26;
+ u.armR.rotation.x=-1.02-bob*.7-cr*.12+air*.20+u.flinch*.35;
+ u.armL.rotation.z=.52-u.lean*.08+sway;u.armR.rotation.z=-.20-u.lean*.08+sway;
+ if(u.armL.userData.elbow)u.armL.userData.elbow.rotation.x=-.30-Math.abs(s)*.18*amp;
+ if(u.armR.userData.elbow)u.armR.userData.elbow.rotation.x=-.44+u.flinch*.3;
+ if(u.gun){u.gun.position.y=.66+Math.sin(u.phase*2-.7)*.022*amp-cr*.05;
+  u.gun.position.x=.30+s*.012*amp;
+  u.gun.rotation.x=-.03+clamp(-(aimPitch||0),-.55,.55)*.72+u.flinch*.28+Math.sin(u.phase*2-.7)*.02*amp;
+  u.gun.rotation.z=sway-u.lean*.05;}
 }
 /* ================= arma en primera persona (solo arma y manos) ================= */
 const WEAPONS=[

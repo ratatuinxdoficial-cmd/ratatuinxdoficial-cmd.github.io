@@ -82,6 +82,29 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 #weapMenu button .ic{font-size:21px}
 #weapMenu button small{margin-left:auto;color:#ffd166;font-size:12px}
 #weapMenu button.on{background:linear-gradient(90deg,#ff7a18,#ff2ea6);box-shadow:0 0 14px #ff2ea688}
+
+/* ---------- selección de armas como Fortnite: barra de casillas por rareza ---------- */
+#hotbar{position:absolute;right:14px;bottom:302px;display:flex;gap:6px;pointer-events:auto;z-index:6}
+.slot{position:relative;width:62px;height:72px;border-radius:10px;padding:4px 3px 3px;overflow:hidden;
+ border:3px solid #ffffff55;box-shadow:0 6px 16px #000a,inset 0 0 18px #0007;color:#fff;
+ display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:0;
+ transition:transform .12s,border-color .12s,box-shadow .12s}
+.slot svg{width:52px;height:34px;filter:drop-shadow(0 3px 3px #000c);pointer-events:none}
+.slot .nm{font-size:9.5px;font-weight:1000;letter-spacing:.02em;text-shadow:0 1px 3px #000;line-height:1.05}
+.slot .am{font-size:11px;font-weight:1000;color:#ffe9a8;text-shadow:0 1px 3px #000;line-height:1.1}
+.slot .key{position:absolute;top:2px;left:4px;font-size:10px;font-weight:1000;background:#0009;
+ border:1px solid #ffffff77;border-radius:5px;padding:0 4px;line-height:1.35}
+.slot.r0{background:linear-gradient(160deg,#9aa3ad,#4c545e 70%)}
+.slot.r1{background:linear-gradient(160deg,#35b6ff,#1457c8 72%)}
+.slot.r2{background:linear-gradient(160deg,#5ee06e,#178a3c 72%)}
+.slot.r3{background:linear-gradient(160deg,#d06bff,#6d1bb0 72%)}
+.slot.r4{background:linear-gradient(160deg,#ffd94d,#c47b12 72%)}
+.slot.on{border-color:#fff;transform:translateY(-9px) scale(1.10);
+ box-shadow:0 0 0 2px #00000055,0 12px 24px #000c,0 0 22px #ffffff88;z-index:2}
+.slot.empty{filter:grayscale(.75) brightness(.65)}
+@media (max-width:760px){#hotbar{right:8px;bottom:296px;gap:4px}.slot{width:53px;height:64px;border-width:2px}
+ .slot svg{width:44px;height:29px}.slot .nm{font-size:8.5px}.slot .am{font-size:10px}}
+@media (max-height:500px){#hotbar{bottom:252px}.slot{width:50px;height:58px}.slot svg{width:42px;height:26px}}
 /* ---------- fin de partida ---------- */
 #end{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:#12082e99}
 #end .box{text-align:center;background:linear-gradient(180deg,#2b1055,#160b33);border:1px solid #ffffff44;border-radius:22px;padding:28px 34px;box-shadow:0 14px 40px #000c}
@@ -111,7 +134,7 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <p id="shopMsg" style="font-weight:800;margin:10px 0 0">Ganas monedas por eliminaciones (+10) y por ganar la partida (+50). Las ventajas son para siempre.</p></div>
 
 <div class="card how">🎮 Joystick o WASD para moverte · arrastra el dedo para mirar y apuntar ·
-botón ARMA abre el menú para elegir arma · botón FUEGO para disparar · AGACHAR con un toque · MIRA para apuntar de lejos ·
+barra de armas como Fortnite: toca una casilla, teclas 1-5, rueda o Q para cambiar · botón FUEGO para disparar · AGACHAR con un toque · MIRA para apuntar de lejos ·
 sube por las rampas a los contenedores · armas: Pistola, Rifle, Escopeta, Francotirador y Cuchillo · 💣 granada y 💨 bomba de humo con recarga.</div>
 </div></div>
 
@@ -135,13 +158,7 @@ sube por las rampas a los contenedores · armas: Pistola, Rifle, Escopeta, Franc
 <button id="bSmoke"><span class="ic">💨</span>HUMO ×1</button>
 <button id="fire"><span class="ic">🔥</span>FUEGO</button>
 </div>
-<div id="weapMenu"><h4>ELIGE ARMA</h4>
-<button data-w="0"><span class="ic">🔫</span>Pistola<small>12</small></button>
-<button data-w="1"><span class="ic">💥</span>Rifle<small>30</small></button>
-<button data-w="2"><span class="ic">🧨</span>Escopeta<small>6</small></button>
-<button data-w="3"><span class="ic">🎯</span>Francotirador<small>5</small></button>
-<button data-w="4"><span class="ic">🔪</span>Cuchillo<small>∞</small></button>
-</div></div>
+<div id="hotbar"><button class="slot r0" data-w="0"><span class="key">1</span><svg viewBox="0 0 64 40"><path fill="#fff" d="M6 12h38l4 5H24l3 6h-8l-2-6H9l-1 9H3l2-14zM20 23h9l3 12h-9z"/></svg><span class="nm">PISTOLA</span><span class="am"></span></button><button class="slot r1" data-w="1"><span class="key">2</span><svg viewBox="0 0 64 40"><path fill="#fff" d="M2 18l12-3 4-6h8l2 5h24l8 3-8 3H34l-2 6-7 1-1-7H14l-3 9H5l2-9-5-2zm25 8h7l3 10h-7z"/></svg><span class="nm">RIFLE</span><span class="am"></span></button><button class="slot r2" data-w="2"><span class="key">3</span><svg viewBox="0 0 64 40"><path fill="#fff" d="M2 20l14-4h38l8 3-8 4H30l-3 5H17l2-5H8l-4 7H0l3-8-1-2zm18 8h8l2 7h-9z"/></svg><span class="nm">ESCOPETA</span><span class="am"></span></button><button class="slot r3" data-w="3"><span class="key">4</span><svg viewBox="0 0 64 40"><path fill="#fff" d="M0 21l16-4 5-3h6l2 3h27l8 3-8 3H34l-2 5h-8l1-5H12l-3 8H3l2-8-5-2zm24-11h13v5H24zM27 28h7l3 9h-7z"/></svg><span class="nm">FRANCO</span><span class="am"></span></button><button class="slot r4" data-w="4"><span class="key">5</span><svg viewBox="0 0 64 40"><path fill="#fff" d="M8 32C24 14 42 6 60 4c-3 14-16 26-34 30l-4-6-8 6-6-2z"/></svg><span class="nm">CUCHILLO</span><span class="am"></span></button></div></div>
 
 <div id="end"><div class="box"><h2 id="endTitle">🏆 ¡GANASTE!</h2><p id="endText"></p>
 <button id="endBtn">Volver al menú</button></div></div>
@@ -496,6 +513,13 @@ function makeAvatar(kind){
  cyl(gun,.055,.055,.30,MAT.black,0,.22,.18,Math.PI/2);
  sph(gun,.035,new THREE.MeshBasicMaterial({color:0xff3344}),0,.22,.34);
  for(let i=0;i<4;i++)box(gun,.125,.035,.05,MAT.black,0,.10,.30+i*.14);
+ /* detalles del rifle del rival: madera, cargador curvo, visor y freno de boca */
+ box(gun,.10,.16,.34,police?MAT.black:MAT.brown,0,-.05,-.58,.08);
+ box(gun,.075,.26,.12,MAT.gun2,0,-.27,.10,.30);box(gun,.075,.20,.11,MAT.gun2,0,-.44,.18,.45);
+ cyl(gun,.045,.045,.24,MAT.black,0,.23,.12,Math.PI/2);
+ sph(gun,.032,new THREE.MeshBasicMaterial({color:0x66ccff}),0,.23,.25);
+ cyl(gun,.052,.052,.16,MAT.black,0,.055,1.22,Math.PI/2);
+ for(let i=0;i<4;i++)box(gun,.125,.03,.05,MAT.black,0,.10,.34+i*.15);
  /* cabeza */
  const head=new THREE.Group();head.position.set(0,1.28,0);head.scale.set(.94,.96,.94);upper.add(head);
  cyl(head,.16,.19,.28,MAT.skin,0,-.28,0);
@@ -582,36 +606,127 @@ const WEAPONS=[
  {n:'Cuchillo',     dmg:55,ammo:Infinity,rate:450,auto:false,spread:0,pellets:0,len:.4,scopeFov:72}];
 const view=new THREE.Group();view.scale.set(.72,.72,.72);view.position.set(.09,-.06,0);camera.add(view);scene.add(camera);
 let muzzle=null;
+const woodTex=detailTex('#7a4a26',700,256,(g,w,h)=>{
+ for(let i=0;i<34;i++){g.strokeStyle='rgba(45,22,8,'+(.18+Math.random()*.3)+')';
+  g.lineWidth=1+Math.random()*3;g.beginPath();const y=Math.random()*h;
+  g.moveTo(0,y);g.bezierCurveTo(w*.3,y+8-Math.random()*16,w*.7,y-8+Math.random()*16,w,y);g.stroke();}});
+const flashTex=canvasTex(256,256,(g,w,h)=>{g.clearRect(0,0,w,h);g.translate(w/2,h/2);
+ for(let i=0;i<9;i++){g.rotate(Math.PI*2/9);const gr=g.createLinearGradient(0,0,118,0);
+  gr.addColorStop(0,'rgba(255,255,230,1)');gr.addColorStop(.35,'rgba(255,190,60,.95)');
+  gr.addColorStop(1,'rgba(255,80,0,0)');g.fillStyle=gr;g.beginPath();
+  g.moveTo(0,-9);g.lineTo(118,0);g.lineTo(0,9);g.closePath();g.fill();}
+ const rg=g.createRadialGradient(0,0,0,0,0,52);rg.addColorStop(0,'rgba(255,255,240,1)');
+ rg.addColorStop(.45,'rgba(255,180,50,.9)');rg.addColorStop(1,'rgba(255,90,0,0)');
+ g.fillStyle=rg;g.beginPath();g.arc(0,0,52,0,7);g.fill();});
 function buildViewGun(wi){while(view.children.length)view.remove(view.children[0]);
- const w=WEAPONS[wi],dark=M(0x1c1c26),accent=new THREE.MeshBasicMaterial({color:0xff2ea6});
- const add=(bw,bh,bd,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd),mat);
-  m.position.set(x,y,z);view.add(m);return m;};
- if(wi!==4){add(.09,.14,w.len,dark,.27,-.23,-.45-w.len/2);         /* cuerpo/cañón */
- add(.05,.05,w.len*.7,M(0x33334d),.27,-.14,-.45-w.len/2);          /* raíl superior */
- add(.095,.03,w.len*.55,accent,.27,-.28,-.5-w.len/2);}             /* franja neón */
- if(wi===1)add(.07,.24,.11,dark,.27,-.42,-.72).rotation.x=.25;     /* cargador rifle */
- if(wi===2)add(.11,.13,.3,M(0x8a5a30),.27,-.27,-.95);              /* bomba escopeta */
- if(wi===3){const sc=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.3,12),dark);
-  sc.rotation.x=Math.PI/2;sc.position.set(.27,-.1,-.8);view.add(sc);} /* mira francotirador */
- if(wi===0)add(.08,.2,.1,dark,.27,-.36,-.5).rotation.x=.3;         /* empuñadura pistola */
- if(wi===4){add(.05,.07,.24,M(0x3a2415),.27,-.26,-.5);              /* mango cuchillo */
-  const blade=add(.012,.09,.42,new THREE.MeshLambertMaterial({color:0xdfe8f2,emissive:0x445566}),.27,-.22,-.83);
-  blade.rotation.x=.12;add(.05,.02,.1,accent,.27,-.26,-.63);}
+ const w=WEAPONS[wi];
+ const steel=new THREE.MeshPhongMaterial({color:0x2a2e35,shininess:72,specular:0x99aabb});
+ const black=new THREE.MeshPhongMaterial({color:0x14161a,shininess:38,specular:0x555566});
+ const polymer=new THREE.MeshPhongMaterial({color:0x23262b,shininess:22,specular:0x333344});
+ const wood=new THREE.MeshPhongMaterial({map:woodTex,shininess:34,specular:0x664422});
+ const tan=new THREE.MeshPhongMaterial({color:0x6d6248,shininess:24});
+ const add=(m,x,y,z,rx,ry,rz,sx,sy,sz)=>{m.position.set(x,y,z);
+  m.rotation.set(rx||0,ry||0,rz||0);m.scale.set(sx||1,sy||1,sz||1);view.add(m);return m;};
+ const box=(bw,bh,bd,mat,x,y,z,rx,ry,rz)=>add(new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd),mat),x,y,z,rx,ry,rz);
+ const cyl=(rt,rb,h,mat,x,y,z,rx,ry,rz)=>add(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,18),mat),x,y,z,rx,ry,rz);
+ const sph=(r,mat,x,y,z,sx,sy,sz)=>add(new THREE.Mesh(new THREE.SphereGeometry(r,18,14),mat),x,y,z,0,0,0,sx,sy,sz);
+ const tor=(r,t,mat,x,y,z,rx,ry,rz,arc)=>add(new THREE.Mesh(new THREE.TorusGeometry(r,t,8,24,arc||Math.PI*2),mat),x,y,z,rx,ry,rz);
+ const X=.27,Y=-.21; /* eje del cañón */
+ if(wi===0){ /* pistola tipo Glock */
+  box(.085,.105,.46,steel,X,Y,-.66);box(.09,.035,.47,black,X,Y+.065,-.66);
+  box(.075,.09,.42,polymer,X,Y-.09,-.64);
+  cyl(.026,.026,.03,MAT.black,X,Y+.01,-.90,Math.PI/2);
+  box(.018,.055,.025,black,X,Y+.11,-.86);box(.07,.045,.03,black,X,Y+.105,-.45);
+  for(let i=0;i<5;i++)box(.092,.075,.014,black,X,Y,-.48-i*.035,0,0,.18);
+  box(.07,.035,.20,black,X,Y-.15,-.72);
+  tor(.075,.014,black,X,Y-.19,-.62,0,Math.PI/2,0,Math.PI);
+  box(.025,.09,.03,steel,X,Y-.18,-.60,.35);
+  box(.082,.30,.13,polymer,X,Y-.30,-.47,.30);
+  for(let i=0;i<4;i++)box(.086,.025,.10,black,X,Y-.22-i*.065,-.50+i*.02,.30);
+  box(.09,.045,.15,black,X,Y-.455,-.42,.30);
+  sph(.02,new THREE.MeshBasicMaterial({color:0xff3344}),X,Y+.10,-.885);
+ }else if(wi===1){ /* rifle de asalto tipo M4/AK de Counter-Strike */
+  box(.10,.16,.58,steel,X,Y,-.66);box(.105,.07,.60,black,X,Y+.105,-.66);
+  for(let i=0;i<7;i++)box(.115,.025,.045,black,X,Y+.15,-.42-i*.085);
+  box(.115,.11,.10,black,X,Y+.02,-.40);                       /* ventana expulsión */
+  cyl(.025,.025,.10,steel,X+.075,Y+.03,-.48,0,0,Math.PI/2);
+  box(.09,.13,.46,polymer,X,Y-.015,-1.02);                   /* guardamanos */
+  for(let i=0;i<5;i++){box(.098,.035,.055,black,X,Y+.045,-.86-i*.09);
+   box(.098,.035,.055,black,X,Y-.075,-.86-i*.09);}
+  cyl(.030,.030,.42,steel,X,Y+.015,-1.38,Math.PI/2);
+  cyl(.047,.047,.15,black,X,Y+.015,-1.58,Math.PI/2);         /* freno de boca */
+  for(let i=0;i<3;i++)box(.10,.025,.035,MAT.black,X,Y+.015,-1.53-i*.05);
+  box(.035,.13,.035,black,X,Y+.17,-1.20);box(.09,.035,.035,black,X,Y+.235,-1.20);
+  cyl(.052,.052,.20,black,X,Y+.20,-.72,Math.PI/2);           /* punto rojo */
+  cyl(.042,.042,.012,new THREE.MeshPhongMaterial({color:0x224466,shininess:100,specular:0xaaddff}),X,Y+.20,-.825,Math.PI/2);
+  box(.075,.24,.13,steel,X,Y-.25,-.70,.22);                  /* cargador curvo */
+  box(.075,.22,.12,steel,X,Y-.42,-.76,.38);box(.08,.05,.14,black,X,Y-.53,-.82,.38);
+  tor(.07,.013,black,X,Y-.20,-.52,0,Math.PI/2,0,Math.PI);
+  box(.075,.24,.11,polymer,X,Y-.30,-.43,.38);
+  cyl(.038,.038,.30,steel,X,Y+.02,-.25,Math.PI/2);
+  box(.09,.20,.30,polymer,X,Y-.045,-.08,.10);box(.095,.26,.07,black,X,Y-.08,.08);
+ }else if(wi===2){ /* escopeta de corredera con madera */
+  box(.105,.17,.52,steel,X,Y,-.62);
+  cyl(.040,.040,.86,steel,X,Y+.045,-1.12,Math.PI/2);
+  cyl(.032,.032,.78,black,X,Y-.055,-1.08,Math.PI/2);
+  cyl(.050,.050,.10,black,X,Y+.045,-1.56,Math.PI/2);
+  sph(.022,MAT.gold,X,Y+.105,-1.48);
+  cyl(.068,.068,.34,wood,X,Y-.055,-1.08,Math.PI/2);          /* corredera */
+  for(let i=0;i<6;i++)tor(.070,.010,black,X,Y-.055,-.94-i*.055,0,0,0);
+  box(.09,.24,.42,wood,X,Y-.10,-.16,.16);box(.095,.30,.08,black,X,Y-.16,.06);
+  tor(.07,.013,black,X,Y-.20,-.50,0,Math.PI/2,0,Math.PI);
+  box(.075,.22,.11,wood,X,Y-.30,-.42,.35);
+  for(let i=0;i<3;i++){cyl(.028,.028,.11,new THREE.MeshPhongMaterial({color:0xb81f24,shininess:40}),
+    X+.075,Y-.02-i*.085,-.52);cyl(.030,.030,.025,MAT.gold,X+.075,Y+.045-i*.085,-.52);}
+ }else if(wi===3){ /* francotirador tipo AWP */
+  box(.10,.15,.62,tan,X,Y,-.68);
+  cyl(.034,.038,1.02,steel,X,Y+.035,-1.38,Math.PI/2);
+  cyl(.055,.055,.20,black,X,Y+.035,-1.92,Math.PI/2);
+  for(let i=0;i<3;i++)box(.115,.03,.04,MAT.black,X,Y+.035,-1.86-i*.07);
+  box(.09,.20,.58,tan,X,Y-.10,-.30,.08);box(.10,.30,.10,black,X,Y-.14,.02);
+  box(.085,.10,.34,tan,X,Y+.10,-.28);                        /* carrillera */
+  box(.075,.26,.13,steel,X,Y-.28,-.72,.18);
+  tor(.07,.013,black,X,Y-.20,-.52,0,Math.PI/2,0,Math.PI);
+  box(.075,.24,.11,tan,X,Y-.30,-.42,.38);
+  cyl(.018,.018,.20,steel,X+.10,Y-.02,-.48,0,0,1.05);        /* cerrojo */
+  sph(.045,black,X+.19,Y-.08,-.48);
+  cyl(.058,.058,.52,black,X,Y+.24,-.78,Math.PI/2);           /* visor */
+  cyl(.072,.062,.13,black,X,Y+.24,-1.06,Math.PI/2);
+  cyl(.058,.058,.012,new THREE.MeshPhongMaterial({color:0x1c4d7a,shininess:110,specular:0xcceeff}),X,Y+.24,-1.13,Math.PI/2);
+  cyl(.045,.045,.10,black,X,Y+.325,-.78);cyl(.04,.04,.09,black,X+.075,Y+.24,-.78,0,0,Math.PI/2);
+  box(.07,.13,.07,black,X,Y+.14,-.62);box(.07,.13,.07,black,X,Y+.14,-.94);
+  cyl(.016,.016,.42,steel,X-.07,Y-.28,-1.22,.25,0,.38);      /* bípode plegado */
+  cyl(.016,.016,.42,steel,X+.07,Y-.28,-1.22,.25,0,-.38);
+ }else{ /* cuchillo con hoja de acero y mango remachado */
+  const blade=add(new THREE.Mesh(new THREE.ConeGeometry(.062,.58,20),
+   new THREE.MeshPhongMaterial({color:0xd7e2ec,shininess:105,specular:0xffffff})),
+   X,Y+.02,-.94,-Math.PI/2,0,0,.20,1,1);
+  box(.012,.025,.42,steel,X,Y+.055,-.82);
+  box(.10,.035,.07,MAT.gold,X,Y,-.62);
+  cyl(.052,.058,.30,wood,X,Y,-.44,Math.PI/2);
+  for(let i=0;i<3;i++)sph(.018,MAT.silver,X+.05,Y,-.34-i*.09);
+  cyl(.055,.055,.035,MAT.gold,X,Y,-.28,Math.PI/2);
+ }
+ /* manos y mangas según el personaje */
  const iAmTerrorist=(typeof online!=='undefined'&&online&&!isHost);
- if(iAmTerrorist){add(.11,.11,.17,MAT.black,.27,-.3,-.48);          /* guante del terrorista */
-  add(.035,.035,.12,MAT.black,.235,-.27,-.58);add(.035,.035,.12,MAT.black,.27,-.26,-.59);
-  add(.035,.035,.12,MAT.black,.305,-.27,-.58);}
- else{add(.11,.11,.17,MAT.skin,.27,-.3,-.48);                       /* mano del policía */
-  add(.035,.035,.12,MAT.skin,.235,-.27,-.58);add(.035,.035,.12,MAT.skin,.27,-.26,-.59);
-  add(.035,.035,.12,MAT.skin,.305,-.27,-.58);}
- add(.14,.14,.32,iAmTerrorist?MAT.camo:MAT.navy,.29,-.35,-.27);     /* manga camuflaje/azul */
- add(.145,.05,.10,MAT.black,.29,-.33,-.40);                         /* reloj/correa */
- muzzle=new THREE.Mesh(new THREE.PlaneGeometry(.34,.34),
-  new THREE.MeshBasicMaterial({color:0xffc46b,transparent:true,opacity:0,side:THREE.DoubleSide}));
- muzzle.position.set(.27,-.2,-.48-w.len);view.add(muzzle);}
+ const handMat=iAmTerrorist?MAT.black:MAT.skin,sleeveMat=iAmTerrorist?MAT.camo:MAT.navy;
+ function hand(x,y,z,rz){
+  sph(.085,handMat,x,y,z,.9,1.05,1.15);
+  for(let i=0;i<4;i++)cyl(.020,.017,.13,handMat,x-.045+i*.03,y-.055,z-.045,.85,0,(i-1.5)*.10);
+  cyl(.021,.018,.12,handMat,x-.075,y+.01,z-.03,.45,0,.75);
+  cyl(.075,.09,.34,sleeveMat,x+.035,y-.10,z+.20,1.05,0,rz||0);}
+ hand(X,wi===0?Y-.27:Y-.29,wi===4?-.44:-.46,-.12);
+ if(wi===1||wi===2||wi===3)hand(X-.015,Y-.13,wi===3?-1.02:-1.04,.18); /* mano de apoyo */
+ box(.15,.045,.10,MAT.black,X+.03,Y-.40,-.25,.5);            /* reloj/correa */
+ muzzle=new THREE.Mesh(new THREE.PlaneGeometry(.52,.52),
+  new THREE.MeshBasicMaterial({map:flashTex,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
+ muzzle.position.set(X,Y+(wi===2?.045:wi===3?.035:wi===0?.01:.015),
+  wi===0?-.94:wi===1?-1.68:wi===2?-1.64:wi===3?-2.05:-.55);
+ view.add(muzzle);}
 /* ================= estado ================= */
 let playing=false,online=false,isHost=false,conn=null,peer=null;
 let myScore=0,opScore=0,hp=100,wi=1,ammo=30,lastShot=0,scoped=false,crouch=false,reloading=false;
+let ammoByWeapon=[12,30,6,5,Infinity]; /* cada casilla guarda su munición, como Fortnite */
 let pos=new THREE.Vector3(0,0,26),velY=0,yaw=0,pitch=0,onGround=true,keys={},joy={x:0,y:0};
 let mySpawnZ=26;
 let op={pos:new THREE.Vector3(0,0,-26),yaw:0,pitch:0,hp:100,maxHp:100,crouch:false,dead:false,moving:false,vel:new THREE.Vector3(),velY:0,airborne:false,speed:0,strafe:0};
@@ -643,8 +758,15 @@ function updateHud(){$('myScore').textContent=myScore;$('opScore').textContent=o
  $('vidaBar').style.background=hp<30?'linear-gradient(90deg,#ff2244,#ff7a18)':'linear-gradient(90deg,#19d66b,#a6ff5e)';
  $('rivalBar').style.width=clamp(op.hp/op.maxHp*100,0,100)+'%';
  $('wName').textContent=WEAPONS[wi].n;$('bWeap').innerHTML='<span class="ic">🔫</span>'+['PISTOLA','RIFLE','ESCOPETA','FRANCO','CUCHILLO'][wi];$('ammo').textContent=ammo===Infinity?'∞':ammo+' / '+ammoCap(wi);
+ document.querySelectorAll('#hotbar .slot').forEach((el,i)=>{el.classList.toggle('on',i===wi);
+  el.classList.toggle('empty',ammoByWeapon[i]===0);
+  el.querySelector('.am').textContent=ammoByWeapon[i]===Infinity?'∞':ammoByWeapon[i]+' / '+ammoCap(i);});
 }
-function setWeapon(i){wi=i;ammo=ammoCap(i);reloading=false;equipT=1;setScope(false);buildViewGun(i);updateHud();msg(WEAPONS[i].n);}
+const RARITY=['Común','Raro','Poco común','Épico','Legendario'];
+function setWeapon(i){if(i===wi&&playing){updateHud();return;}
+ wi=i;ammo=Math.min(ammoByWeapon[i],ammoCap(i));reloading=false;equipT=1;setScope(false);
+ buildViewGun(i);updateHud();msg(WEAPONS[i].n+' · '+RARITY[i]);}
+function cycleWeapon(dir){setWeapon((wi+dir+WEAPONS.length)%WEAPONS.length);}
 function setScope(on){scoped=on;$('scopeFx').style.display=on?'block':'none';
  $('bScope').classList.toggle('on',on);
  camera.fov=on?WEAPONS[wi].scopeFov:72;camera.updateProjectionMatrix();}
@@ -654,7 +776,7 @@ function respawnOp(){op.hp=op.maxHp;op.dead=false;op.pos.set(0,0,-mySpawnZ);}
 function start(onlineMode){online=onlineMode;playing=true;myScore=opScore=0;
  mySpawnZ=(online&&!isHost)?-26:26;
  setRivalKind((online&&!isHost)?'police':'terrorist');policePreview.visible=false;toggleWeapMenu(false);
- op.maxHp=100;respawnMe();respawnOp();setWeapon(1);
+ op.maxHp=100;ammoByWeapon=WEAPONS.map((w,i)=>ammoCap(i));wi=-1;respawnMe();respawnOp();setWeapon(1);
  $('lobby').style.display='none';$('end').style.display='none';$('hud').style.display='block';
  updateHud();msg(online?'🌐 ¡Online! Primero a 5':'🤖 Contra la máquina ('+DIFF[diff].n+'). Primero a 5');}
 function endGame(){playing=false;setScope(false);
@@ -796,7 +918,7 @@ function rayRampDist(o,dir,s){ /* rayo contra el volumen sólido bajo la pendien
 function obstacleDist(o,dir){let d=120;for(const s of solids){
  d=Math.min(d,s.rampDir?rayRampDist(o,dir,s):rayBoxDist(o,dir,s));}return d;}
 function reload(){if(reloading||ammo>=ammoCap(wi))return;reloading=true;reloadStart=performance.now();msg('Recargando…');
- setTimeout(()=>{ammo=ammoCap(wi);reloading=false;updateHud();},1050);}
+ setTimeout(()=>{ammo=ammoCap(wi);ammoByWeapon[wi]=ammo;reloading=false;updateHud();},1050);}
 let swingT=0;
 function knifeSwing(){const now=performance.now();
  if(now-lastShot<WEAPONS[4].rate)return;lastShot=now;swingT=1;
@@ -821,7 +943,7 @@ function shoot(){if(!playing||reloading)return;
  const now=performance.now(),w=WEAPONS[wi];
  if(now-lastShot<w.rate)return;
  if(ammo<=0){msg('Sin balas: recargando ↻');reload();return;}
- lastShot=now;ammo--;updateHud();
+ lastShot=now;ammo--;ammoByWeapon[wi]=ammo;updateHud();
  recoil=Math.min(1.25,recoil+[.42,.55,.95,1.15,0][wi]); /* retroceso con muelle, estilo CS */
  if(muzzle){muzzle.material.opacity=.95;muzzle.rotation.z=Math.random()*3;
   setTimeout(()=>muzzle.material.opacity=0,45);}
@@ -982,6 +1104,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;
  if(e.code==='Space'){e.preventDefault();jump();}
  if(e.code==='KeyC')setCrouch(!crouch);
  if(e.code==='KeyR')reload();
+ if(e.code==='KeyQ')cycleWeapon(1);
  if(e.code==='KeyG')throwMine('grenade');
  if(e.code==='KeyH')throwMine('smoke');
  if(e.code==='KeyV')$('bKnife').click();
@@ -994,12 +1117,11 @@ addEventListener('pointerup',()=>firing=false);
 addEventListener('pointercancel',()=>firing=false);
 $('bJump').onclick=jump;
 $('bCrouch').onclick=()=>setCrouch(!crouch);           /* AGACHAR con un toque */
-function toggleWeapMenu(force){const m=$('weapMenu'),open=force!==undefined?force:!m.classList.contains('open');
- m.classList.toggle('open',open);$('bWeap').classList.toggle('on',open);
- if(open)m.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.w===wi));}
-$('bWeap').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();toggleWeapMenu();});
-$('weapMenu').querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>{
- e.preventDefault();e.stopPropagation();toggleWeapMenu(false);setWeapon(+b.dataset.w);}));
+function toggleWeapMenu(){updateHud();} /* la barra Fortnite está siempre visible */
+$('bWeap').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();cycleWeapon(1);});
+document.querySelectorAll('#hotbar .slot').forEach(b=>b.addEventListener('pointerdown',e=>{
+ e.preventDefault();e.stopPropagation();setWeapon(+b.dataset.w);}));
+addEventListener('wheel',e=>{if(playing)cycleWeapon(e.deltaY>0?1:-1);},{passive:true});
 $('bReload').onclick=reload;
 $('bScope').onclick=()=>setScope(!scoped);
 $('bGrenade').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();throwMine('grenade');}); /* con otro dedo, sin soltar el joystick */

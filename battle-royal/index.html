@@ -66,9 +66,6 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 #exitBtn{position:absolute;top:86px;right:12px;pointer-events:auto;width:42px;height:42px;border-radius:50%;padding:0;background:#0d0622b8;font-size:17px}
 #joy{position:absolute;left:22px;bottom:22px;width:122px;height:122px;border-radius:50%;background:#ffffff1c;border:2px solid #ffffff66;pointer-events:auto;box-shadow:inset 0 0 24px #0007}
 #knob{position:absolute;left:35px;top:35px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffffdd,#ffffff55);box-shadow:0 4px 12px #0009}
-#weapChips{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
-#weapChips button{padding:8px 10px;font-size:12px;border-radius:99px;background:#0d0622b8}
-#weapChips button.on{background:linear-gradient(90deg,#ff7a18,#ff2ea6)}
 .btns{position:absolute;right:14px;bottom:14px;display:grid;grid-template-columns:58px 58px 58px;gap:8px;pointer-events:auto;align-items:end}
 .btns button{height:58px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff77;font-size:11.5px;line-height:1.25;padding:2px;text-shadow:0 1px 3px #000}
 .btns button .ic{font-size:17px;display:block}
@@ -81,7 +78,7 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 #end .box{text-align:center;background:linear-gradient(180deg,#2b1055,#160b33);border:1px solid #ffffff44;border-radius:22px;padding:28px 34px;box-shadow:0 14px 40px #000c}
 #end h2{margin:0 0 8px;font-size:36px}#end p{font-weight:900;margin:6px 0 16px}
 #end button{background:linear-gradient(90deg,#19d66b,#00c2ff);font-size:19px;padding:13px 30px}
-@media (max-height:500px){#weapChips{display:none}.btns button{height:50px;font-size:10px}#fire{height:64px}#joy{width:104px;height:104px}#knob{left:27px;top:27px}}
+@media (max-height:500px){.btns button{height:50px;font-size:10px}#fire{height:64px}#joy{width:104px;height:104px}#knob{left:27px;top:27px}}
 </style></head><body>
 <div id="game"></div>
 
@@ -105,7 +102,7 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <p id="shopMsg" style="font-weight:800;margin:10px 0 0">Ganas monedas por eliminaciones (+10) y por ganar la partida (+50). Las ventajas son para siempre.</p></div>
 
 <div class="card how">🎮 Joystick o WASD para moverte · arrastra el dedo para mirar y apuntar ·
-botón FUEGO para disparar · AGACHAR con un toque · MIRA para apuntar de lejos ·
+botón ARMA cambia de arma con un toque · botón FUEGO para disparar · AGACHAR con un toque · MIRA para apuntar de lejos ·
 sube por las rampas a los contenedores · armas: Pistola, Rifle, Escopeta, Francotirador y Cuchillo · 💣 granada y 💨 bomba de humo con recarga.</div>
 </div></div>
 
@@ -118,7 +115,6 @@ sube por las rampas a los contenedores · armas: Pistola, Rifle, Escopeta, Franc
 <div id="weapBox" class="pill"><div id="wName">Rifle</div><div id="ammo">30 / 30</div></div>
 <div id="msg"></div><button id="exitBtn" title="Salir">✕</button>
 <div id="joy"><div id="knob"></div></div>
-<div id="weapChips"></div>
 <div class="btns">
 <button id="bScope"><span class="ic">🔭</span>MIRA</button>
 <button id="bWeap"><span class="ic">🔫</span>ARMA</button>
@@ -405,8 +401,8 @@ function updateHud(){$('myScore').textContent=myScore;$('opScore').textContent=o
  $('vidaBar').style.width=clamp(hp/maxHp()*100,0,100)+'%';
  $('vidaBar').style.background=hp<30?'linear-gradient(90deg,#ff2244,#ff7a18)':'linear-gradient(90deg,#19d66b,#a6ff5e)';
  $('rivalBar').style.width=clamp(op.hp/op.maxHp*100,0,100)+'%';
- $('wName').textContent=WEAPONS[wi].n;$('ammo').textContent=ammo===Infinity?'∞':ammo+' / '+ammoCap(wi);
- document.querySelectorAll('#weapChips button').forEach((b,i)=>b.classList.toggle('on',i===wi));}
+ $('wName').textContent=WEAPONS[wi].n;$('bWeap').innerHTML='<span class="ic">🔫</span>'+['PISTOLA','RIFLE','ESCOPETA','FRANCO','CUCHILLO'][wi];$('ammo').textContent=ammo===Infinity?'∞':ammo+' / '+ammoCap(wi);
+}
 function setWeapon(i){wi=i;ammo=ammoCap(i);reloading=false;setScope(false);buildViewGun(i);updateHud();msg(WEAPONS[i].n);}
 function setScope(on){scoped=on;$('scopeFx').style.display=on?'block':'none';
  $('bScope').classList.toggle('on',on);
@@ -611,6 +607,7 @@ function shoot(){if(!playing||reloading)return;
  if(ammo===0)reload();}
 /* ===== granada 💣 y bomba de humo 💨: límite y recarga ===== */
 let grenades=2,smokes=1,grenadeT=0,smokeT=0;
+let playerVel={x:0,z:0}; /* velocidad actual: la granada sale también en movimiento */
 const projectiles=[],smokeClouds=[];
 function updateItems(){
  $('bGrenade').innerHTML='<span class="ic">💣</span>GRANADA ×'+grenades;
@@ -637,6 +634,7 @@ function throwMine(kind){
  const dir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
  const origin=pos.clone();origin.y+=1.55;origin.add(dir.clone().multiplyScalar(.6));
  const vel=dir.multiplyScalar(kind==='grenade'?16.5:13.5);vel.y+=4.2;
+ vel.x+=playerVel.x*.9;vel.z+=playerVel.z*.9; /* hereda tu movimiento al correr/saltar */
  throwItem(kind,false,origin,vel);
  msg(kind==='grenade'?'💣 ¡Granada!':'💨 ¡Humo!');
  if(online&&conn&&conn.open)conn.send({t:'throw',kind,
@@ -719,7 +717,7 @@ function smokeBlocks(a,b){ /* ¿la nube tapa la línea de visión a-b? */
 /* ================= controles: dedo arrastra cámara y mira ================= */
 let lookId=null,lx=0,ly=0;
 addEventListener('pointerdown',e=>{if(!playing)return;
- if(e.target.closest('.btns,#joy,#weapChips,#exitBtn'))return;
+ if(e.target.closest('.btns,#joy,#exitBtn'))return;
  lookId=e.pointerId;lx=e.clientX;ly=e.clientY;
  if(e.pointerType==='mouse')shoot();});
 addEventListener('pointermove',e=>{if(e.pointerId!==lookId||!playing)return;
@@ -744,14 +742,12 @@ addEventListener('pointerup',()=>firing=false);
 addEventListener('pointercancel',()=>firing=false);
 $('bJump').onclick=jump;
 $('bCrouch').onclick=()=>setCrouch(!crouch);           /* AGACHAR con un toque */
-$('bWeap').onclick=()=>setWeapon((wi+1)%WEAPONS.length);
+$('bWeap').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();setWeapon((wi+1)%WEAPONS.length);});
 $('bReload').onclick=reload;
 $('bScope').onclick=()=>setScope(!scoped);
-$('bGrenade').onclick=()=>throwMine('grenade');
-$('bSmoke').onclick=()=>throwMine('smoke');
+$('bGrenade').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();throwMine('grenade');}); /* con otro dedo, sin soltar el joystick */
+$('bSmoke').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();throwMine('smoke');});
 $('bKnife').onclick=()=>{if(wi!==4)setWeapon(4);setTimeout(()=>{if(playing)knifeSwing();},130);};
-WEAPONS.forEach((w,i)=>{const b=document.createElement('button');
- b.textContent=w.n;b.onclick=()=>setWeapon(i);$('weapChips').appendChild(b);});
 /* joystick */
 const joyEl=$('joy');let joyId=null;
 function joyMove(e){const r=joyEl.getBoundingClientRect(),c=r.width/2;
@@ -848,8 +844,9 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   if(keys.KeyW)mz-=1;if(keys.KeyS)mz+=1;if(keys.KeyA)mx-=1;if(keys.KeyD)mx+=1;
   const len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len;}
   const sp=(crouch?2.7:5.6)*(has('vel')?1.15:1),sin=Math.sin(yaw),cos=Math.cos(yaw);
-  pos.x+=(mx*cos+mz*sin)*sp*dt;
-  pos.z+=(-mx*sin+mz*cos)*sp*dt;
+  playerVel.x=(mx*cos+mz*sin)*sp;playerVel.z=(-mx*sin+mz*cos)*sp;
+  pos.x+=playerVel.x*dt;
+  pos.z+=playerVel.z*dt;
   collide(pos);
   const gh=groundH(pos.x,pos.z);
   if(onGround){

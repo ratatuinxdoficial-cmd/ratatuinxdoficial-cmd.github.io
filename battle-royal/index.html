@@ -682,7 +682,7 @@ new THREE.TextureLoader().load('data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABA
 scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.map&&o.material.isMeshStandardMaterial&&!o.material.bumpMap){
  o.material.bumpMap=o.material.map;o.material.bumpScale=.6;}});
 
-/* ================= muñecos estilo CS2: policía contra rival ================= */
+/* ================= muñecos battle-royale móvil original: policía contra rival ================= */
 /* Texturas procedurales de piel, tela, camuflaje y chalecos (sin archivos externos). */
 function detailTex(base,spots,size,draw){return canvasTex(size||256,size||256,(g,w,h)=>{
  g.fillStyle=base;g.fillRect(0,0,w,h);
@@ -757,10 +757,19 @@ const MAT={
  lensPolice:std({color:0x14181f,shininess:130,specular:0xffffff,emissive:0x05070a}),
  lensRival:std({color:0x1a140e,shininess:130,specular:0xffffff,emissive:0x080503}),
  maskPolice:std({map:knitTex}),
- maskRival:std({map:knitTex})};
+ maskRival:std({map:knitTex}),
+ accentPolice:std({color:0x00b7ff,emissive:0x003d5c,roughness:.34,metalness:.08}),
+ accentRival:std({color:0xff7a1a,emissive:0x4d1d00,roughness:.36,metalness:.08})};
+const blobTex=canvasTex(256,256,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,8,w/2,h/2,w/2);
+ gr.addColorStop(0,'rgba(0,0,0,.62)');gr.addColorStop(.55,'rgba(0,0,0,.34)');gr.addColorStop(1,'rgba(0,0,0,0)');
+ g.fillStyle=gr;g.fillRect(0,0,w,h);});
+const blobMat=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,opacity:.46});
 function makeAvatar(kind){
  const police=kind==='police',g=new THREE.Group(),upper=new THREE.Group();
  upper.position.y=1.0;g.add(upper);
+ const teamAccent=police?MAT.accentPolice:MAT.accentRival;
+ const blob=new THREE.Mesh(new THREE.PlaneGeometry(1.18,1.18),blobMat.clone());
+ blob.rotation.x=-Math.PI/2;blob.position.y=.025;blob.renderOrder=2;g.add(blob);
  const add=(p,m,x,y,z,rx,ry,rz,sx,sy,sz)=>{m.position.set(x,y,z);
   m.rotation.set(rx||0,ry||0,rz||0);m.scale.set(sx||1,sy||1,sz||1);
   m.castShadow=true;p.add(m);return m;};
@@ -854,6 +863,7 @@ function makeAvatar(kind){
  cyl(gun,.055,.055,.30,MAT.black,0,.22,.18,Math.PI/2);
  sph(gun,.035,new THREE.MeshBasicMaterial({color:0xff3344}),0,.22,.34);
  for(let i=0;i<4;i++)box(gun,.125,.035,.05,MAT.black,0,.10,.30+i*.14);
+ box(gun,.148,.035,.54,teamAccent,0,.128,.34);box(gun,.148,.025,.30,MAT.white,0,-.115,.46);
  /* detalles del rifle del rival: madera, cargador curvo, visor y freno de boca */
  box(gun,.10,.16,.34,police?MAT.black:MAT.brown,0,-.05,-.58,.08);
  box(gun,.075,.26,.12,MAT.gun2,0,-.27,.10,.30);box(gun,.075,.20,.11,MAT.gun2,0,-.44,.18,.45);
@@ -1053,6 +1063,8 @@ function makeAvatar(kind){
  limb([-.36,.30,-.02],[.15,.39,.54],.072,sleeve);
  sph(grip,.092,sleeve,.27,.52,0);sph(grip,.092,sleeve,-.27,.52,0);
  sph(grip,.078,sleeve,.36,.30,-.02);sph(grip,.078,sleeve,-.36,.30,-.02);
+ sph(grip,.088,teamAccent,.36,.30,-.02,1,.52,1);sph(grip,.088,teamAccent,-.36,.30,-.02,1,.52,1);
+ sph(grip,.070,teamAccent,.17,.30,.20,1,.55,1);sph(grip,.070,teamAccent,.15,.39,.53,1,.55,1);
  function gripHand(x,y,z,rz){const h=new THREE.Group();h.position.set(x,y,z);
   h.scale.setScalar(2.38);h.rotation.z=rz||0;gun.add(h);
   const palm=new THREE.Mesh(new THREE.SphereGeometry(.072,18,14),MAT.black);
@@ -1063,7 +1075,7 @@ function makeAvatar(kind){
   th.position.set(-.065,.01,.02);th.rotation.set(.5,0,.8);h.add(th);return h;}
  gripHand(0,-.30,-.30,.15);
  gripHand(0,-.10,.52,-.1);
- g.userData={legL,legR,armL,armR,upper,head,gun,grip,phase:Math.random()*6,crouchAmt:0,lean:0,flinch:0};
+ g.userData={legL,legR,armL,armR,upper,head,gun,grip,blob,kind,seed:Math.random()*20,phase:Math.random()*6,crouchAmt:0,crouchVel:0,lean:0,flinch:0,amp:0,spd:0,airAmt:0,land:0,turn:0,accel:0};
  return g;}
 let rival=makeAvatar('rival'),rivalKind='rival';scene.add(rival);
 let policePreview=makeAvatar('police');scene.add(policePreview); /* menú: policía y rival */
@@ -1084,39 +1096,86 @@ function attachRealModel(av,kind){
   bb.getSize(size);bb.getCenter(ctr);
   const sc=1.86/(size.y||1.9);model.scale.setScalar(sc);
   model.position.set(-ctr.x*sc,-bb.min.y*sc,-ctr.z*sc);
-  const legU={uPhase:{value:0},uAmp:{value:0},uCrouch:{value:0},uAir:{value:0}};
+  const police=kind==='police';
+  const accent=new THREE.Color(police?0x25bfff:0xff7a1a);
+  const accent2=new THREE.Color(police?0x7ee7ff:0xffd166);
+  const tint=new THREE.Vector3(police?.80:1.20,police?1.02:.95,police?1.24:.76);
+  const legU={uPhase:{value:0},uAmp:{value:0},uCrouch:{value:0},uAir:{value:0},
+   uLean:{value:0},uTurn:{value:0},uLand:{value:0},uStride:{value:1},uTime:{value:0},
+   uAccent:{value:accent},uAccent2:{value:accent2},uTint:{value:tint}};
   av.userData.legU=legU;
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;
    if(o.material){o.material=o.material.clone();
+    /* acabado battle-royale móvil original: color vivo, tela mate y brillo controlado */
+    o.material.roughness=.58;o.material.metalness=.06;o.material.envMapIntensity=1.18;
+    if(o.material.normalScale)o.material.normalScale.set(1.24,1.24);
+    if(o.material.emissive)o.material.emissive.copy(accent).multiplyScalar(.035);
     if(o.material.map)o.material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
      o.material.onBeforeCompile=sh=>{Object.assign(sh.uniforms,legU);
-      sh.vertexShader='uniform float uPhase,uAmp,uCrouch,uAir;varying vec3 vLocal;\n'+sh.vertexShader.replace(
+      sh.vertexShader=('uniform float uPhase,uAmp,uCrouch,uAir,uLean,uTurn,uLand,uStride,uTime;varying vec3 vLocal;\n'+sh.vertexShader).replace(
        '#include <begin_vertex>',`#include <begin_vertex>
         vLocal=position;
         {float side=sign(position.x);
+         float p=uPhase+(side<0.0?0.0:3.14159265);
+         float swing=sin(p)+0.10*sin(2.0*p+side*0.35);
+         float swingPulse=pow(max(0.0,-cos(p)),1.35);
+         float loadPulse=pow(max(0.0,sin(p-0.45)),6.0);
+         float toePulse=pow(max(0.0,-cos(p+0.25)),2.0);
          float sideBlend=smoothstep(0.015,0.09,abs(position.x));
-         float legMask=(1.0-smoothstep(-0.02,0.12,position.y))*sideBlend;
-         float s=sin(uPhase),c=cos(uPhase);
-         float hipA=(s*0.62*uAmp*(side<0.0?1.0:-1.0)-uCrouch*0.72+uAir*(side<0.0?0.38:-0.22))*legMask;
-         float kneeA=((0.10+0.85*pow(max(0.0,side*c),1.6))*uAmp+uCrouch*0.95+uAir*(side<0.0?0.55:0.28))*legMask;
-         float ankA=-(hipA+kneeA*0.7)*0.55;
-         vec3 p=transformed;
-         if(p.y<-0.80){float dy=p.y+0.80,dz=p.z,ca=cos(ankA),sa=sin(ankA);
-          p.y=-0.80+dy*ca-dz*sa;p.z=dy*sa+dz*ca;}
-         if(p.y<-0.44){float dy=p.y+0.44,dz=p.z,ca=cos(kneeA),sa=sin(kneeA);
-          p.y=-0.44+dy*ca-dz*sa;p.z=dy*sa+dz*ca;}
-         {float dy=p.y-0.02,dz=p.z,ca=cos(hipA),sa=sin(hipA);
-          p.y=0.02+dy*ca-dz*sa;p.z=dy*sa+dz*ca;}
-         transformed=mix(transformed,p,legMask);}`);
-      sh.fragmentShader='varying vec3 vLocal;\n'+sh.fragmentShader.replace(
-       '#include <clipping_planes_fragment>',
-       'if(abs(vLocal.x)>0.30&&vLocal.y<0.60&&vLocal.y>-0.20)discard;\n#include <clipping_planes_fragment>');};
-     o.material.customProgramCacheKey=()=>'legwalk-grip';}}});
+         float legMask=(1.0-smoothstep(-0.04,0.16,position.y))*sideBlend;
+         float hipA=(swing*0.56*uStride*uAmp-uCrouch*0.66+uAir*(side<0.0?0.34:-0.20)-uLand*0.20+uLean*side*0.045)*legMask;
+         float kneeA=((0.055+0.88*swingPulse+0.13*loadPulse)*uAmp+uCrouch*0.98+uAir*(side<0.0?0.52:0.30)+uLand*0.42)*legMask;
+         float ankA=(-(hipA+kneeA*0.68)*0.52+toePulse*0.30*uAmp-loadPulse*0.10*uAmp)*legMask;
+         vec3 q=transformed;
+         float lower=(1.0-smoothstep(-0.88,-0.38,q.y))*legMask;
+         float shin=(1.0-smoothstep(-0.52,-0.05,q.y))*legMask;
+         q.y+=(0.040*swingPulse+0.012*loadPulse)*uAmp*lower;
+         q.x+=side*(0.016*uAmp+0.030*abs(uLean)+0.020*swingPulse*uAmp)*shin;
+         q.x+=-uTurn*0.028*swing*uAmp*shin;
+         if(q.y<-0.80){float dy=q.y+0.80,dz=q.z,ca=cos(ankA),sa=sin(ankA);
+          q.y=-0.80+dy*ca-dz*sa;q.z=dy*sa+dz*ca;}
+         if(q.y<-0.44){float dy=q.y+0.44,dz=q.z,ca=cos(kneeA),sa=sin(kneeA);
+          q.y=-0.44+dy*ca-dz*sa;q.z=dy*sa+dz*ca;}
+         {float dy=q.y-0.02,dz=q.z,ca=cos(hipA),sa=sin(hipA);
+          q.y=0.02+dy*ca-dz*sa;q.z=dy*sa+dz*ca;}
+         float torso=smoothstep(0.02,0.62,position.y);
+         float twist=(0.050*sin(uPhase-0.35)*uAmp+0.018*sin(uTime*0.7)*(1.0-uAmp))*torso;
+         float tc=cos(twist),ts=sin(twist);
+         vec2 xz=mat2(tc,-ts,ts,tc)*q.xz;q.x=xz.x;q.z=xz.y;
+         float chest=smoothstep(0.18,0.55,position.y)*(1.0-smoothstep(0.68,0.92,position.y));
+         float breath=1.0+0.010*sin(uTime*1.55)*(1.0-uAmp)*chest;
+         q.x*=breath;q.z*=breath;
+         q.x+=(0.018*sin(uPhase-0.5)*uAmp+0.010*sin(uTime*0.43)*(1.0-uAmp))*torso;
+         transformed=mix(transformed,q,max(legMask,torso));}`);
+      sh.fragmentShader=('uniform vec3 uAccent,uAccent2,uTint;varying vec3 vLocal;\n'+sh.fragmentShader)
+       .replace('#include <clipping_planes_fragment>',
+        'if(abs(vLocal.x)>0.30&&vLocal.y<0.60&&vLocal.y>-0.20)discard;\n#include <clipping_planes_fragment>')
+       .replace('#include <map_fragment>',`#include <map_fragment>
+        {float lum=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
+         vec3 graded=mix(vec3(lum),diffuseColor.rgb,1.34);
+         graded=pow(max(graded,vec3(0.0)),vec3(0.78))*1.16;
+         graded=(graded-0.5)*1.08+0.5;
+         graded=mix(graded,graded*uTint,0.16);
+         float fb=smoothstep(0.04,0.12,abs(vLocal.z));
+         float chestBand=(smoothstep(0.395,0.445,vLocal.y)*(1.0-smoothstep(0.50,0.55,vLocal.y)))
+          *(1.0-smoothstep(0.26,0.32,abs(vLocal.x)))*fb;
+         float shinBand=(smoothstep(-0.695,-0.655,vLocal.y)*(1.0-smoothstep(-0.615,-0.575,vLocal.y)))
+          *smoothstep(0.03,0.07,abs(vLocal.x))*(1.0-smoothstep(0.24,0.30,abs(vLocal.x)));
+         float helmBand=(smoothstep(0.765,0.805,vLocal.y)*(1.0-smoothstep(0.845,0.885,vLocal.y)))
+          *(1.0-smoothstep(0.24,0.31,abs(vLocal.x)));
+         float accentMask=max(chestBand*0.75,max(shinBand*0.65,helmBand*0.50));
+         diffuseColor.rgb=mix(clamp(graded,0.0,1.25),uAccent,accentMask*0.58);}`)
+       .replace('#include <opaque_fragment>',`
+        {float fres=pow(1.0-max(dot(normalize(normal),normalize(vViewPosition)),0.0),3.0);
+         outgoingLight+=uAccent*fres*0.38+uAccent2*fres*fres*0.18;
+         outgoingLight*=1.04+0.05*max(normal.y,0.0);}
+        #include <opaque_fragment>`);};
+     o.material.customProgramCacheKey=()=>'mobile-avatar-'+kind;}}});
   const holder=new THREE.Group();holder.add(model);av.add(holder);
   av.userData.glb=holder;
   /* oculta el muneco procedural, deja solo el rifle entre las manos */
   const gun=av.userData.gun;
-  av.children.slice().forEach(ch=>{if(ch!==holder&&ch!==av.userData.upper)ch.visible=false;});
+  av.children.slice().forEach(ch=>{if(ch!==holder&&ch!==av.userData.upper&&ch!==av.userData.blob)ch.visible=false;});
   if(av.userData.upper)av.userData.upper.children.slice().forEach(ch=>{if(ch!==gun&&ch!==av.userData.grip)ch.visible=false;});
    if(av.userData.grip)av.userData.grip.visible=true;
  }).catch(()=>{});}
@@ -1125,60 +1184,95 @@ attachRealModel(rival,'rival');attachRealModel(policePreview,'police');
    agachado con rodillas flexionadas, salto/caída y arma siempre encarada. */
 function animateAvatar(av,dt,speed,strafe,crouching,airborne,aimPitch,running){
  const u=av.userData;if(!u||!u.legL)return;
- u.t=(u.t||0)+dt;
- const targetAmp=(!airborne&&speed>.25)?clamp(speed/5.4,.18,1):0;
- u.amp=(u.amp||0)+(targetAmp-(u.amp||0))*Math.min(1,dt*7); /* arranque/frenada suaves */
- u.spd=(u.spd||0)+(speed-(u.spd||0))*Math.min(1,dt*8);
+ dt=clamp(dt||0.016,0.001,0.05);u.t=(u.t||0)+dt;
+ const seed=u.seed||0,sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+ const damp=(rate)=>1-Math.exp(-dt*rate);
+ /* velocidad y aceleración suavizadas: arranca y frena con peso, no de golpe */
+ const rawAccel=clamp((speed-(u.prevSpeed===undefined?speed:u.prevSpeed))/dt,-8,8);
+ u.prevSpeed=speed;u.accel+=(rawAccel-u.accel)*damp(5);
+ u.spd+=(speed-u.spd)*damp(speed>u.spd?7:5);
+ const targetAmp=airborne?u.amp:sstep(.15,1.25,speed)*clamp(.35+speed/5.2,.35,1);
+ u.amp+=(targetAmp-u.amp)*damp(targetAmp>u.amp?6.5:4.2);
  const amp=u.amp;
- if(amp>.01&&!airborne)u.phase+=dt*(2.1+u.spd*1.42); /* cadencia según velocidad, sin patinar */
+ /* cadencia con variación lenta y asimetría leve: ningún ciclo es idéntico */
+ const cycleVar=1+.025*Math.sin(u.t*.37+seed)+.018*Math.sin(u.phase*.5+seed*2);
+ if(amp>.01&&!airborne)u.phase+=dt*Math.PI*2*clamp(.72+u.spd*.165,.78,1.86)*cycleVar;
  const s=Math.sin(u.phase),c=Math.cos(u.phase);
- u.crouchAmt+=((crouching?1:0)-u.crouchAmt)*Math.min(1,dt*11);
- u.lean+=(clamp(strafe,-1,1)-u.lean)*Math.min(1,dt*8);
- u.flinch=Math.max(0,(u.flinch||0)-dt*5);
- const cr=u.crouchAmt,air=airborne?1:0;
- const stride=(running?.72:.55)*amp*(1-cr*.5);
- /* cadera: balanceo con armónico, no péndulo perfecto */
- const swingL=s*stride+.10*Math.sin(u.phase*2)*amp,swingR=-s*stride-.10*Math.sin(u.phase*2)*amp;
- u.legL.rotation.x=swingL-cr*.88+air*.42;
- u.legR.rotation.x=swingR-cr*.88-air*.30;
- u.legL.rotation.z=.055+u.lean*.09+s*.018*amp;
- u.legR.rotation.z=-.055+u.lean*.09+s*.018*amp;
- /* rodilla: se flexiona al avanzar la pierna (fase de balanceo) y casi recta al apoyar */
- const kneeL=amp*(.10+.95*Math.pow(Math.max(0,-c),1.6))*(running?1.18:1)+cr*1.15+air*.55;
- const kneeR=amp*(.10+.95*Math.pow(Math.max(0,c),1.6))*(running?1.18:1)+cr*1.15+air*.28;
+ const strideVar=.96+.055*Math.sin(u.t*.29+seed*1.7)+.025*Math.sin(u.phase*.5);
+ /* agachado con muelle amortiguado y aterrizaje con absorción */
+ const crouchTarget=crouching?1:0;
+ u.crouchVel+=((crouchTarget-u.crouchAmt)*90-u.crouchVel*14)*dt;
+ u.crouchAmt=clamp(u.crouchAmt+u.crouchVel*dt,-.08,1.08);
+ const wasAir=u.airAmt>.55;
+ u.airAmt+=((airborne?1:0)-u.airAmt)*damp(airborne?10:12);
+ if(wasAir&&!airborne)u.land=1;
+ u.land*=Math.exp(-dt*6.5);
+ u.lean+=(clamp(strafe,-1,1)-u.lean)*damp(7);
+ let yawDelta=av.rotation.y-(u.prevYaw===undefined?av.rotation.y:u.prevYaw);
+ yawDelta=Math.atan2(Math.sin(yawDelta),Math.cos(yawDelta));u.prevYaw=av.rotation.y;
+ u.turn+=(clamp(yawDelta/dt,-3,3)-u.turn)*damp(6);
+ u.flinch=Math.max(0,(u.flinch||0)-dt*4.2);
+ const cr=clamp(u.crouchAmt,0,1),air=u.airAmt,land=u.land;
+ const idle=(1-amp)*(1-air);
+ const weightShift=(Math.sin(u.t*.43+seed)*.6+Math.sin(u.t*.19+seed*2.3)*.4)*idle;
+ const breath=Math.sin(u.t*1.55+seed)*idle;
+ const stride=(running?.70:.54)*amp*(1-cr*.48)*strideVar;
+ const swingL=(s+.10*Math.sin(u.phase*2))*stride*1.015;
+ const swingR=(-s-.10*Math.sin(u.phase*2+.35))*stride*.985;
+ u.legL.rotation.x=swingL-cr*.86+air*.40-land*.18;
+ u.legR.rotation.x=swingR-cr*.86-air*.28-land*.18;
+ u.legL.rotation.z=.055+u.lean*.085+s*.018*amp+weightShift*.012;
+ u.legR.rotation.z=-.055+u.lean*.085+s*.018*amp+weightShift*.012;
+ const kneePulseL=Math.pow(Math.max(0,-c),1.35),kneePulseR=Math.pow(Math.max(0,c),1.35);
+ const loadL=Math.pow(Math.max(0,Math.sin(u.phase-.45)),6),loadR=Math.pow(Math.max(0,Math.sin(u.phase+Math.PI-.45)),6);
+ const kneeL=amp*(.055+.88*kneePulseL+.13*loadL)*(running?1.12:1)+cr*1.12+air*.52+land*.40;
+ const kneeR=amp*(.055+.88*kneePulseR+.13*loadR)*(running?1.12:1)+cr*1.12+air*.28+land*.40;
  if(u.legL.userData.knee)u.legL.userData.knee.rotation.x=kneeL;
  if(u.legR.userData.knee)u.legR.userData.knee.rotation.x=kneeR;
- /* tobillo: pie plano al apoyar, punta al despegar */
- if(u.legL.userData.boot)u.legL.userData.boot.rotation.x=-(swingL+kneeL)*.72+Math.max(0,s)*.38*amp-cr*.25;
- if(u.legR.userData.boot)u.legR.userData.boot.rotation.x=-(swingR+kneeR)*.72+Math.max(0,-s)*.38*amp-cr*.25;
- /* pelvis: doble rebote por zancada, caída lateral y contrarrotación de hombros */
- u.upper.position.y=1.0-cr*.38-amp*(.030+.034*Math.cos(u.phase*2))+air*.05+Math.sin(u.t*1.7)*.010*(1-amp);
- u.upper.position.x=s*.045*amp+u.lean*.05;
- u.upper.rotation.x=cr*.36+amp*(running?.14:.09)+air*.14+u.flinch*.22;
- u.upper.rotation.z=-u.lean*.12+s*.045*amp;
- u.upper.rotation.y=s*.10*amp;
- u.head.rotation.y=-s*.055*amp; /* cabeza estabilizada mirando al frente */
- u.head.rotation.x=clamp(-(aimPitch||0)*.55,-.45,.45)-cr*.16-u.flinch*.18+Math.cos(u.phase*2)*.018*amp;
- u.head.rotation.z=u.lean*.05-s*.02*amp;
- /* brazos/arma con retardo respecto a las piernas, como peso real */
- const bob=Math.sin(u.phase*2-.55)*.05*amp,sway=Math.sin(u.phase-.45)*.035*amp;
- u.armL.rotation.x=-1.08+bob-cr*.16+air*.26;
- u.armR.rotation.x=-1.02-bob*.7-cr*.12+air*.20+u.flinch*.35;
- u.armL.rotation.z=.52-u.lean*.08+sway;u.armR.rotation.z=-.20-u.lean*.08+sway;
- if(u.armL.userData.elbow)u.armL.userData.elbow.rotation.x=-.30-Math.abs(s)*.18*amp;
- if(u.armR.userData.elbow)u.armR.userData.elbow.rotation.x=-.44+u.flinch*.3;
- if(u.gun){u.gun.position.y=.42+Math.sin(u.phase*2-.7)*.014*amp-cr*.04;
-  u.gun.position.x=.17+s*.008*amp;
-  u.gun.rotation.x=-.03+clamp(-(aimPitch||0),-.55,.55)*.72+u.flinch*.28+Math.sin(u.phase*2-.7)*.02*amp;
-  u.gun.rotation.z=sway-u.lean*.05;}
- if(u.glb){ /* cuerpo realista: rebote, inclinacion y agachado de todo el modelo */
-  u.glb.position.y=-cr*.16+amp*Math.abs(Math.sin(u.phase))*.04+air*.06;
-  u.glb.rotation.x=cr*.10+amp*(running?.13:.08)+air*.12+u.flinch*.20;
-  u.glb.rotation.z=-u.lean*.10+s*.035*amp;
-  u.glb.rotation.y=s*.06*amp;
-  u.glb.scale.y=1-cr*.04;
-   if(u.legU){u.legU.uPhase.value=u.phase;u.legU.uAmp.value=amp;
-  u.legU.uCrouch.value=cr;u.legU.uAir.value=air;}}
+ const toeL=Math.pow(Math.max(0,-Math.cos(u.phase+.25)),2),toeR=Math.pow(Math.max(0,Math.cos(u.phase+.25)),2);
+ if(u.legL.userData.boot)u.legL.userData.boot.rotation.x=-(swingL+kneeL)*.70+toeL*.30*amp-loadL*.10*amp-cr*.22;
+ if(u.legR.userData.boot)u.legR.userData.boot.rotation.x=-(swingR+kneeR)*.70+toeR*.30*amp-loadR*.10*amp-cr*.22;
+ /* pelvis: cae sobre la pierna de apoyo, se desplaza lateral y contrarrota hombros */
+ const supportDrop=amp*(.018+.026*(.5+.5*Math.cos(u.phase*2-.35)))+.006*amp*s;
+ u.upper.position.y=1.0-cr*.37-supportDrop+air*.045-land*.065+breath*.008;
+ u.upper.position.x=.052*amp*Math.sin(u.phase-.35)+u.lean*.045+weightShift*.026;
+ u.upper.position.z=.018*amp*Math.sin(u.phase*2-.7)-clamp(u.accel,-4,4)*.006;
+ u.upper.rotation.x=cr*.34+amp*(running?.135:.085)+clamp(u.accel,-5,5)*.018+air*.12+land*.10+u.flinch*.20;
+ u.upper.rotation.z=-u.lean*.11+.045*amp*Math.sin(u.phase-.25)-u.turn*.035+weightShift*.018;
+ u.upper.rotation.y=.095*amp*Math.sin(u.phase-.30)+weightShift*.025;
+ u.head.rotation.y=-.052*amp*Math.sin(u.phase-.3)+weightShift*.06;
+ u.head.rotation.x=clamp(-(aimPitch||0)*.55,-.45,.45)-cr*.15-u.flinch*.16+Math.cos(u.phase*2-.4)*.016*amp+breath*.008;
+ u.head.rotation.z=u.lean*.045-.02*amp*s-weightShift*.012;
+ /* brazos y arma con retardo e inercia respecto a las piernas */
+ const bob=Math.sin(u.phase*2-.75)*.048*amp,sway=Math.sin(u.phase-.65)*.034*amp;
+ u.armL.rotation.x=-1.08+bob-cr*.15+air*.24+land*.08;
+ u.armR.rotation.x=-1.02-bob*.7-cr*.11+air*.18+land*.06+u.flinch*.32;
+ u.armL.rotation.z=.52-u.lean*.075+sway;u.armR.rotation.z=-.20-u.lean*.075+sway;
+ if(u.armL.userData.elbow)u.armL.userData.elbow.rotation.x=-.30-Math.abs(s)*.16*amp;
+ if(u.armR.userData.elbow)u.armR.userData.elbow.rotation.x=-.44+u.flinch*.28;
+ if(u.gun){u.gun.position.set(.17+.009*amp*Math.sin(u.phase-.7)+weightShift*.006,
+   .42+Math.sin(u.phase*2-.85)*.014*amp-cr*.035-land*.018+breath*.004,
+   .34+.010*amp*Math.sin(u.phase*2-.9));
+  u.gun.rotation.x=-.03+clamp(-(aimPitch||0),-.55,.55)*.72+u.flinch*.26+Math.sin(u.phase*2-.85)*.018*amp;
+  u.gun.rotation.y=-.035+sway*.35-u.turn*.018;
+  u.gun.rotation.z=sway-u.lean*.045;}
+ if(u.grip){u.grip.position.set(u.upper.position.x*.35,Math.sin(u.phase*2-.85)*.010*amp-cr*.025-land*.012,0);
+  u.grip.rotation.z=sway*.55-u.lean*.03;u.grip.rotation.x=bob*.22+land*.05;}
+ if(u.blob){const bs=1+amp*.10+cr*.10-air*.22+land*.12;
+  u.blob.scale.set(bs,bs,1);u.blob.material.opacity=.46-air*.20+land*.08;
+  u.blob.position.x=u.upper.position.x*.45;}
+ if(u.glb){ /* modelo 3D: mismo peso, apoyo, giro y respiración que el procedural */
+  u.glb.position.set(.052*amp*Math.sin(u.phase-.35)+u.lean*.040+weightShift*.024,
+   -cr*.155-supportDrop+air*.055-land*.070+breath*.007,
+   .016*amp*Math.sin(u.phase*2-.7)-clamp(u.accel,-4,4)*.005);
+  u.glb.rotation.x=cr*.10+amp*(running?.125:.075)+clamp(u.accel,-5,5)*.016+air*.11+land*.09+u.flinch*.18;
+  u.glb.rotation.z=-u.lean*.095+.040*amp*Math.sin(u.phase-.25)-u.turn*.032+weightShift*.016;
+  u.glb.rotation.y=.055*amp*Math.sin(u.phase-.30)+weightShift*.020;
+  u.glb.scale.set(1+land*.018+breath*.004,1-cr*.035-land*.030,1+land*.018+breath*.004);
+  if(u.legU){u.legU.uPhase.value=u.phase;u.legU.uAmp.value=amp;
+   u.legU.uCrouch.value=cr;u.legU.uAir.value=air;u.legU.uLean.value=u.lean;
+   u.legU.uTurn.value=clamp(u.turn,-2,2);u.legU.uLand.value=land;
+   u.legU.uStride.value=strideVar*(running?1.08:.94);u.legU.uTime.value=u.t+seed;}}
 }
 /* ================= arma en primera persona (solo arma y manos) ================= */
 const WEAPONS=[

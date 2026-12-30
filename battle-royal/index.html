@@ -533,7 +533,23 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
  #joy{left:calc(max(12px,env(safe-area-inset-left)) + 36px)}
 }
 /* menu de armas abajo del todo */
-#weapMenu{bottom:calc(2px + env(safe-area-inset-bottom));max-height:calc(100dvh - 12px);z-index:40}
+/* Scroll REAL del menu (captura horizontal de Leon): el body lleva
+   touch-action:none para la mira y eso bloqueaba el desplazamiento
+   nativo (comprobado en Chromium horizontal: pointercancel y scrollTop
+   a 0). El menu se desplaza a mano con inercia (ver JS), sin arrastrar
+   la partida. Arrastrar desplaza; solo un toque corto elige arma. */
+#weapMenu{bottom:calc(2px + env(safe-area-inset-bottom));max-height:calc(100dvh - 12px);z-index:40;
+ overflow-y:auto;overflow-x:hidden;touch-action:none;overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#ffd166 rgba(255,255,255,.14)}
+#weapMenu::-webkit-scrollbar{width:6px}
+#weapMenu::-webkit-scrollbar-thumb{background:#ffd166;border-radius:99px}
+#weapMenu::-webkit-scrollbar-track{background:rgba(255,255,255,.12)}
+#weapMenu button{flex:0 0 auto;touch-action:none}
+@media(orientation:landscape){
+ #weapMenu{width:min(360px,44vw);max-height:calc(100dvh - 12px);padding:9px}
+ #weapMenu button{padding:8px 11px;font-size:14.5px}
+ #weapMenu button .ic{font-size:18px}
+}
 </style></head><body>
 <div id="game"></div>
 <div id="loading"><div class="logo">RATATUIN<span>-XD</span><small>BATTLE ROYAL</small></div>
@@ -601,7 +617,7 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 
 <div class="card how">🎮 Joystick, WASD o mando para moverte · arrastra el dedo para mirar y apuntar ·
 desliza el botón de arma abajo en el centro para cambiar de arma, tócalo para abrir el menú (también teclas 1-9, rueda o Q) · botón de fuego rojo para disparar · AGACHAR con un toque · mira para apuntar de lejos ·
-sube por las rampas y escaleras a tejados, contenedores y plataformas · armas: Pistola, Rifle, Escopeta, Francotirador, Cuchillo, AK-47, Subfusil, DMR Halcón y Ametralladora Tormenta, 🚀 Bazuka explosiva, guadaña, 🧨 fusil con balas explosivas y 💣 granada (se elige deslizando el botón de arma o en su menú, se lanza con FUEGO y al lanzarla te queda la AK-47) · 💨 bomba de humo con recarga.</div>
+sube por las rampas y escaleras a tejados, contenedores y plataformas · armas: Pistola, Rifle, Escopeta, Francotirador, Cuchillo, AK-47, Subfusil, DMR Halcón y Ametralladora Tormenta, 🚀 Bazuka explosiva, guadaña, 🧨 fusil con balas explosivas y 💣 granada y 💨 humo (en la pastilla: desliza izquierda→derecha para armas y derecha→izquierda para granadas; también están en el menú, se lanzan con FUEGO y al lanzarlas te queda la AK-47).</div>
 </div></div>
 
 <div id="vignette"></div>
@@ -2396,7 +2412,8 @@ const WEAPONS=[
  {n:'Bazuka explosiva',dmg:95,ammo:3,rate:1800,auto:false,spread:.004,pellets:1,len:1.1,scopeFov:42},
  {n:'Guadaña',dmg:70,ammo:Infinity,rate:650,auto:false,spread:0,pellets:0,len:1.2,scopeFov:72},
  {n:'Fusil explosivo',dmg:18,ammo:8,rate:650,auto:false,spread:.008,pellets:1,len:.98,scopeFov:36},
- {n:'Granada',dmg:85,ammo:2,rate:700,auto:false,spread:0,pellets:0,len:.35,scopeFov:72}]; /* en el cambio de armas, sin boton; al lanzarla queda la AK-47 */
+ {n:'Granada',dmg:85,ammo:2,rate:700,auto:false,spread:0,pellets:0,len:.35,scopeFov:72},
+ {n:'Humo',dmg:0,ammo:1,rate:700,auto:false,spread:0,pellets:0,len:.35,scopeFov:72}]; /* granadas sin boton: deslizar der->izq alterna explosiva/humo; al lanzar queda la AK-47 */
 const view=new THREE.Group();view.scale.set(.68,.68,.68);view.position.set(.09,-.06,0);camera.add(view);scene.add(camera);
 let muzzle=null;
 const woodTex=detailTex('#7a4a26',700,256,(g,w,h)=>{
@@ -2610,10 +2627,10 @@ function buildViewGun(wi){while(view.children.length)view.remove(view.children[0
    tor(.07,.013,black,X,Y-.20,-.52,0,Math.PI/2,0,Math.PI);
    box(.075,.24,.11,polymer,X,Y-.30,-.42,.38);
    box(.09,.19,.32,polymer,X,Y-.05,-.16,.10);box(.095,.27,.07,black,X,Y-.09,.03);
-  }else if(wi===12){ /* granada en la mano: cuerpo verde, banda, palanca y anilla */
-   const gMat=std({color:0x2e5d2e,roughness:.55,metalness:.25});
+  }else if(wi===12||wi===13){ /* granada/humo en la mano: cuerpo, banda, palanca y anilla */
+   const gMat=std({color:wi===13?0x8a93a6:0x2e5d2e,roughness:.55,metalness:.25});
    sph(.115,gMat,X,Y-.16,-.58,1,1.12,1);
-   tor(.115,.018,std({color:0xffd166,roughness:.4}),X,Y-.16,-.58,Math.PI/2,0,0);
+   tor(.115,.018,std({color:wi===13?0x7ee7ff:0xffd166,roughness:.4}),X,Y-.16,-.58,Math.PI/2,0,0);
    tor(.112,.014,black,X,Y-.10,-.58,Math.PI/2,0,0);
    tor(.112,.014,black,X,Y-.22,-.58,Math.PI/2,0,0);
    cyl(.035,.045,.07,steel,X,Y-.015,-.58);                 /* cuello */
@@ -2630,9 +2647,9 @@ function buildViewGun(wi){while(view.children.length)view.remove(view.children[0
   cyl(.055,.055,.035,MAT.gold,X,Y,-.28,Math.PI/2);
  }
  /* skin original de colores vivos segun rareza (sin assets de ningun juego) */
- const SKIN=[0x19d66b,0x00c2ff,0xff7a18,0xb14aed,0xffd166,0xff3355,0x19ff9b,0x7ee7ff,0xff2ea6,0xff7a18,0xb14aed,0xff5533,0xa8e063];
+ const SKIN=[0x19d66b,0x00c2ff,0xff7a18,0xb14aed,0xffd166,0xff3355,0x19ff9b,0x7ee7ff,0xff2ea6,0xff7a18,0xb14aed,0xff5533,0xa8e063,0x7ee7ff];
  const skinMat=new THREE.MeshBasicMaterial({color:SKIN[wi]});
- if(wi!==0&&wi!==4&&wi!==10&&wi!==12){box(.112,.028,.34,skinMat,X,Y+.085,-.72);
+ if(wi!==0&&wi!==4&&wi!==10&&wi!==12&&wi!==13){box(.112,.028,.34,skinMat,X,Y+.085,-.72);
   box(.112,.02,.20,skinMat,X,Y-.085,-.95);}
  else box(.105,.02,.10,skinMat,X,Y+.035,-.62);
  /* manos y mangas según el personaje */
@@ -2645,17 +2662,17 @@ function buildViewGun(wi){while(view.children.length)view.remove(view.children[0
   cyl(.075,.09,.34,sleeveMat,x+.035,y-.10,z+.20,1.05,0,rz||0);}
  hand(X,wi===0?Y-.27:Y-.29,wi===4?-.44:-.46,-.12);
  if(wi===0)hand(X-.055,Y-.30,-.50,-.30); /* mano de apoyo envolviendo la empunadura */
- else if(wi!==4&&wi!==12)hand(X-.015,Y-.13,(wi===3||wi===7)?-1.02:-1.04,.18); /* mano de apoyo (la granada va a una mano) */
+ else if(wi!==4&&wi!==12&&wi!==13)hand(X-.015,Y-.13,(wi===3||wi===7)?-1.02:-1.04,.18); /* mano de apoyo (la granada va a una mano) */
  box(.15,.045,.10,MAT.black,X+.03,Y-.40,-.25,.5);            /* reloj/correa */
  muzzle=new THREE.Mesh(new THREE.PlaneGeometry(.52,.52),
   new THREE.MeshBasicMaterial({map:flashTex,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
  muzzle.position.set(X,Y+(wi===2?.045:wi===3?.035:wi===0?.01:.015),
-  [-.94,-1.68,-1.64,-2.05,-.55,-1.72,-1.50,-1.86,-1.86,-1.95,-.55,-1.90,-.70][wi]);
+  [-.94,-1.68,-1.64,-2.05,-.55,-1.72,-1.50,-1.86,-1.86,-1.95,-.55,-1.90,-.70,-.70][wi]);
  view.add(muzzle);}
 /* ================= estado ================= */
 let playing=false,online=false,training=false,isHost=false,conn=null,peer=null;
 let myScore=0,opScore=0,hp=120,wi=1,ammo=30,lastShot=0,scoped=false,crouch=false,reloading=false;
-let ammoByWeapon=[12,30,6,5,Infinity,30,36,10,75,3,Infinity,8,2]; /* cada casilla guarda su munición, como Fortnite */
+let ammoByWeapon=[12,30,6,5,Infinity,30,36,10,75,3,Infinity,8,2,1]; /* cada casilla guarda su munición, como Fortnite */
 let pos=new THREE.Vector3(0,0,26),velY=0,yaw=0,pitch=0,onGround=true,keys={},joy={x:0,y:0};
 let mySpawnZ=40;
 let op={pos:new THREE.Vector3(0,0,-26),yaw:0,pitch:0,hp:120,maxHp:120,crouch:false,dead:false,moving:false,vel:new THREE.Vector3(),velY:0,airborne:false,speed:0,strafe:0};
@@ -2667,7 +2684,7 @@ function refreshTeamButtons(){document.querySelectorAll('#teams button').forEach
 document.querySelectorAll('#teams button').forEach(b=>b.onclick=()=>{teamSize=+b.dataset.t;localStorage.setItem('rb_team',teamSize);refreshTeamButtons();saveProfile();});
 refreshTeamButtons();
 const maxHp=()=>120+(has('vida')?50:0); /* vida base 120 (tienda: +50 si compras Vida extra) */
-const ammoCap=i=>i===12?2:(WEAPONS[i].ammo===Infinity?Infinity:Math.round(WEAPONS[i].ammo*(has('cargador')?1.5:1))); /* granada: maximo 2, sin cargador extra */
+const ammoCap=i=>i===12?2:(i===13?1:(WEAPONS[i].ammo===Infinity?Infinity:Math.round(WEAPONS[i].ammo*(has('cargador')?1.5:1)))); /* granadas: maximo 2 explosivas y 1 de humo, sin cargador extra */
 let msgT=null;
 function msg(t){const m=$('msg');m.textContent=t;m.style.opacity=1;
  clearTimeout(msgT);msgT=setTimeout(()=>m.style.opacity=0,2400);}
@@ -2695,18 +2712,23 @@ function updateHud(){$('myScore').textContent=myScore;$('opScore').textContent=o
  $('vidaBar').style.width=clamp(hp/maxHp()*100,0,100)+'%';
  $('vidaBar').style.background=hp<30?'linear-gradient(90deg,#ff2244,#ff7a18)':'linear-gradient(90deg,#19d66b,#a6ff5e)';
  $('rivalBar').style.width=clamp(op.hp/op.maxHp*100,0,100)+'%';$('rivalHpT').textContent=Math.max(0,Math.round(op.hp));
- $('wName').textContent=WEAPONS[wi].n;$('bWeap').innerHTML=(wi===12?'💣 Granada ×'+ammoByWeapon[12]:'💥 '+WEAPONS[wi].n+' &nbsp;·&nbsp; 💣×'+ammoByWeapon[12])+' &nbsp;⇄';$('ammo').innerHTML=ammo===Infinity?'∞':ammo+'<small>/'+ammoCap(wi)+'</small>';$('armorT').textContent=has('chaleco')?100:0;
+ $('wName').textContent=WEAPONS[wi].n;$('bWeap').innerHTML=(wi===12?'💣 Granada ×'+ammoByWeapon[12]:wi===13?'💨 Humo ×'+ammoByWeapon[13]:'💥 '+WEAPONS[wi].n+' &nbsp;·&nbsp; 💣×'+ammoByWeapon[12]+' 💨×'+ammoByWeapon[13])+' &nbsp;⇄';$('ammo').innerHTML=ammo===Infinity?'∞':ammo+'<small>/'+ammoCap(wi)+'</small>';$('armorT').textContent=has('chaleco')?100:0;
  document.querySelectorAll('#hotbar .slot').forEach((el,i)=>{el.classList.toggle('on',i===wi);
   el.classList.toggle('empty',ammoByWeapon[i]===0);
   el.querySelector('.am').textContent=ammoByWeapon[i]===Infinity?'∞':ammoByWeapon[i]+'|'+ammoCap(i);});
 }
-const RARITY=['Raro','Épico','Poco común','Legendario','Legendario','Legendario','Raro','Épico','Épico','Legendario','Legendario','Legendario','Épico'];
+const RARITY=['Raro','Épico','Poco común','Legendario','Legendario','Legendario','Raro','Épico','Épico','Legendario','Legendario','Legendario','Épico','Poco común'];
 function setWeapon(i){if(i===wi&&playing){updateHud();return;}
  wi=i;SET.weapon=i;saveProfile();
- if(i===12)ammoByWeapon[12]=grenades; /* la cuenta de granadas manda */
+ if(i===12)ammoByWeapon[12]=grenades;if(i===13)ammoByWeapon[13]=smokes; /* la cuenta de granadas manda */
  ammo=Math.min(ammoByWeapon[i],ammoCap(i));reloading=false;equipT=1;setScope(false);
  buildViewGun(i);updateHud();msg(WEAPONS[i].n);}
 function cycleWeapon(dir){setWeapon((wi+dir+WEAPONS.length)%WEAPONS.length);}
+/* Gesto de Leon en la pastilla: deslizar izquierda->derecha recorre solo
+   las armas (0-11); deslizar derecha->izquierda alterna las dos granadas
+   (explosiva 💣 / humo 💨). */
+function cycleGun(){setWeapon(wi>=12?5:(wi+1)%12);}
+function cycleGrenade(){setWeapon(wi===12?13:12);}
 function setScope(on){scoped=on;$('scopeFx').style.display=on?'block':'none';
  $('bScope').classList.toggle('on',on);
  camera.fov=on?WEAPONS[wi].scopeFov:72;camera.updateProjectionMatrix();}
@@ -3054,7 +3076,7 @@ function updateSlide(dt){ /* corredera de la pistola: atras y vuelta al disparar
  if(slideT>0)slideT=Math.max(0,slideT-dt*7.5);
  const off=slideT>0?Math.sin((1-slideT)*Math.PI)*.105:0;
  for(const part of pistolSlideParts)part.m.position.z=part.z+off;}
-function reload(){if(wi===12){msg('💣 Las granadas se recargan solas');return;}if(reloading||ammo>=ammoCap(wi))return;reloading=true;reloadStart=performance.now();msg('Recargando…');
+function reload(){if(wi>=12){msg('💣 Las granadas se recargan solas');return;}if(reloading||ammo>=ammoCap(wi))return;reloading=true;reloadStart=performance.now();msg('Recargando…');
  setTimeout(()=>{ammo=ammoCap(wi);ammoByWeapon[wi]=ammo;reloading=false;updateHud();},1050);}
 let swingT=0;
 function knifeSwing(){const now=performance.now();
@@ -3087,15 +3109,15 @@ function knifeSwing(){const now=performance.now();
    msg('📦 ¡Golpeas la caja!');}
   else msg(wi===10?'🌙 Al aire… acércate más':'🔪 Al aire… acércate más');}}
 function shoot(){if(!playing||reloading)return;
- if(wi===12){const nowG=performance.now(); /* granada: FUEGO la lanza y queda la AK-47 */
-  if(nowG-lastShot<WEAPONS[12].rate)return;lastShot=nowG;throwMine('grenade');return;}
+ if(wi>=12){const nowG=performance.now(); /* granada/humo: FUEGO la lanza y queda la AK-47 */
+  if(nowG-lastShot<WEAPONS[wi].rate)return;lastShot=nowG;throwMine(wi===13?'smoke':'grenade',true);return;}
  if(wi===4||wi===10){knifeSwing();return;}
  const now=performance.now(),w=WEAPONS[wi];
  if(now-lastShot<w.rate)return;
  if(ammo<=0){msg('Sin balas: recargando ↻');reload();return;}
  lastShot=now;ammo--;if(training)ammo=ammoCap(wi);ammoByWeapon[wi]=ammo;updateHud();
  if(wi===0)slideT=1; /* la corredera cicla con cada disparo */
- recoil=Math.min(1.25,recoil+[.42,.55,.95,1.15,0,.78,.34,.85,.62,1.35,0,.95,.3][wi]); /* retroceso con muelle, estilo CS */
+ recoil=Math.min(1.25,recoil+[.42,.55,.95,1.15,0,.78,.34,.85,.62,1.35,0,.95,.3,.3][wi]); /* retroceso con muelle, estilo CS */
  if(muzzle){muzzle.material.opacity=.95;muzzle.rotation.z=Math.random()*3;
   setTimeout(()=>muzzle.material.opacity=0,45);}
  gunSound(wi,1,0);
@@ -3181,7 +3203,7 @@ let grenades=2,smokes=1,grenadeT=0,smokeT=0;
 let playerVel={x:0,z:0}; /* velocidad actual: la granada sale también en movimiento */
 const projectiles=[],smokeClouds=[];
 function updateItems(){
- ammoByWeapon[12]=grenades;if(wi===12)ammo=grenades;if(wi>=0)updateHud(); /* la pastilla siempre enseña las granadas que quedan */
+ ammoByWeapon[12]=grenades;ammoByWeapon[13]=smokes;if(wi===12)ammo=grenades;if(wi===13)ammo=smokes;if(wi>=0)updateHud(); /* la pastilla siempre enseña las granadas que quedan */
  $('bGrenade').innerHTML='<span class="ic">💣</span>GRANADA ×'+grenades;
  $('bSmoke').innerHTML='<span class="ic">💨</span>HUMO ×'+smokes;
  $('bGrenade').classList.toggle('empty',grenades<=0);
@@ -3196,7 +3218,7 @@ function throwItem(kind,fromOp,origin,vel){
  m.position.copy(origin);m.castShadow=true;scene.add(m);
  projectiles.push({m,vel:vel.clone(),kind,owner:fromOp?'op':'me',
   fuse:isG?1.55:2.2,bounced:false});}
-function throwMine(kind){
+function throwMine(kind,returnAk){
  if(!playing)return;
  if(kind==='grenade'&&grenades<=0){msg('💣 Sin granadas: se recarga en unos segundos');return;}
  if(kind==='smoke'&&smokes<=0){msg('💨 Sin humo: se recarga en unos segundos');return;}
@@ -3210,7 +3232,7 @@ function throwMine(kind){
  throwItem(kind,false,origin,vel);
  if(online&&conn&&conn.open)conn.send({t:'throw',kind,
   x:origin.x,y:origin.y,z:origin.z,vx:vel.x,vy:vel.y,vz:vel.z});
- if(kind==='grenade'){setWeapon(5);msg('💣 ¡Granada! Te queda la AK-47');} /* Leon: al lanzarla, AK-47 en mano */
+ if(kind==='grenade'||returnAk){setWeapon(5);msg((kind==='grenade'?'💣 ¡Granada!':'💨 ¡Humo!')+' Te queda la AK-47');} /* Leon: al lanzarla, AK-47 en mano */
  else msg('💨 ¡Humo!');}
 function launchRocket(origin,vel,fromOp){
  const m=new THREE.Group();
@@ -3445,23 +3467,55 @@ addEventListener('pointerup',()=>firing=false);
 addEventListener('pointercancel',()=>firing=false);
 $('bJump').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jump();}); /* salta al tocar, con el joystick en el otro dedo */
 $('bCrouch').onclick=()=>setCrouch(!crouch);           /* AGACHAR con un toque */
-const WEAP_ICONS=['🔫','🔫','💥','🔭','🔪','🔥','⚡','🎯','🌪️','🚀','🌙','🧨','💣'];
+const WEAP_ICONS=['🔫','🔫','💥','🔭','🔪','🔥','⚡','🎯','🌪️','🚀','🌙','🧨','💣','💨'];
 WEAPONS.forEach((w,i)=>{const b=document.createElement('button');b.dataset.w=i;
- b.innerHTML='<span class="ic">'+WEAP_ICONS[i]+'</span>'+['Pistola','Rifle','Escopeta','Franco','Cuchillo','AK-47','Subfusil','DMR Halcón','Tormenta','Bazuka','Guadaña','Fusil explosivo','Granada'][i]+'<small></small>';
+ b.innerHTML='<span class="ic">'+WEAP_ICONS[i]+'</span>'+['Pistola','Rifle','Escopeta','Franco','Cuchillo','AK-47','Subfusil','DMR Halcón','Tormenta','Bazuka','Guadaña','Fusil explosivo','Granada','Humo'][i]+'<small></small>';
+ /* Scroll real: NO elegir en pointerdown (eso cerraba el menu al empezar
+    a arrastrar). Se anota el inicio y solo un toque corto, sin desplazar
+    el menu, selecciona el arma; arrastrar baja hasta el final. */
+ let tap=null;
+ b.tabIndex=-1; /* sin foco: al soltar, el navegador devolvia el scroll arriba */
  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
-  setWeapon(i);toggleWeapMenu(false);});
+  tap={id:e.pointerId,x:e.clientX,y:e.clientY,top:$('weapMenu').scrollTop};});
+ b.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();
+  if(tap&&e.pointerId===tap.id&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=10&&Math.abs($('weapMenu').scrollTop-tap.top)<=2){
+   setWeapon(i);toggleWeapMenu(false);}
+  tap=null;});
+ b.addEventListener('pointercancel',()=>{tap=null;});
  $('weapMenu').appendChild(b);});
+/* Desplazamiento manual del menu de armas con inercia: funciona aunque
+   el body bloquee el scroll tactil nativo para la mira. */
+{const m=$('weapMenu');let drag=null,inertia=0;
+ const stopInertia=()=>{if(inertia)cancelAnimationFrame(inertia);inertia=0;};
+ m.addEventListener('pointerdown',e=>{stopInertia(); /* captura: el boton detiene la propagacion */
+  drag={id:e.pointerId,startY:e.clientY,startTop:m.scrollTop,lastY:e.clientY,lastT:performance.now(),vel:0};},true);
+ m.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
+  e.preventDefault();e.stopPropagation();
+  const now=performance.now(),dt=Math.max(1,now-drag.lastT);
+  drag.vel=(drag.lastY-e.clientY)/dt;drag.lastY=e.clientY;drag.lastT=now;
+  m.scrollTop=drag.startTop+(drag.startY-e.clientY);},true);
+ const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;
+  e.stopPropagation();let vel=drag.vel;drag=null;
+  if(Math.abs(vel)<.05)return;
+  const step=()=>{m.scrollTop+=vel*16;vel*=.92;
+   if(Math.abs(vel)>.02&&m.scrollTop>0&&m.scrollTop<m.scrollHeight-m.clientHeight)inertia=requestAnimationFrame(step);
+   else inertia=0;};
+  inertia=requestAnimationFrame(step);};
+ m.addEventListener('touchmove',e=>e.preventDefault(),{passive:false}); /* sin esto el navegador devuelve el scroll al soltar */
+ m.addEventListener('pointerup',endDrag);
+ m.addEventListener('pointercancel',endDrag);}
 function toggleWeapMenu(open){const m=$('weapMenu');
  const show=open===undefined?!m.classList.contains('open'):open;
  m.classList.toggle('open',show);
  if(show){updateHud();
   m.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i===wi);
    b.querySelector('small').textContent=ammoByWeapon[i]===Infinity?'∞':ammoByWeapon[i]+'|'+ammoCap(i);});}}
-/* Cambiar de arma deslizando el boton: derecha = siguiente, izquierda = anterior.
-   Cada 36 px de arrastre cambia una; un toque sin deslizar abre el menu. */
+/* Cambiar deslizando la pastilla (Leon): izquierda->derecha = armas,
+   derecha->izquierda = granadas (explosiva/humo). Cada 36 px cambia una;
+   un toque sin deslizar abre el menu. */
 let weapSlide=null;const bWeap=$('bWeap');
 bWeap.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
- weapSlide={id:e.pointerId,startX:e.clientX,stepX:e.clientX,swiped:false};
+ weapSlide={id:e.pointerId,startX:e.clientX,stepX:e.clientX,swiped:false,grenadeDone:false};
  bWeap.style.transition='none';
  try{bWeap.setPointerCapture(e.pointerId);}catch(_){}});
 bWeap.addEventListener('pointermove',e=>{if(!weapSlide||e.pointerId!==weapSlide.id)return;
@@ -3469,8 +3523,8 @@ bWeap.addEventListener('pointermove',e=>{if(!weapSlide||e.pointerId!==weapSlide.
  const dx=e.clientX-weapSlide.startX;
  bWeap.style.transform='translateX(calc(-50% + '+clamp(dx,-34,34)+'px))';
  if(Math.abs(dx)>=18&&!weapSlide.swiped){weapSlide.swiped=true;toggleWeapMenu(false);}
- while(e.clientX-weapSlide.stepX>=36){cycleWeapon(1);weapSlide.stepX+=36;}
- while(e.clientX-weapSlide.stepX<=-36){cycleWeapon(-1);weapSlide.stepX-=36;}});
+ while(e.clientX-weapSlide.stepX>=36){cycleGun();weapSlide.stepX+=36;}
+ while(e.clientX-weapSlide.stepX<=-36){if(!weapSlide.grenadeDone){cycleGrenade();weapSlide.grenadeDone=true;}weapSlide.stepX-=36;}}); /* un deslizamiento = una granada, no alterna dos veces */
 const endWeapSlide=(e,tap)=>{if(!weapSlide||e.pointerId!==weapSlide.id)return;
  e.preventDefault();e.stopPropagation();
  const swiped=weapSlide.swiped;weapSlide=null;
@@ -3480,7 +3534,7 @@ bWeap.addEventListener('pointerup',e=>endWeapSlide(e,true));
 bWeap.addEventListener('pointercancel',e=>endWeapSlide(e,false));
 document.querySelectorAll('#hotbar .slot').forEach(b=>b.addEventListener('pointerdown',e=>{
  e.preventDefault();e.stopPropagation();setWeapon(+b.dataset.w);}));
-addEventListener('wheel',e=>{if(playing)cycleWeapon(e.deltaY>0?1:-1);},{passive:true});
+addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('#weapMenu'))return; /* la rueda desplaza el menu, no cambia el arma */ if(playing)cycleWeapon(e.deltaY>0?1:-1);},{passive:true});
 $('bReload').onclick=reload;
 $('bScope').onclick=()=>setScope(!scoped);
 $('bSmoke').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();throwMine('smoke');});

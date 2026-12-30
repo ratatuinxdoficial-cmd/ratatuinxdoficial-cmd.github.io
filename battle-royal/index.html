@@ -406,7 +406,7 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <button class="mapCard m3" data-m="3"><span class="thumb"></span><span class="meta"><span class="mt">🌴 Selva</span><span class="md">Templo entre árboles</span></span></button>
 </div>
 <div id="mapsExtra">
-<button data-m="4">🏝️ Laguna</button><button data-m="5">🏙️ Ciudad</button><button data-m="6">⚡ Ratatuinxd</button><button data-m="7">⚓ Puerto táctico</button><button data-m="8">🏘️ Pueblo táctico</button><button data-m="9">🏭 Depósito táctico</button>
+<button data-m="4">🏝️ Laguna</button><button data-m="5">🏙️ Ciudad</button><button data-m="6">⚡ Ratatuinxd</button><button data-m="7">⚓ Puerto táctico</button><button data-m="8">🏘️ Pueblo táctico</button><button data-m="9">🏭 Depósito táctico</button><button data-m="10">🛍️ Sambil Barquisimeto</button>
 </div>
 <p id="mapMsg">Elige mapa: en online manda el mapa de quien crea la sala.</p>
 
@@ -798,7 +798,8 @@ const MAPS=[
  {n:'Ratatuinxd',sign:'RATATUIN-XD',color:'#ff2ea6',fog:0x160b33,sun:0x8fd8ff,ground:null,wall:0x241047,strip:0xff2ea6,sunBall:0xff2ea6,fogNear:45,fogFar:145,sunI:2.6},
  {n:'Puerto táctico',sign:'PUERTO TÁCTICO',color:'#00c2ff',fog:0x9fc6d8,sun:0xfff0d0,ground:null,wall:0x8fa3ad,strip:0x00c2ff,sunBall:0xfff2cc,fogNear:58,fogFar:175,sunI:3.15},
  {n:'Pueblo táctico',sign:'PUEBLO TÁCTICO',color:'#ffb347',fog:0xd8c2a0,sun:0xffe6b8,ground:'sand',wall:0xd8b083,strip:0xff9a3d,sunBall:0xfff0c0,fogNear:60,fogFar:180,sunI:3.25},
- {n:'Depósito táctico',sign:'DEPÓSITO',color:'#19ff9b',fog:0x8a97a3,sun:0xe8f4ff,ground:null,wall:0x77828c,strip:0x19ff9b,sunBall:0xffffff,fogNear:50,fogFar:160,sunI:2.9}];
+ {n:'Depósito táctico',sign:'DEPÓSITO',color:'#19ff9b',fog:0x8a97a3,sun:0xe8f4ff,ground:null,wall:0x77828c,strip:0x19ff9b,sunBall:0xffffff,fogNear:50,fogFar:160,sunI:2.9},
+ {n:'Sambil Barquisimeto',sign:'SAMBIL BARQUISIMETO',color:'#ffd166',fog:0xf3e2c7,sun:0xfff0d0,ground:null,wall:0xe8dcc4,strip:0xff2e88,sunBall:0xfff2cc,fogNear:55,fogFar:170,sunI:3.2}];
 const sandTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#c9a35f';g.fillRect(0,0,w,h);
  for(let i=0;i<7000;i++){g.fillStyle='rgba('+(140+Math.random()*110|0)+','+(100+Math.random()*80|0)+',40,'+(Math.random()*.4)+')';
   g.fillRect(Math.random()*w,Math.random()*h,2,2);}
@@ -1132,6 +1133,85 @@ mapRamp(8,24,4.4,-1,5.4,3.8);
 /* Depósito táctico: rampa y escaleras al nivel medio de las estanterías */
 mapRamp(9,2.6,-4.1,1,3.58);
 mapStairs(9,-2.6,5.1,-1,3.58,M(0x66727c),M(0x19ff9b));
+
+/* SAMBIL BARQUISIMETO: réplica interior centro comercial, atrio, 2 plantas, tiendas, feria, cine */
+(function(){
+ const M10=10, cream=M(0xf3e2c7), sand=M(0xd9b98a), brown=M(0x8a5a33), glass=std({color:0x9fd4ee,roughness:.06,metalness:.65,envMapIntensity:1.8});
+ const floorTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#ead9bd';g.fillRect(0,0,w,h);
+  for(let y=0;y<h;y+=64)for(let x=0;x<w;x+=64){g.fillStyle=((x+y)/64)%2?'#e2cda9':'#f4e7cf';g.fillRect(x,y,64,64);
+   g.strokeStyle='rgba(138,90,51,.45)';g.strokeRect(x,y,64,64);}},8,8);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(64,64),std({map:floorTex,roughness:.22,metalness:.18,envMapIntensity:1.2}));
+ floor.rotation.x=-Math.PI/2;floor.position.y=.02;floor.receiveShadow=true;mapGroups[M10].add(floor);
+ /* fachadas laterales de tiendas, dos plantas */
+ const shops=[['TIENDAS','#ff2e88'],['CINES UNIDOS','#00c2ff'],['SUPER FERIA','#ff7a18'],['STAR BOWLING','#7a3fd1'],['TERRAZAS','#19a66b'],['LIDOTEL','#ffd166'],['BANCO','#c2184a'],['PARQUES','#147a8a']];
+ let si=0;
+ [-1,1].forEach(side=>{for(let i=0;i<4;i++){const z=-21+i*14,x=side*24;
+   mapCrate(M10,x,z,12,9,12.5,i%2?sand:cream);
+   /* escaparate planta baja y alta mirando al atrio */
+   [1.7,6.2].forEach(y=>{mapBox(M10,x-side*6.06,y,z,.12,2.7,10.5,glass);
+     for(let d=-4.5;d<=4.5;d+=1.5)mapBox(M10,x-side*6.14,y,z+d,.08,2.7,.14,M(0x333a44));});
+   const [name,col]=shops[si++%shops.length];
+   const sign=new THREE.Mesh(new THREE.PlaneGeometry(9,1.55),new THREE.MeshBasicMaterial({map:neonTex(name,col),toneMapped:false}));
+   sign.position.set(x-side*6.18,4.15,z);sign.rotation.y=side<0?Math.PI/2:-Math.PI/2;mapGroups[M10].add(sign);
+   mapBox(M10,x-side*6.2,8.65,z,.25,.55,12.2,M(0xff2e88));
+ }});
+ /* balcones segunda planta con baranda cristal */
+ [-1,1].forEach(side=>{
+   mapBox(M10,side*15.5,4.55,0,5,.35,58,cream);
+   solids.push({x:side*15.5,z:0,hw:2.5,hd:29,top:4.73,map:M10});
+   mapBox(M10,side*13.05,5.35,0,.12,1.25,58,glass);
+   mapBox(M10,side*13.05,6.02,0,.22,.14,58,brown);
+   for(let z=-27;z<=27;z+=4.5)mapCyl(M10,side*17.6,2.25,z,.42,.52,4.5,sand);
+ });
+ /* techo cristal / cúpula atrio */
+ for(let z=-24;z<=24;z+=8){const arch=new THREE.Mesh(new THREE.TorusGeometry(13,.28,8,28,Math.PI),brown);
+   arch.position.set(0,9.2,z);arch.rotation.y=Math.PI/2;mapGroups[M10].add(arch);}
+ const dome=new THREE.Mesh(new THREE.SphereGeometry(9,28,14,0,Math.PI*2,0,Math.PI/2),
+   std({color:0xbfeaff,transparent:true,opacity:.38,roughness:.05,metalness:.4,side:THREE.DoubleSide}));
+ dome.position.set(0,10.4,0);dome.scale.y=.55;mapGroups[M10].add(dome);
+ /* letreros grandes extremos */
+ [-1,1].forEach(side=>{const sign=new THREE.Mesh(new THREE.PlaneGeometry(30,3.8),
+   new THREE.MeshBasicMaterial({map:mallSignTex(),toneMapped:false}));
+   sign.position.set(0,8.2,side*30.8);sign.rotation.y=side<0?0:Math.PI;mapGroups[M10].add(sign);
+   mapCrate(M10,0,side*29,34,6.2,2.2,cream);});
+ /* fuente central + jardineras trinitarias */
+ mapCyl(M10,0,.55,0,3.4,3.8,1.1,sand);solids.push({x:0,z:0,hw:3.5,hd:3.5,top:1.1,map:M10});
+ mapCyl(M10,0,1.14,0,3.0,3.0,.1,waterMat);mapCyl(M10,0,2.0,0,.35,.55,1.8,sand);
+ mapSph(M10,0,3.15,0,.8,waterMat,1,.75,1);
+ [[-8,-14],[8,14],[-8,14],[8,-14],[-8,0],[8,0]].forEach(([x,z])=>{
+   mapCrate(M10,x,z,4.6,1.05,2.2,sand);
+   for(let i=0;i<14;i++)mapSph(M10,x-1.8+Math.random()*3.6,1.35,z+(Math.random()-.5)*1.5,.42,
+     M([0xff2e88,0xff5da2,0xe91e63,0x2e7d32][i%4]),1,.72,1);});
+ /* mesas feria comida y quioscos cobertura */
+ [[-11,-20],[11,20],[-11,20],[11,-20]].forEach(([x,z],i)=>{
+   mapCrate(M10,x,z,4.8,2.5,3.2,M(shopCols[i%shopCols.length]));
+   mapBox(M10,x,2.75,z,5.4,.35,3.8,cream);
+   mapBox(M10,x,1.35,z+(z<0?1.66:-1.66),4.2,1.7,.1,glass);});
+ [[-6,-8],[6,8],[-6,8],[6,-8]].forEach(([x,z])=>{
+   mapCyl(M10,x,.85,z,1.15,1.15,.16,cream);mapCyl(M10,x,.42,z,.14,.14,.85,brown);
+   solids.push({x,z,hw:1.05,hd:1.05,top:.95,map:M10});
+   for(let a=0;a<4;a++)mapBox(M10,x+Math.cos(a*1.57)*1.65,.55,z+Math.sin(a*1.57)*1.65,.65,1.1,.65,M(0xc2184a));});
+ /* palmeras interiores */
+ [[-12,-6],[12,6],[-12,6],[12,-6]].forEach(([x,z])=>{
+   mapCyl(M10,x,2.4,z,.22,.34,4.8,trunkMat);
+   for(let i=0;i<8;i++){const a=i/8*Math.PI*2;mapSph(M10,x+Math.cos(a)*1.55,5.15,z+Math.sin(a)*1.55,1.35,leafMat,1.3,.26,.55);}
+   solids.push({x,z,hw:.5,hd:.5,top:4.8,map:M10});});
+
+ /* forma de cuatro en suelo atrio + cuerdas */
+ const cuatro=new THREE.Mesh(new THREE.CircleGeometry(6.5,36),std({color:0x8a5a33,roughness:.35,metalness:.2}));
+ cuatro.rotation.x=-Math.PI/2;cuatro.position.set(0,.055,-17);cuatro.scale.set(.82,1.25,1);mapGroups[M10].add(cuatro);
+ mapBox(M10,0,.06,-24.5,2.2,.05,9,M(0x6b4020));
+ for(let i=-1;i<=1;i++)mapBox(M10,i*.55,.09,-17,.08,.04,19,new THREE.MeshBasicMaterial({color:0xffd166}));
+ /* pistas bowling visibles en un extremo lateral */
+ for(let i=0;i<4;i++){mapBox(M10,-11+i*2.2,.07,25.5,1.7,.06,7,M(0xd9b98a));
+  for(let pin=0;pin<3;pin++)mapCyl(M10,-11+i*2.2+(pin-1)*.38,.42,28.6,.13,.18,.72,M(0xffffff));}
+ /* escaleras a balcones */
+ mapStairs(M10,-15.5,-24.5,1,4.73,sand,M(0xff2e88));
+ mapStairs(M10,15.5,24.5,-1,4.73,sand,M(0xff2e88));
+ mapRamp(M10,-15.5,24.2,-1,4.73,4.2);
+ mapRamp(M10,15.5,-24.2,1,4.73,4.2);
+})();
+
 function applyMap(i,quiet){currentMap=clamp(i|0,0,MAPS.length-1);localStorage.setItem('rb_map',currentMap);
  const mp=MAPS[currentMap];
  mapGroups.forEach((g,j)=>g.visible=j===currentMap);urbanOnly.forEach(o=>o.visible=currentMap===0);

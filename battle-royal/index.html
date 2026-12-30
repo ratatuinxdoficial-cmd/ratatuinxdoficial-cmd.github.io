@@ -480,6 +480,8 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
  #weapMenu{bottom:calc(44px + env(safe-area-inset-bottom));max-height:calc(100dvh - 96px);width:min(300px,70vw)}
  #cross{width:38px;height:38px}
 }
+/* boton de arma deslizable sin que el navegador robe el gesto */
+#bWeap{touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .12s ease-out}
 </style></head><body>
 <div id="game"></div>
 
@@ -543,7 +545,7 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <p id="padMsg" style="font-weight:800;margin:10px 0 0">🎮 Mando: conecta uno por Bluetooth o cable y pulsa un botón. Stick izquierdo mueve, derecho apunta, RT dispara, LT mira, A salta, B agacha, X recarga, Y cambia arma, LB granada, RB humo.</p></div>
 
 <div class="card how">🎮 Joystick, WASD o mando para moverte · arrastra el dedo para mirar y apuntar ·
-botón de arma abajo en el centro para elegir arma (también teclas 1-9, rueda o Q) · botón de fuego rojo para disparar · AGACHAR con un toque · mira para apuntar de lejos ·
+desliza el botón de arma abajo en el centro para cambiar de arma, tócalo para abrir el menú (también teclas 1-9, rueda o Q) · botón de fuego rojo para disparar · AGACHAR con un toque · mira para apuntar de lejos ·
 sube por las rampas y escaleras a tejados, contenedores y plataformas · armas: Pistola, Rifle, Escopeta, Francotirador, Cuchillo, AK-47, Subfusil, DMR Halcón y Ametralladora Tormenta, 🚀 Bazuka explosiva, guadaña y 🧨 fusil con balas explosivas · 💣 granada y 💨 bomba de humo con recarga.</div>
 </div></div>
 
@@ -551,9 +553,9 @@ sube por las rampas y escaleras a tejados, contenedores y plataformas · armas: 
 <div id="hud"><div id="scopeFx"></div><div id="dmgFx"></div><div id="bloodFx"></div>
 <div id="cross"><i></i><i></i><i></i><i></i></div><div id="hitmark">✕</div>
 <div id="radar"><div class="ring"></div><div id="radarOp"></div><div id="radarMe"></div></div>
-<div id="vidaBox" class="hudCard"><div class="lab"><span>❤️ VIDA</span><span id="hpT">100</span><span id="armorWrap">🛡<span id="armorT">0</span></span></div>
+<div id="vidaBox" class="hudCard"><div class="lab"><span>❤️ VIDA</span><span id="hpT">120</span><span id="armorWrap">🛡<span id="armorT">0</span></span></div>
 <div id="vidaBarW"><div id="vidaBar"></div></div>
-<div id="rivalLine">Rival: <b id="rivalHpT">100</b> ❤️</div>
+<div id="rivalLine">Rival: <b id="rivalHpT">120</b> ❤️</div>
 <div id="rivalBarW"><div id="rivalBar"></div></div></div>
 <div id="vsBox"><div class="half me"><span id="myName">TÚ</span><span id="myScore">0</span></div><div class="vsMid">VS</div><div class="half op"><span id="opName">MÁQUINA</span><span id="opScore">0</span></div></div>
 <div id="weapBox" class="hudCard"><div id="wName">Rifle</div><div id="ammo">30<small>/30</small></div></div>
@@ -569,7 +571,7 @@ sube por las rampas y escaleras a tejados, contenedores y plataformas · armas: 
 <button id="bCrouch"><span class="ic">⬇</span>AGACHAR</button>
 <button id="fire"><span class="ic">🔥</span>FUEGO</button>
 </div>
-<button id="bWeap">💥 Rifle ⇄ cambiar arma</button>
+<button id="bWeap" title="Desliza para cambiar de arma; toca para abrir el menú">💥 Rifle ⇄ cambiar arma</button>
 </div>
 
 <div id="end"><div class="box"><h2 id="endTitle">🏆 ¡GANASTE!</h2><p id="endText"></p>
@@ -2371,11 +2373,11 @@ function buildViewGun(wi){while(view.children.length)view.remove(view.children[0
  view.add(muzzle);}
 /* ================= estado ================= */
 let playing=false,online=false,training=false,isHost=false,conn=null,peer=null;
-let myScore=0,opScore=0,hp=100,wi=1,ammo=30,lastShot=0,scoped=false,crouch=false,reloading=false;
+let myScore=0,opScore=0,hp=120,wi=1,ammo=30,lastShot=0,scoped=false,crouch=false,reloading=false;
 let ammoByWeapon=[12,30,6,5,Infinity,30,36,10,75,3,Infinity,8]; /* cada casilla guarda su munición, como Fortnite */
 let pos=new THREE.Vector3(0,0,26),velY=0,yaw=0,pitch=0,onGround=true,keys={},joy={x:0,y:0};
 let mySpawnZ=40;
-let op={pos:new THREE.Vector3(0,0,-26),yaw:0,pitch:0,hp:100,maxHp:100,crouch:false,dead:false,moving:false,vel:new THREE.Vector3(),velY:0,airborne:false,speed:0,strafe:0};
+let op={pos:new THREE.Vector3(0,0,-26),yaw:0,pitch:0,hp:120,maxHp:120,crouch:false,dead:false,moving:false,vel:new THREE.Vector3(),velY:0,airborne:false,speed:0,strafe:0};
 let teamSize=[1,2,3,5].includes(+(localStorage.getItem('rb_team')||3))?+(localStorage.getItem('rb_team')||3):3;
 const targetScore=()=>teamSize>1?10:5;
 const playerSide=()=>online&&!isHost?1:0;
@@ -2383,7 +2385,7 @@ const extraBots=[];let nextBotId=1;
 function refreshTeamButtons(){document.querySelectorAll('#teams button').forEach(b=>b.classList.toggle('on',+b.dataset.t===teamSize));}
 document.querySelectorAll('#teams button').forEach(b=>b.onclick=()=>{teamSize=+b.dataset.t;localStorage.setItem('rb_team',teamSize);refreshTeamButtons();});
 refreshTeamButtons();
-const maxHp=()=>100+(has('vida')?50:0); /* vida base 100 (tienda: +50 si compras Vida extra) */
+const maxHp=()=>120+(has('vida')?50:0); /* vida base 120 (tienda: +50 si compras Vida extra) */
 const ammoCap=i=>WEAPONS[i].ammo===Infinity?Infinity:Math.round(WEAPONS[i].ammo*(has('cargador')?1.5:1));
 let msgT=null;
 function msg(t){const m=$('msg');m.textContent=t;m.style.opacity=1;
@@ -2444,7 +2446,7 @@ function setupTeamBots(){
   const dot=document.createElement('div');dot.className='radarDot';
   dot.style.background=side===playerSide()?'#00c2ff':'#ff3b30';$('radar').appendChild(dot);
   const b={id:nextBotId++,side,index:i,avatar,dot,pos:botSpawnPos(side,i),vel:new THREE.Vector3(),
-   yaw:side===playerSide()?(mySpawnZ>0?0:Math.PI):(mySpawnZ>0?Math.PI:0),pitch:0,hp:100,dead:false,
+   yaw:side===playerSide()?(mySpawnZ>0?0:Math.PI):(mySpawnZ>0?Math.PI:0),pitch:0,hp:120,dead:false,
    respawnT:0,shotT:1+Math.random()*1.4,strafeDir:Math.random()<.5?-1:1,strafeT:Math.random()*2,
    speed:0,strafe:0,crouch:false,airborne:false,velY:0,lane:[-18,18,-9][i%3]};
   b.pos.y=groundH(b.pos.x,b.pos.z,0);extraBots.push(b);}}
@@ -2459,7 +2461,7 @@ function damageTeamBot(b,d,byMe){
  if(b.hp<=0){b.dead=true;b.respawnT=2.6;b.avatar.visible=false;if(b.dot)b.dot.style.display='none';
   msg(b.side===playerSide()?'💀 Han eliminado a un compañero':'💥 Tu equipo elimina a un rival');
   teamScorePoint(1-b.side,byMe);}}
-function respawnTeamBot(b){b.hp=100;b.dead=false;b.pos.copy(botSpawnPos(b.side,b.index));
+function respawnTeamBot(b){b.hp=120;b.dead=false;b.pos.copy(botSpawnPos(b.side,b.index));
  b.pos.y=groundH(b.pos.x,b.pos.z,0);b.vel.set(0,0,0);b.avatar.visible=true;if(b.dot)b.dot.style.display='block';}
 function nearestBotTarget(b){
  let best=null,bestD=1e9;
@@ -2518,7 +2520,7 @@ function renderTeamBots(dt){
 function start(onlineMode,trainMode){online=onlineMode;training=!!trainMode;playing=true;myScore=opScore=0;
  mySpawnZ=(online&&!isHost)?-40:40;
  setRivalKind((online&&!isHost)?'police':'rival');policePreview.visible=false;toggleWeapMenu(false);
- op.maxHp=100;ammoByWeapon=WEAPONS.map((w,i)=>ammoCap(i));wi=-1;respawnMe();respawnOp();setupTeamBots();setWeapon(1);
+ op.maxHp=120;ammoByWeapon=WEAPONS.map((w,i)=>ammoCap(i));wi=-1;respawnMe();respawnOp();setupTeamBots();setWeapon(1);
  $('lobby').style.display='none';$('end').style.display='none';$('hud').style.display='block';
  updateHud();msg(training?'🎯 Entrenamiento: prueba armas, el rival no dispara y no mueres. Mapa: '+MAPS[currentMap].n:(online?'🌐 ¡Online! ':'🤖 Contra la máquina ('+DIFF[diff].n+'). ')+'Mapa: '+MAPS[currentMap].n+' · '+(teamSize>1?teamSize+' VS '+teamSize+' · Primero a 10':'Primero a 5')) ;}
 function endGame(){playing=false;setScope(false);
@@ -2970,7 +2972,27 @@ function toggleWeapMenu(open){const m=$('weapMenu');
  if(show){updateHud();
   m.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i===wi);
    b.querySelector('small').textContent=ammoByWeapon[i]===Infinity?'∞':ammoByWeapon[i]+'|'+ammoCap(i);});}}
-$('bWeap').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();toggleWeapMenu();});
+/* Cambiar de arma deslizando el boton: derecha = siguiente, izquierda = anterior.
+   Cada 36 px de arrastre cambia una; un toque sin deslizar abre el menu. */
+let weapSlide=null;const bWeap=$('bWeap');
+bWeap.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
+ weapSlide={id:e.pointerId,startX:e.clientX,stepX:e.clientX,swiped:false};
+ bWeap.style.transition='none';
+ try{bWeap.setPointerCapture(e.pointerId);}catch(_){}});
+bWeap.addEventListener('pointermove',e=>{if(!weapSlide||e.pointerId!==weapSlide.id)return;
+ e.preventDefault();e.stopPropagation();
+ const dx=e.clientX-weapSlide.startX;
+ bWeap.style.transform='translateX(calc(-50% + '+clamp(dx,-34,34)+'px))';
+ if(Math.abs(dx)>=18&&!weapSlide.swiped){weapSlide.swiped=true;toggleWeapMenu(false);}
+ while(e.clientX-weapSlide.stepX>=36){cycleWeapon(1);weapSlide.stepX+=36;}
+ while(e.clientX-weapSlide.stepX<=-36){cycleWeapon(-1);weapSlide.stepX-=36;}});
+const endWeapSlide=(e,tap)=>{if(!weapSlide||e.pointerId!==weapSlide.id)return;
+ e.preventDefault();e.stopPropagation();
+ const swiped=weapSlide.swiped;weapSlide=null;
+ bWeap.style.transition='';bWeap.style.transform='';
+ if(tap&&!swiped)toggleWeapMenu();};
+bWeap.addEventListener('pointerup',e=>endWeapSlide(e,true));
+bWeap.addEventListener('pointercancel',e=>endWeapSlide(e,false));
 document.querySelectorAll('#hotbar .slot').forEach(b=>b.addEventListener('pointerdown',e=>{
  e.preventDefault();e.stopPropagation();setWeapon(+b.dataset.w);}));
 addEventListener('wheel',e=>{if(playing)cycleWeapon(e.deltaY>0?1:-1);},{passive:true});
@@ -3085,7 +3107,7 @@ let joinTimer=null;
 function setupConn(c){conn=c;
  conn.on('open',()=>{clearTimeout(joinTimer);conn.send({t:'hello',maxHp:maxHp(),map:currentMap,teamSize});start(true);});
  conn.on('data',d=>{
-  if(d.t==='hello'){op.maxHp=d.maxHp||100;op.hp=op.maxHp;
+  if(d.t==='hello'){op.maxHp=d.maxHp||120;op.hp=op.maxHp;
    if(!isHost){if(typeof d.map==='number')applyMap(d.map);
     if([1,2,3,5].includes(d.teamSize)&&d.teamSize!==teamSize){teamSize=d.teamSize;refreshTeamButtons();setupTeamBots();}}
    updateHud();}
@@ -3152,7 +3174,7 @@ $('play').onclick=()=>{goFullscreen(true);start(false);};$('train').onclick=()=>
 buildViewGun(1);
 const clock=new THREE.Clock();let walkT=0,opWalkT=0;
 let opVis=null,opYawVis=0;
-let crouchAmt=0,landDip=0,recoil=0,equipT=0,reloadStart=0,swayX=0,swayY=0,prevYaw=0,prevPitch=0,stepPhase=0,lastOpHp=100,swingK=0;
+let crouchAmt=0,landDip=0,recoil=0,equipT=0,reloadStart=0,swayX=0,swayY=0,prevYaw=0,prevPitch=0,stepPhase=0,lastOpHp=120,swingK=0;
 function loop(){requestAnimationFrame(loop);const rawDt=clock.getDelta(),dt=Math.min(rawDt,.05);
  /* anti-lag adaptativo: si el móvil va lento baja resolución y luego sombras, sin tocar el menú */
  if(playing&&rawDt>.024){if(++slowFrames>75){slowFrames=0;

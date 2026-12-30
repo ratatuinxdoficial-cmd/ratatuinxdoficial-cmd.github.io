@@ -713,9 +713,9 @@ const wallMat=std({map:canvasTex(256,128,(g,w,h)=>{
  for(let y=0;y<h;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();
   for(let x=(y/32%2)*32;x<w;x+=64){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+32);g.stroke();}}
  g.fillStyle='rgba(255,46,166,.85)';g.font='1000 30px Trebuchet MS';g.fillText('XD  XD  XD',18,86);},10,1)});
-[[0,-32,66,1.4],[0,32,66,1.4],[-32,0,1.4,66],[32,0,1.4,66]].forEach(([x,z,w,d])=>{
+[[0,-46,94,1.4],[0,46,94,1.4],[-46,0,1.4,94],[46,0,1.4,94]].forEach(([x,z,w,d])=>{
  box(x,1.7,z,w,3.4,d,wallMat);solids.push({x,z,hw:w/2,hd:d/2,top:3.4});
- const strip=box(x,3.52,z,w===66?66:.3,.16,d===66?66:.3,
+ const strip=box(x,3.52,z,w===94?94:.3,.16,d===94?94:.3,
   new THREE.MeshBasicMaterial({color:0xff2ea6}));strip.castShadow=false;});
 /* contenedores de colores con grafiti X */
 const CONT=[['#0e7c86','#083f45','#ffd166'],['#d95d14','#7a3208','#7ee7ff'],
@@ -782,10 +782,10 @@ const urbanOnly=[],perimeterWalls=[],perimeterStrips=[];
 scene.children.slice().forEach(o=>{
  if(o===sky||o===sunBall||o===sunGlow||o===ground||o===sun||o.isHemisphereLight)return;
  const gp=o.geometry&&o.geometry.parameters;
- if(gp&&(gp.width===66||gp.depth===66)&&o.position.y<2){perimeterWalls.push(o);return;}
- if(gp&&o.position.y>3.4&&o.position.y<3.6&&(gp.width===66||gp.depth===66)){perimeterStrips.push(o);return;}
+ if(gp&&(gp.width===94||gp.depth===94)&&o.position.y<2){perimeterWalls.push(o);return;}
+ if(gp&&o.position.y>3.4&&o.position.y<3.6&&(gp.width===94||gp.depth===94)){perimeterStrips.push(o);return;}
  urbanOnly.push(o);});
-solids.forEach(s=>{if(s.hw<33&&s.hd<33)s.map=0;}); /* colisión urbana solo en Arena */
+solids.forEach(s=>{if(s.hw<47&&s.hd<47)s.map=0;}); /* colisión urbana solo en Arena */
 /* ================= mapas elegibles ================= */
 let currentMap=0; /* preview: Arena captura */
 const MAPS=[
@@ -1212,6 +1212,13 @@ mapStairs(9,-2.6,5.1,-1,3.58,M(0x66727c),M(0x19ff9b));
  mapRamp(M10,15.5,-24.2,1,4.73,4.2);
 })();
 
+
+/* MAPAS MAS GRANDES: contenido x1.42, spawns lejos (40) */
+(function(){const K=1.42;
+ mapGroups.forEach(g=>{g.scale.x=K;g.scale.z=K;});
+ urbanOnly.forEach(o=>{o.position.x*=K;o.position.z*=K;o.scale.x*=K;o.scale.z*=K;});
+ solids.forEach(s=>{if(s.hw>=47||s.hd>=47)return;s.x*=K;s.z*=K;s.hw*=K;s.hd*=K;});
+})();
 function applyMap(i,quiet){currentMap=clamp(i|0,0,MAPS.length-1);localStorage.setItem('rb_map',currentMap);
  const mp=MAPS[currentMap];
  mapGroups.forEach((g,j)=>g.visible=j===currentMap);urbanOnly.forEach(o=>o.visible=currentMap===0);
@@ -2257,7 +2264,7 @@ let playing=false,online=false,training=false,isHost=false,conn=null,peer=null;
 let myScore=0,opScore=0,hp=100,wi=1,ammo=30,lastShot=0,scoped=false,crouch=false,reloading=false;
 let ammoByWeapon=[12,30,6,5,Infinity,30,36,10,75,3,Infinity,8]; /* cada casilla guarda su munición, como Fortnite */
 let pos=new THREE.Vector3(0,0,26),velY=0,yaw=0,pitch=0,onGround=true,keys={},joy={x:0,y:0};
-let mySpawnZ=26;
+let mySpawnZ=40;
 let op={pos:new THREE.Vector3(0,0,-26),yaw:0,pitch:0,hp:100,maxHp:100,crouch:false,dead:false,moving:false,vel:new THREE.Vector3(),velY:0,airborne:false,speed:0,strafe:0};
 let teamSize=[1,2,3,5].includes(+(localStorage.getItem('rb_team')||3))?+(localStorage.getItem('rb_team')||3):3;
 const targetScore=()=>teamSize>1?10:5;
@@ -2397,7 +2404,7 @@ function renderTeamBots(dt){
    b.dot.style.top=(50+clamp((dx*sn+dz*cs)/38,-1,1)*42)+'%';}
   if(playing&&!b.dead)animateAvatar(b.avatar,dt,b.speed,b.strafe,b.crouch,b.airborne,b.pitch,true);}}
 function start(onlineMode,trainMode){online=onlineMode;training=!!trainMode;playing=true;myScore=opScore=0;
- mySpawnZ=(online&&!isHost)?-26:26;
+ mySpawnZ=(online&&!isHost)?-40:40;
  setRivalKind((online&&!isHost)?'police':'rival');policePreview.visible=false;toggleWeapMenu(false);
  op.maxHp=100;ammoByWeapon=WEAPONS.map((w,i)=>ammoCap(i));wi=-1;respawnMe();respawnOp();setupTeamBots();setWeapon(1);
  $('lobby').style.display='none';$('end').style.display='none';$('hud').style.display='block';

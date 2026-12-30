@@ -1504,14 +1504,30 @@ MAPS.forEach((mp,mi)=>{
  mapCrate(mi,-6,0,1.2,1.15,6,mat);
  mapCrate(mi,6,0,1.2,1.15,6,mat);
 });
-/* CAJAS EN EL MEDIO para ocultarse: grupo central en todos los mapas.
+/* CAJAS EN EL MEDIO para ocultarse: grupo central en todos los mapas (Polvo 2: repartidas por sus rutas).
    Son DANABLES: cada disparo les quita vida, se oscurecen, tiemblan,
    sueltan astillas y al romperse desaparecen (dejan de tapar y de
    bloquear) y reaparecen a los 18 s. La de arriba cae si rompen la
    de abajo. Se reinician al empezar cada partida. */
 const destructCrates=[];
 MAPS.forEach((mp,mi)=>{
- if(mi===11)return; /* en Polvo 2 el centro es la ruta media, sin grupo de cajas */
+ /* Polvo 2 tambien: cajas danables repartidas por largo, medio,
+    tuneles, A y B, pegadas a los lados para no cerrar las rutas */
+ if(mi===11){
+  const spots=[[27.8,5,2.3,1.55,2.3,0],[20.8,18,2.3,1.55,2.3,0],
+   [23,-26.5,2.3,1.55,2.3,1.45],[-4.5,-1,2.3,1.55,2.3,0],
+   [-4.5,-1,1.7,1.25,1.7,1.55],[4.5,7,2.3,1.55,2.3,0],
+   [-26.5,14,2.3,1.55,2.3,0],[-23,-26.8,2.3,1.55,2.3,1.25],
+   [12,-24,2.3,1.55,2.3,0]];
+  spots.forEach(([x,z,w,h,d,y],idx)=>{
+   const mat=crateMat.clone();
+   const mesh=mapCrate(mi,x,z,w,h,d,mat,y);
+   const sol=solids[solids.length-1];
+   const maxHp=y>0?85:130;
+   sol.crate={id:mi+'-'+idx,map:mi,mesh,mat,hp:maxHp,maxHp,dead:false,respawnT:0,
+    shake:0,origX:mesh.position.x,origY:mesh.position.y,origBase:sol.base||0,origTop:sol.top};
+   destructCrates.push(sol);});
+  return;}
  /* centro libre: un grupo; centro ocupado (fuente, pozo, templo, isla,
     plataforma): dos grupos simetricos a ambos lados del centro */
  const centers={1:[[0,9.8],[0,-9.8]],3:[[0,9.8],[0,-9.8]],

@@ -540,6 +540,10 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
  box-shadow:0 0 22px #19d66b77}
 @keyframes rotatePhone{0%,25%{transform:rotate(0)}65%,100%{transform:rotate(90deg)}}
 @media(orientation:portrait) and (pointer:coarse){#rotateGate{display:flex}}
+/* joystick de caminar un poco mas hacia el centro (flecha de Leon) */
+@media(orientation:landscape){
+ #joy{left:calc(max(12px,env(safe-area-inset-left)) + 36px)}
+}
 </style></head><body>
 <div id="game"></div>
 <div id="rotateGate" role="dialog" aria-label="Gira el teléfono">

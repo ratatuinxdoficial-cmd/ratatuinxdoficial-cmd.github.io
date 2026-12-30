@@ -225,6 +225,105 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
  .btns{transform:scale(.80);transform-origin:bottom right;bottom:62px;right:6px}
  #bWeap{bottom:12px;padding:11px 24px;font-size:16px}
  #weapMenu{bottom:72px;max-height:66vh}}
+
+/* PREVIEW EXACTA CAPTURA SPACE - no publicar sin Leon */
+#radar,#bGrenade,#bSmoke,#rivalBarW{display:none!important}
+.hudCard,#vsBox{background:rgba(5,5,12,.78);border:1.5px solid rgba(255,255,255,.28);border-radius:18px;box-shadow:none;backdrop-filter:none}
+#vidaBox{left:3vw;top:12px;width:27vw;min-width:0;padding:10px 12px}
+#vidaBox .lab{font-size:clamp(13px,4vw,20px);gap:6px;white-space:nowrap}
+#hpT{font-size:clamp(20px,6vw,30px)}
+#vidaBarW{height:13px;margin-top:8px;background:#222;border:0}
+#vidaBar{background:#9be815}
+#rivalLine{font-size:clamp(13px,4vw,19px);color:#fff;margin-top:8px;white-space:nowrap}
+#vsBox{top:12px;width:42vw;max-width:460px}
+#vsBox .half{flex:1;flex-direction:column;gap:0;padding:7px 4px 8px;text-align:center}
+#vsBox .half span:first-child{font-size:clamp(12px,3.6vw,18px);line-height:1.15}
+#vsBox .half span:last-child{font-size:clamp(28px,8vw,42px);line-height:1;font-weight:1000}
+#vsBox .half.me{background:rgba(5,5,12,.35)}
+#vsBox .half.op{background:rgba(92,18,24,.88)}
+#vsBox .vsMid{padding:0 8px;color:#fff;font-size:clamp(13px,4vw,19px);background:rgba(5,5,12,.55)}
+#weapBox{right:3vw;top:12px;width:23vw;min-width:0;padding:10px 12px}
+#wName{font-size:clamp(16px,5vw,25px)}
+#ammo{font-size:clamp(28px,8.5vw,44px);white-space:nowrap}
+#ammo small{font-size:.62em;color:#d7dce6}
+#ammo small:before{content:" / "}
+#exitBtn{left:3vw;top:calc(12px + 118px);border-radius:13px;padding:11px 18px;font-size:clamp(17px,5vw,24px);background:rgba(5,5,12,.78)}
+#cross{width:64px;height:64px}
+#cross i:nth-child(1){left:30px;height:20px}#cross i:nth-child(2){left:30px;height:20px}
+#cross i:nth-child(3){top:30px;width:20px}#cross i:nth-child(4){top:30px;width:20px}
+#joy{left:4vw;bottom:9vh;width:31vw;height:31vw;max-width:170px;max-height:170px;background:rgba(20,20,28,.28);border-color:rgba(255,255,255,.55)}
+#knob{width:42%;height:42%;left:29%;top:29%;background:radial-gradient(circle at 35% 30%,#eef4ff,#aebbd0)}
+.btns{right:2vw;bottom:7vh;width:52vw;height:38vh;transform:none}
+.btns button{background:rgba(8,8,16,.72);border:2px solid rgba(255,255,255,.38);box-shadow:none;backdrop-filter:none;font-size:0}
+.btns button .ic{font-size:clamp(28px,9vw,44px)}
+#bJump{left:auto;right:2vw;top:0;width:17vw;height:17vw;max-width:92px;max-height:92px}
+#bScope{left:8vw;top:12vh;width:17vw;height:17vw;max-width:92px;max-height:92px}
+#bReload{left:8vw;top:25vh;width:17vw;height:17vw;max-width:92px;max-height:92px}
+#bCrouch{left:-7vw;top:25vh;width:19vw;height:19vw;max-width:104px;max-height:104px;font-size:clamp(11px,3.4vw,16px)}
+#bCrouch .ic{font-size:clamp(24px,7vw,36px)}
+#fire{left:auto;right:0;top:19vh;width:24vw;height:24vw;max-width:132px;max-height:132px;background:radial-gradient(circle at 35% 28%,#ff6655,#e51d25 58%,#a30f1d);border:3px solid #ff9d94}
+#fire .ic{font-size:clamp(42px,13vw,68px)}
+#bWeap{bottom:2.2vh;padding:14px 34px;font-size:clamp(19px,5.5vw,28px);background:rgba(5,5,12,.86);border-radius:99px}
+@media(min-width:761px){#vidaBox{width:250px}#vsBox{width:430px}#weapBox{width:220px}.btns{width:430px;height:360px}}
+
+/* ===== MENU SPACE CAPTURA 30 dic: DUELO 1 VS 1 - PREVIEW, no publicar sin Leon ===== */
+#lobby{background:radial-gradient(120% 70% at 50% 0%,#33206e 0%,#1d1247 48%,#160d38 100%);padding:34px 22px 44px}
+#lobby:before{content:"";position:absolute;left:-30%;right:-30%;bottom:-12%;height:58%;pointer-events:none;opacity:.55;
+ background:linear-gradient(180deg,transparent 0%,rgba(255,47,150,.20) 100%),
+ repeating-linear-gradient(90deg,rgba(110,231,242,.28) 0 2px,transparent 2px 92px),
+ repeating-linear-gradient(0deg,rgba(255,110,199,.25) 0 2px,transparent 2px 54px);
+ transform:perspective(420px) rotateX(62deg);transform-origin:bottom}
+#lobby .wrap{position:relative;max-width:640px}
+#lobby h1{text-align:center;font-style:italic;font-size:clamp(38px,10.5vw,58px);letter-spacing:.01em;text-shadow:0 4px 0 #00000066}
+#lobby h1 .vs1{color:#6ee7f2}
+#lobby .sub{text-align:center;font-size:clamp(17px,4.6vw,21px);line-height:1.45;color:#eef0ff;margin:16px 4px 20px}
+.pills{display:flex;flex-wrap:wrap;justify-content:center;gap:11px;margin:0 0 8px}
+.pills span{border-radius:99px;padding:10px 19px;font-weight:1000;letter-spacing:.05em;font-size:clamp(14px,3.9vw,18px);background:#171036cc}
+.pills .p1{border:2px solid #2b7fa3;color:#8feaff}.pills .p2{border:2px solid #8a4a86;color:#ffb9ec}.pills .p3{border:2px solid #6d7a2e;color:#e6ff8a}
+.secT{color:#aee9f5;font-size:clamp(22px,6vw,27px);font-weight:1000;margin:32px 0 13px}
+#playerName{width:100%;height:78px;border-radius:21px;border:2px solid #4a3f78;background:#120b2ee8;color:#fff;
+ font-size:30px;font-weight:1000;padding:0 26px;text-transform:none;text-align:left;letter-spacing:0;outline:none}
+#playerName:focus{border-color:#6ee7f2}
+#maps{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+#maps button.mapCard{padding:0;overflow:hidden;text-align:left;border-radius:23px;background:#0d0822;border:2px solid #3c3266;color:#fff}
+#maps button.mapCard .thumb{display:block;height:76px}
+#maps .m0 .thumb{background:linear-gradient(100deg,#241b3d,#8a3b2e 55%,#e88a4a)}
+#maps .m1 .thumb{background:linear-gradient(100deg,#5d7fa8,#b7a77e 60%,#d9bd7f)}
+#maps .m2 .thumb{background:linear-gradient(100deg,#7d8aa0,#c3ccd9 60%,#e8edf4)}
+#maps .m3 .thumb{background:linear-gradient(100deg,#173d2c,#3f7a4a 60%,#8fae4a)}
+#maps button.mapCard .meta{display:block;padding:14px 17px 17px}
+#maps button.mapCard .mt{display:block;font-size:clamp(20px,5.6vw,26px);font-weight:1000;line-height:1.15}
+#maps button.mapCard .md{display:block;margin-top:5px;font-size:clamp(15px,4.2vw,18px);font-weight:800;color:#c9c4e8;line-height:1.3}
+#maps button.mapCard.on{border-color:#ffe27a;box-shadow:0 0 0 2px #ffe27a55,0 10px 24px #0009;background:#0d0822}
+#mapsExtra{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+#mapsExtra button{border-radius:99px;padding:9px 14px;background:#1d123fcc;border:1.5px solid #4a3f78;font-size:14.5px}
+#mapsExtra button.on{background:linear-gradient(90deg,#ff7a18,#ff2ea6);border-color:#ffd166}
+#mapMsg{font-weight:800;margin:12px 0 0;color:#d9d4ff}
+#diff{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px}
+#diff button{border-radius:23px;background:#1d123fe6;border:2px solid #3c3266;padding:18px 8px 16px;min-height:122px;color:#fff}
+#diff button .dt{display:block;font-size:clamp(19px,5.4vw,25px);font-weight:1000}
+#diff button .dd{display:block;margin-top:7px;font-size:clamp(14px,4vw,17px);font-weight:800;color:#c9c4e8;line-height:1.3}
+#diff button.on{background:linear-gradient(180deg,#ff6fae,#f43f8e);border-color:#ffc2da;box-shadow:0 8px 0 #a81e5c,0 16px 28px #0009}
+#diff button.on .dd{color:#ffe3f0}
+#gfx{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+#gfx button{border-radius:23px;background:#1d123fe6;border:2px solid #3c3266;padding:20px 14px 18px;min-height:128px;color:#fff}
+#gfx button .gt{display:block;font-size:clamp(20px,5.8vw,27px);font-weight:1000;line-height:1.15}
+#gfx button .gd{display:block;margin-top:8px;font-size:clamp(14.5px,4.1vw,17.5px);font-weight:800;color:#c9c4e8;line-height:1.35}
+#gfx button[data-g="cine"].on{background:linear-gradient(180deg,#ffd94d,#ffb52e);border-color:#ffe9a3;color:#2a1a05;box-shadow:0 8px 0 #b97a12,0 16px 28px #0009}
+#gfx button[data-g="cine"].on .gd{color:#5a3d10}
+#gfx button[data-g="fluido"].on{background:linear-gradient(180deg,#35c4e8,#1e7fd6);border-color:#aee9f5;color:#fff;box-shadow:0 8px 0 #145a96,0 16px 28px #0009}
+#gfx button[data-g="fluido"].on .gd{color:#e2f6ff}
+#play{display:block;width:100%;height:98px;margin:34px 0 0;border-radius:27px;border:2px solid #d8ffb0;
+ background:linear-gradient(180deg,#c2f74a,#74dc2e);color:#14240a;font-style:italic;font-size:clamp(36px,10vw,48px);
+ letter-spacing:.04em;box-shadow:0 9px 0 #3f8f14,0 20px 34px #000a}
+#play:active{transform:translateY(5px);box-shadow:0 4px 0 #3f8f14,0 12px 22px #000a}
+.playCap{text-align:center;font-weight:800;color:#d9d4ff;font-size:18px;margin:16px 0 6px}
+#lobby .card{background:#171036d9;border:1.5px solid #4a3f78;border-radius:23px;padding:19px;margin:20px 0}
+#lobby .card h3{font-size:20px;color:#aee9f5}
+#lobby .onlineCard h3{text-align:center;font-size:clamp(20px,5.8vw,26px);letter-spacing:.03em}
+#lobby input#code{background:#120b2e;border-color:#4a3f78}
+@media(max-width:420px){#lobby{padding:28px 16px 40px}#maps{gap:11px}#diff{gap:9px}#gfx{gap:11px}
+ #maps button.mapCard .thumb{height:62px}#playerName{height:68px;font-size:26px}#play{height:86px}}
 </style></head><body>
 <div id="game"></div>
 
@@ -232,26 +331,50 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <div id="barW"><div id="bar"></div></div><b>CARGANDO…</b></div>
 
 <div id="lobby"><div class="wrap">
-<h1>BATTLE <span>ROYAL</span></h1>
-<p class="sub">Policía contra rival · equipos 1 VS 1 a 5 VS 5 en primera persona · bots y online</p>
+<h1>⚔️ DUELO <span class="vs1">1 VS 1</span></h1>
+<p class="sub">Policía contra rival: armas, francotirador y rampas para disparar desde arriba. Primero a 5 eliminaciones gana.</p>
+<div class="pills"><span class="p1">🎯 FRANCOTIRADOR</span><span class="p2">▲ RAMPAS</span><span class="p3">🌐 ONLINE POR CÓDIGO</span></div>
 
-<div class="card"><h3>🗺️ Mapa</h3><div class="row" id="maps">
-<button data-m="0">🌆 Arena urbana</button><button data-m="1">🏜️ Desierto</button><button data-m="2">❄️ Nieve</button><button data-m="3">🌴 Selva</button><button data-m="4">🏝️ Laguna</button><button data-m="5">🏙️ Ciudad</button><button data-m="6">⚡ Ratatuinxd</button><button data-m="7">⚓ Puerto táctico</button><button data-m="8">🏘️ Pueblo táctico</button><button data-m="9">🏭 Depósito táctico</button>
-</div><p id="mapMsg" style="font-weight:800;margin:10px 0 0">Elige mapa: en online manda el mapa de quien crea la sala.</p></div>
+<div class="secT">Tu nombre</div>
+<input id="playerName" maxlength="16" value="Leon" autocomplete="off">
+
+<div class="secT">Mapa</div>
+<div id="maps">
+<button class="mapCard m0" data-m="0"><span class="thumb"></span><span class="meta"><span class="mt">🏙️ Arena urbana</span><span class="md">Atardecer en la ciudad</span></span></button>
+<button class="mapCard m1" data-m="1"><span class="thumb"></span><span class="meta"><span class="mt">🏜️ Desierto</span><span class="md">Pueblo de adobe al sol</span></span></button>
+<button class="mapCard m2" data-m="2"><span class="thumb"></span><span class="meta"><span class="mt">❄️ Nieve</span><span class="md">Fortaleza de hielo</span></span></button>
+<button class="mapCard m3" data-m="3"><span class="thumb"></span><span class="meta"><span class="mt">🌴 Selva</span><span class="md">Templo entre árboles</span></span></button>
+</div>
+<div id="mapsExtra">
+<button data-m="4">🏝️ Laguna</button><button data-m="5">🏙️ Ciudad</button><button data-m="6">⚡ Ratatuinxd</button><button data-m="7">⚓ Puerto táctico</button><button data-m="8">🏘️ Pueblo táctico</button><button data-m="9">🏭 Depósito táctico</button>
+</div>
+<p id="mapMsg">Elige mapa: en online manda el mapa de quien crea la sala.</p>
+
+<div class="secT">Dificultad de la máquina</div>
+<div id="diff">
+<button data-d="0"><span class="dt">😊 Fácil</span><span class="dd">La máquina falla mucho</span></button>
+<button data-d="1" class="on"><span class="dt">😐 Normal</span><span class="dd">Un duelo justo</span></button>
+<button data-d="2"><span class="dt">😈 Difícil</span><span class="dd">Rápida y precisa</span></button>
+</div>
+
+<div class="secT">Gráficos</div>
+<div id="gfx">
+<button data-g="cine" class="on"><span class="gt">🎬 Cinematográfico</span><span class="gd">Modelos reales, luz de cine y resplandor</span></button>
+<button data-g="fluido"><span class="gt">⚡ Fluido</span><span class="gd">Más rápido en móviles justos</span></button>
+</div>
+
+<button id="play">▶ JUGAR</button>
+<p class="playCap">Contra la máquina, al instante</p>
+
+<div class="card onlineCard"><h3>🌐 MULTIJUGADOR ONLINE 1 VS 1</h3><div class="row">
+<button id="create">Crear sala</button><input id="code" maxlength="4" placeholder="CÓDIGO" autocomplete="off"><button id="join">Unirse</button></div>
+<p id="roomMsg">Crea una sala y pasa el código a tu amigo, o escribe su código y únete. Sin registrarse.</p></div>
 
 <div class="card"><h3>👥 Equipos varios contra varios</h3><div class="row" id="teams">
 <button data-t="1">1 VS 1</button><button data-t="2">2 VS 2</button><button data-t="3">3 VS 3</button><button data-t="5">5 VS 5</button>
 </div><p style="font-weight:800;margin:10px 0 0">Los huecos los llenan bots de tu equipo y del rival. En online, cada jugador lidera su equipo con bots sincronizados. En equipos gana el primero a 10 eliminaciones.</p></div>
 
-<div class="card"><h3>🤖 Contra la máquina</h3><div class="row" id="diff">
-<button data-d="0">🟢 Fácil</button><button data-d="1" class="on">🟡 Normal</button><button data-d="2">🔴 Difícil</button>
-<button id="play">▶ JUGAR</button></div></div>
-
 <div class="card"><h3>🎯 Modo entrenamiento</h3><div class="row"><button id="train">🎯 ENTRENAR</button></div><p style="font-weight:800;margin:10px 0 0">Rival de práctica que se mueve sin disparar, munición infinita y sin morir. Prueba todas las armas y mapas.</p></div>
-
-<div class="card"><h3>🌐 Multijugador online</h3><div class="row">
-<button id="create">Crear sala</button><input id="code" maxlength="4" placeholder="CÓDIGO" autocomplete="off"><button id="join">Unirse</button></div>
-<p id="roomMsg">Crea una sala y pasa el código a tu amigo, o escribe su código y únete. Sin registrarse.</p></div>
 
 <div class="card"><h3>🛒 Tienda de ventajas · 🪙 <span id="coins">0</span></h3>
 <div class="row" id="shop"></div>
@@ -263,7 +386,7 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <p id="padMsg" style="font-weight:800;margin:10px 0 0">🎮 Mando: conecta uno por Bluetooth o cable y pulsa un botón. Stick izquierdo mueve, derecho apunta, RT dispara, LT mira, A salta, B agacha, X recarga, Y cambia arma, LB granada, RB humo.</p></div>
 
 <div class="card how">🎮 Joystick, WASD o mando para moverte · arrastra el dedo para mirar y apuntar ·
-botón ARMA abre un menú pequeño para elegir arma (también teclas 1-9, rueda o Q) · botón FUEGO para disparar · AGACHAR con un toque · MIRA para apuntar de lejos ·
+botón de arma abajo en el centro para elegir arma (también teclas 1-9, rueda o Q) · botón de fuego rojo para disparar · AGACHAR con un toque · mira para apuntar de lejos ·
 sube por las rampas y escaleras a tejados, contenedores y plataformas · armas: Pistola, Rifle, Escopeta, Francotirador, Cuchillo, AK-47, Subfusil, DMR Halcón y Ametralladora Tormenta, 🚀 Bazuka explosiva, guadaña y 🧨 fusil con balas explosivas · 💣 granada y 💨 bomba de humo con recarga.</div>
 </div></div>
 
@@ -324,11 +447,13 @@ function renderShop(){$('shop').innerHTML='';ADV.forEach(a=>{
  $('shop').appendChild(b);});}
 saveShop();
 /* ================= ajustes guardados ================= */
-const SET=Object.assign({sens:1,vol:.9,diff:1},JSON.parse(localStorage.getItem('rb_settings')||'{}'));
+const SET=Object.assign({sens:1,vol:.9,diff:1,gfx:'cine'},JSON.parse(localStorage.getItem('rb_settings')||'{}'));
 function saveSettings(){localStorage.setItem('rb_settings',JSON.stringify(SET));}
 $('setSens').value=SET.sens;$('setVol').value=SET.vol;
 $('setSens').oninput=e=>{SET.sens=+e.target.value;saveSettings();};
 $('setVol').oninput=e=>{SET.vol=+e.target.value;saveSettings();if(master)master.gain.value=.9*SET.vol;};
+const nameInput=$('playerName');nameInput.value=localStorage.getItem('rb_name')||'Leon';
+nameInput.oninput=()=>localStorage.setItem('rb_name',nameInput.value.trim()||'Leon');
 /* ================= dificultad ================= */
 let diff=clamp(SET.diff|0,0,2);
 const DIFF=[{n:'Fácil',sp:3.6,dmg:7,interval:1.15,hit:.34,strafe:.5},
@@ -346,6 +471,16 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFi
 renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $('game').appendChild(renderer.domElement);
+/* gráficos del menú Space: cinematográfico / fluido, guardado */
+function applyGfx(){const cine=SET.gfx!=='fluido';
+ renderer.setPixelRatio(cine?Math.min(devicePixelRatio,2):1);
+ renderer.shadowMap.enabled=cine;renderer.toneMappingExposure=cine?1.36:1.22;
+ renderer.domElement.style.filter=cine?'saturate(1.14) contrast(1.06) brightness(1.02)':'saturate(1.05) contrast(1.02)';
+ scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);});
+ document.querySelectorAll('#gfx button').forEach(b=>b.classList.toggle('on',b.dataset.g===(cine?'cine':'fluido')));}
+document.querySelectorAll('#gfx button').forEach(b=>b.onclick=()=>{SET.gfx=b.dataset.g;saveSettings();applyGfx();});
+applyGfx();
+
 scene.add(new THREE.HemisphereLight(0xbfe6ff,0x5a4a2a,1.85));
 const sun=new THREE.DirectionalLight(0xff9a3d,2.9);sun.shadow.bias=-0.0004;sun.shadow.normalBias=.03;sun.shadow.radius=5;
 sun.position.set(-38,26,-55);sun.castShadow=true;
@@ -537,7 +672,7 @@ scene.children.slice().forEach(o=>{
  urbanOnly.push(o);});
 solids.forEach(s=>{if(s.hw<33&&s.hd<33)s.map=0;}); /* colisión urbana solo en Arena */
 /* ================= mapas elegibles ================= */
-let currentMap=+(localStorage.getItem('rb_map')||0);if(!(currentMap>=0&&currentMap<=9))currentMap=0;
+let currentMap=0; /* preview: Arena captura */
 const MAPS=[
  {n:'Arena urbana',sign:'BATTLE ROYAL',color:'#ff2ea6',fog:0x3d0f1c,sun:0xff7a52,ground:null,wall:0xffffff,strip:0xff2ea6,sunBall:0xffc46b,fogNear:55,fogFar:150,sunI:2.9},
  {n:'Desierto',sign:'DESIERTO',color:'#ffb347',fog:0xd9a86a,sun:0xffe0ae,ground:'sand',wall:0xd8b083,strip:0xff9a3d,sunBall:0xfff0c0,fogNear:70,fogFar:190,sunI:3.4},
@@ -889,9 +1024,9 @@ function applyMap(i,quiet){currentMap=clamp(i|0,0,MAPS.length-1);localStorage.se
  ground.material.map=mp.ground?GROUND_TEX[mp.ground]:asphaltTex;ground.material.needsUpdate=true;
  scene.fog.color.setHex(mp.fog);scene.fog.near=mp.fogNear;scene.fog.far=mp.fogFar;sun.color.setHex(mp.sun);sun.intensity=mp.sunI;sunBall.material.color.setHex(mp.sunBall);wallMat.color.setHex(mp.wall);perimeterStrips.forEach(o=>o.material.color.setHex(mp.strip));
  bigSign.material.map=neonTex(mp.sign,mp.color);bigSign.material.needsUpdate=true;
- document.querySelectorAll('#maps button').forEach(b=>b.classList.toggle('on',+b.dataset.m===currentMap));
+ document.querySelectorAll('#maps button,#mapsExtra button').forEach(b=>b.classList.toggle('on',+b.dataset.m===currentMap));
  if(!quiet&&$('mapMsg'))$('mapMsg').textContent='🗺️ Mapa: '+mp.n+'. En online manda el mapa de quien crea la sala.';}
-document.querySelectorAll('#maps button').forEach(b=>b.onclick=()=>applyMap(+b.dataset.m));
+document.querySelectorAll('#maps button,#mapsExtra button').forEach(b=>b.onclick=()=>applyMap(+b.dataset.m));
 applyMap(currentMap,true);
 /* ================= pack realista: props, atmósfera y detalle ================= */
 const dust=(()=>{const n=420,pos=new Float32Array(n*3);
@@ -1963,7 +2098,7 @@ function updateHud(){$('myScore').textContent=myScore;$('opScore').textContent=o
  $('vidaBar').style.width=clamp(hp/maxHp()*100,0,100)+'%';
  $('vidaBar').style.background=hp<30?'linear-gradient(90deg,#ff2244,#ff7a18)':'linear-gradient(90deg,#19d66b,#a6ff5e)';
  $('rivalBar').style.width=clamp(op.hp/op.maxHp*100,0,100)+'%';$('rivalHpT').textContent=Math.max(0,Math.round(op.hp));
- $('wName').textContent=WEAPONS[wi].n;$('bWeap').innerHTML='💥 '+WEAPONS[wi].n+' ⇄ cambiar arma';$('ammo').innerHTML=ammo===Infinity?'∞':ammo+'<small>/'+ammoCap(wi)+'</small>';$('armorT').textContent=has('chaleco')?100:0;
+ $('wName').textContent=WEAPONS[wi].n;$('bWeap').innerHTML='💥 '+WEAPONS[wi].n+' &nbsp;⇄';$('ammo').innerHTML=ammo===Infinity?'∞':ammo+'<small>/'+ammoCap(wi)+'</small>';$('armorT').textContent=has('chaleco')?100:0;
  document.querySelectorAll('#hotbar .slot').forEach((el,i)=>{el.classList.toggle('on',i===wi);
   el.classList.toggle('empty',ammoByWeapon[i]===0);
   el.querySelector('.am').textContent=ammoByWeapon[i]===Infinity?'∞':ammoByWeapon[i]+'|'+ammoCap(i);});

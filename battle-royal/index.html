@@ -2712,12 +2712,18 @@ addEventListener('keydown',e=>{keys[e.code]=true;
  if(e.code==='KeyV'){if(wi!==4)setWeapon(4);setTimeout(()=>{if(playing)knifeSwing();},130);}
  if(e.code.startsWith('Digit')){const i=+e.code.slice(5)-1;if(WEAPONS[i])setWeapon(i);}});
 addEventListener('keyup',e=>keys[e.code]=false);
-function jump(){if(onGround&&playing){velY=crouch?7.7:7.35;onGround=false;}}
+/* Salto en movimiento: no toca playerVel, conserva todo el impulso horizontal.
+   Buffer + coyote cortos para que responda corriendo, en rampas y al caer. */
+let jumpBufferUntil=0,lastGroundT=0;
+function doJump(){velY=crouch?7.7:7.35;onGround=false;jumpBufferUntil=0;}
+function jump(){if(!playing)return;const now=performance.now();
+ if(onGround||(now-lastGroundT<120&&velY<=.5))doJump();
+ else jumpBufferUntil=now+150;}
 let firing=false;
 $('fire').addEventListener('pointerdown',e=>{e.preventDefault();firing=true;shoot();});
 addEventListener('pointerup',()=>firing=false);
 addEventListener('pointercancel',()=>firing=false);
-$('bJump').onclick=jump;
+$('bJump').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jump();}); /* salta al tocar, con el joystick en el otro dedo */
 $('bCrouch').onclick=()=>setCrouch(!crouch);           /* AGACHAR con un toque */
 const WEAP_ICONS=['🔫','🔫','💥','🔭','🔪','🔥','⚡','🎯','🌪️','🚀','🌙','🧨'];
 WEAPONS.forEach((w,i)=>{const b=document.createElement('button');b.dataset.w=i;
@@ -2959,6 +2965,8 @@ function loop(){requestAnimationFrame(loop);const rawDt=clock.getDelta(),dt=Math
   if(!onGround){velY-=19*dt;pos.y+=velY*dt;
    if(pos.y<=gh){landDip=clamp(-velY/34,0,.30);pos.y=gh;velY=0;onGround=true;
     if(landDip>.08)stepSound(true);}}
+  if(onGround){lastGroundT=now;
+   if(now<jumpBufferUntil)doJump();} /* salto pedido justo antes de tocar suelo */
   const speedNow=Math.hypot(playerVel.x,playerVel.z);
   const moving=speedNow>.35;
   crouchAmt+=((crouch?1:0)-crouchAmt)*Math.min(1,dt*11);

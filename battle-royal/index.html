@@ -244,15 +244,15 @@ markDiff();
 $('diff').querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{diff=+b.dataset.d;SET.diff=diff;saveSettings();markDiff();});
 /* ================= escena: arena urbana al atardecer ================= */
 const scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0x9fd4f2,60,170);
+scene.fog=new THREE.Fog(0xa8d8f0,55,185);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,400);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.38;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.42;
 renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $('game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xbfe6ff,0x5a4a2a,1.85));
-const sun=new THREE.DirectionalLight(0xff9a3d,2.9);sun.shadow.bias=-0.0004;sun.shadow.normalBias=.03;
+const sun=new THREE.DirectionalLight(0xff9a3d,2.9);sun.shadow.bias=-0.0004;sun.shadow.normalBias=.03;sun.shadow.radius=5;
 sun.position.set(-38,26,-55);sun.castShadow=true;
 sun.shadow.mapSize.set(3072,3072);
 sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;
@@ -1229,8 +1229,8 @@ function attachRealModel(av,kind){
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;
    if(o.material){o.material=o.material.clone();
     /* acabado battle-royale móvil original: color vivo, tela mate y brillo controlado */
-    o.material.roughness=.58;o.material.metalness=.06;o.material.envMapIntensity=1.18;
-    if(o.material.normalScale)o.material.normalScale.set(1.24,1.24);
+    o.material.roughness=.74;o.material.metalness=.03;o.material.envMapIntensity=.92;
+    if(o.material.normalScale)o.material.normalScale.set(1.06,1.06);
     if(o.material.emissive)o.material.emissive.copy(accent).multiplyScalar(.035);
     if(o.material.map)o.material.map.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());
      o.material.onBeforeCompile=sh=>{Object.assign(sh.uniforms,legU);
@@ -1245,7 +1245,7 @@ function attachRealModel(av,kind){
          float toePulse=pow(max(0.0,-cos(p+0.25)),2.0);
          float sideBlend=smoothstep(0.015,0.09,abs(position.x));
          float legMask=(1.0-smoothstep(-0.04,0.16,position.y))*sideBlend;
-         float hipA=(swing*0.56*uStride*uAmp-uCrouch*0.66+uAir*(side<0.0?0.34:-0.20)-uLand*0.20+uLean*side*0.045)*legMask;
+         float hipA=(swing*0.56*uStride*uAmp*(side<0.0?1.02:0.98)-uCrouch*0.66+uAir*(side<0.0?0.34:-0.20)-uLand*0.20+uLean*side*0.045)*legMask;
          float kneeA=((0.055+0.88*swingPulse+0.13*loadPulse)*uAmp+uCrouch*0.98+uAir*(side<0.0?0.52:0.30)+uLand*0.42)*legMask;
          float ankA=(-(hipA+kneeA*0.68)*0.52+toePulse*0.30*uAmp-loadPulse*0.10*uAmp)*legMask;
          vec3 q=transformed;
@@ -1264,6 +1264,17 @@ function attachRealModel(av,kind){
          float twist=(0.050*sin(uPhase-0.35)*uAmp+0.018*sin(uTime*0.7)*(1.0-uAmp))*torso;
          float tc=cos(twist),ts=sin(twist);
          vec2 xz=mat2(tc,-ts,ts,tc)*q.xz;q.x=xz.x;q.z=xz.y;
+         float pelvisRoll=0.045*sin(uPhase-0.25)*uAmp+0.012*sin(uTime*0.43)*(1.0-uAmp);
+         float prMask=1.0-smoothstep(0.05,0.45,abs(position.y-0.02));
+         {float ca=cos(pelvisRoll*prMask),sa=sin(pelvisRoll*prMask);
+          vec2 xy=mat2(ca,-sa,sa,ca)*q.xy;q.x=xy.x;q.y=xy.y;}
+         float shoulderRoll=-0.055*sin(uPhase-0.30)*uAmp+0.010*sin(uTime*0.37+1.3)*(1.0-uAmp);
+         float shMask=smoothstep(0.38,0.62,position.y);
+         {float ca=cos(shoulderRoll*shMask),sa=sin(shoulderRoll*shMask);
+          vec2 xy=mat2(ca,-sa,sa,ca)*vec2(q.x,q.y-0.55);q.x=xy.x;q.y=xy.y+0.55;}
+         float headMask=smoothstep(0.66,0.80,position.y);
+         q.x+=(0.012*sin(uTime*0.31+0.8)+0.008*sin(uPhase*2.0-0.4)*uAmp)*headMask*(1.0-uAmp*0.4);
+         q.y+=(0.010*sin(uPhase*2.0-0.6)*uAmp+0.004*sin(uTime*1.55)*(1.0-uAmp))*headMask;
          float chest=smoothstep(0.18,0.55,position.y)*(1.0-smoothstep(0.68,0.92,position.y));
          float breath=1.0+0.010*sin(uTime*1.55)*(1.0-uAmp)*chest;
          q.x*=breath;q.z*=breath;
@@ -1274,7 +1285,7 @@ function attachRealModel(av,kind){
         'if(abs(vLocal.x)>0.30&&vLocal.y<0.60&&vLocal.y>-0.20)discard;\n#include <clipping_planes_fragment>')
        .replace('#include <map_fragment>',`#include <map_fragment>
         {float lum=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
-         vec3 graded=mix(vec3(lum),diffuseColor.rgb,1.34);
+         vec3 graded=mix(vec3(lum),diffuseColor.rgb,1.16);
          graded=pow(max(graded,vec3(0.0)),vec3(0.78))*1.16;
          graded=(graded-0.5)*1.08+0.5;
          graded=mix(graded,graded*uTint,0.16);
@@ -1289,7 +1300,7 @@ function attachRealModel(av,kind){
          diffuseColor.rgb=mix(clamp(graded,0.0,1.25),uAccent,accentMask*0.58);}`)
        .replace('#include <opaque_fragment>',`
         {float fres=pow(1.0-max(dot(normalize(normal),normalize(vViewPosition)),0.0),3.0);
-         outgoingLight+=uAccent*fres*0.38+uAccent2*fres*fres*0.18;
+         outgoingLight+=uAccent*fres*0.20+uAccent2*fres*fres*0.08;
          outgoingLight*=1.04+0.05*max(normal.y,0.0);}
         #include <opaque_fragment>`);};
      o.material.customProgramCacheKey=()=>'mobile-avatar-'+kind;}}});
@@ -1318,7 +1329,7 @@ function animateAvatar(av,dt,speed,strafe,crouching,airborne,aimPitch,running){
  const amp=u.amp;
  /* cadencia con variación lenta y asimetría leve: ningún ciclo es idéntico */
  const cycleVar=1+.025*Math.sin(u.t*.37+seed)+.018*Math.sin(u.phase*.5+seed*2);
- if(amp>.01&&!airborne)u.phase+=dt*Math.PI*2*clamp(.72+u.spd*.165,.78,1.86)*cycleVar;
+ if(amp>.01&&!airborne)u.phase+=dt*Math.PI*2*clamp(.72+u.spd*.165,.78,1.86)*cycleVar*(1+.02*Math.sin(u.t*1.31+seed*3));
  const s=Math.sin(u.phase),c=Math.cos(u.phase);
  const strideVar=.96+.055*Math.sin(u.t*.29+seed*1.7)+.025*Math.sin(u.phase*.5);
  /* agachado con muelle amortiguado y aterrizaje con absorción */
@@ -1362,14 +1373,18 @@ function animateAvatar(av,dt,speed,strafe,crouching,airborne,aimPitch,running){
  u.upper.rotation.x=cr*.34+amp*(running?.135:.085)+clamp(u.accel,-5,5)*.018+air*.12+land*.10+u.flinch*.20;
  u.upper.rotation.z=-u.lean*.11+.045*amp*Math.sin(u.phase-.25)-u.turn*.035+weightShift*.018;
  u.upper.rotation.y=.095*amp*Math.sin(u.phase-.30)+weightShift*.025;
- u.head.rotation.y=-.052*amp*Math.sin(u.phase-.3)+weightShift*.06;
+ u.head.rotation.y=-.052*amp*Math.sin(u.phase-.3)+weightShift*.06+idle*(Math.sin(u.t*.31+seed*2)*.14+Math.sin(u.t*.13+seed)*.09);
  u.head.rotation.x=clamp(-(aimPitch||0)*.55,-.45,.45)-cr*.15-u.flinch*.16+Math.cos(u.phase*2-.4)*.016*amp+breath*.008;
  u.head.rotation.z=u.lean*.045-.02*amp*s-weightShift*.012;
  /* brazos y arma con retardo e inercia respecto a las piernas */
  const bob=Math.sin(u.phase*2-.75)*.048*amp,sway=Math.sin(u.phase-.65)*.034*amp;
- u.armL.rotation.x=-1.08+bob-cr*.15+air*.24+land*.08;
- u.armR.rotation.x=-1.02-bob*.7-cr*.11+air*.18+land*.06+u.flinch*.32;
- u.armL.rotation.z=.52-u.lean*.075+sway;u.armR.rotation.z=-.20-u.lean*.075+sway;
+ /* brazos con muelle: llegan tarde y se pasan un poco, como un humano */
+ u.armLagV=((u.armLagV||0)+((bob-(u.armLag||0))*70-(u.armLagV||0)*11)*dt);
+ u.armLag=(u.armLag||0)+u.armLagV*dt;
+ const bobLag=u.armLag,swayLag=sway*.7+(u.armLag||0)*.35;
+ u.armL.rotation.x=-1.08+bobLag-cr*.15+air*.24+land*.08+breath*.012;
+ u.armR.rotation.x=-1.02-bobLag*.7-cr*.11+air*.18+land*.06+u.flinch*.32-breath*.009;
+ u.armL.rotation.z=.52-u.lean*.075+swayLag;u.armR.rotation.z=-.20-u.lean*.075+swayLag*.85;
  if(u.armL.userData.elbow)u.armL.userData.elbow.rotation.x=-.30-Math.abs(s)*.16*amp;
  if(u.armR.userData.elbow)u.armR.userData.elbow.rotation.x=-.44+u.flinch*.28;
  if(u.gun){u.gun.position.set(.17+.009*amp*Math.sin(u.phase-.7)+weightShift*.006,
@@ -2143,7 +2158,12 @@ function bot(dt){const D=DIFF[diff];botT+=dt;botShotT-=dt;botCrouchT-=dt;
  const side=new THREE.Vector3(-toMe.z,0,toMe.x).normalize();
  desired.add(side.multiplyScalar(botDir*D.sp*D.strafe));
  if(op.crouch)desired.multiplyScalar(.48);
- op.vel.lerp(desired,1-Math.exp(-dt*(op.airborne?2.2:9))); /* aceleración y counter-strafe */
+ if(op.airborne){ /* en el aire conserva su impulso, solo corrige suave */
+  const wish=desired.length();
+  if(wish>.01){const w=desired.clone().normalize();
+   const along=op.vel.dot(w);
+   op.vel.add(w.multiplyScalar(Math.min(Math.max(D.sp-along,0),10*dt)));}}
+ else op.vel.lerp(desired,1-Math.exp(-dt*5.2)); /* arranca y frena con peso */
  op.pos.add(op.vel.clone().multiplyScalar(dt));collide(op.pos);
  const gh=groundH(op.pos.x,op.pos.z);
  if(!op.airborne&&diff>0&&Math.random()<dt*(diff===2?.16:.05)&&dist>6){op.velY=7.1;op.airborne=true;}
@@ -2152,8 +2172,11 @@ function bot(dt){const D=DIFF[diff];botT+=dt;botShotT-=dt;botCrouchT-=dt;
  else if(gh-op.pos.y<=.62)op.pos.y=gh;
  else{op.airborne=true;op.velY=0;}
  op.speed=Math.hypot(op.vel.x,op.vel.z);op.moving=op.speed>.3;
- op.yaw=Math.atan2(pos.x-op.pos.x,pos.z-op.pos.z);
- op.pitch=Math.atan2((pos.y+(crouch?1.05:1.5))-(op.pos.y+1.55),Math.max(1,dist));
+ {const targetYaw=Math.atan2(pos.x-op.pos.x,pos.z-op.pos.z);
+  let dy=Math.atan2(Math.sin(targetYaw-op.yaw),Math.cos(targetYaw-op.yaw));
+  op.yaw+=clamp(dy,-3.4*dt,3.4*dt)*(1-Math.exp(-dt*7))+dy*(1-Math.exp(-dt*3));}
+ {const targetPitch=Math.atan2((pos.y+(crouch?1.05:1.5))-(op.pos.y+1.55),Math.max(1,dist));
+  op.pitch+=(targetPitch-op.pitch)*(1-Math.exp(-dt*6));}
  const sideV=new THREE.Vector3(Math.cos(op.yaw),0,-Math.sin(op.yaw));
  op.strafe=clamp(op.vel.dot(sideV)/5.6,-1,1);
  /* disparo del bot con línea de visión */
@@ -2218,6 +2241,7 @@ $('play').onclick=()=>start(false);$('train').onclick=()=>start(false,true);
 /* ================= bucle ================= */
 buildViewGun(1);
 const clock=new THREE.Clock();let walkT=0,opWalkT=0;
+let opVis=null,opYawVis=0;
 let crouchAmt=0,landDip=0,recoil=0,equipT=0,reloadStart=0,swayX=0,swayY=0,prevYaw=0,prevPitch=0,stepPhase=0,lastOpHp=100,swingK=0;
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);
  dust.rotation.y+=dt*.008;dust.position.y=Math.sin(performance.now()*.0004)*.18;
@@ -2246,10 +2270,23 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   if(crouch)sp*=.46;if(scoped)sp*=.42;if(mz>.25)sp*=.82;
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
   const desiredX=(mx*cos+mz*sin)*sp,desiredZ=(-mx*sin+mz*cos)*sp;
-  const accel=onGround?(Math.hypot(mx,mz)>.08?13:17):2.4; /* en el aire apenas se corrige */
-  const blend=1-Math.exp(-dt*accel);
-  playerVel.x+=(desiredX-playerVel.x)*blend;
-  playerVel.z+=(desiredZ-playerVel.z)*blend;
+  if(onGround){
+   const accel=Math.hypot(mx,mz)>.08?13:17;
+   const blend=1-Math.exp(-dt*accel);
+   playerVel.x+=(desiredX-playerVel.x)*blend;
+   playerVel.z+=(desiredZ-playerVel.z)*blend;
+  }else{
+   /* Salto en movimiento: conserva la velocidad horizontal, sin fricción en
+      el aire. Solo un control aéreo suave que empuja en la dirección pedida
+      sin frenar nunca el impulso que ya traías. */
+   const wish=Math.hypot(desiredX,desiredZ);
+   if(wish>.01){
+    const wx=desiredX/wish,wz=desiredZ/wish;
+    const along=playerVel.x*wx+playerVel.z*wz;
+    const add=Math.min(Math.max(sp-along,0),14*dt);
+    playerVel.x+=wx*add;playerVel.z+=wz*add;
+   }
+  }
   pos.x+=playerVel.x*dt;
   pos.z+=playerVel.z*dt;
   collide(pos);
@@ -2268,12 +2305,13 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
    const before=Math.floor(stepPhase);stepPhase+=dt*speedNow*.92;
    if(Math.floor(stepPhase)>before&&speedNow>2.2)stepSound(speedNow>4.4);}
   const bobAmp=onGround?clamp(speedNow/5.6,0,1)*(1-crouchAmt*.55):0;
-  const bobY=Math.abs(Math.sin(walkT))*.052*bobAmp,bobX=Math.sin(walkT)*.030*bobAmp;
+  const bobVar=1+.16*Math.sin(walkT*.5)+.09*Math.sin(walkT*1.7);
+  const bobY=Math.abs(Math.sin(walkT))*.052*bobAmp*bobVar,bobX=Math.sin(walkT)*.030*bobAmp*(1+.12*Math.cos(walkT*.5));
   const eyeY=1.62-crouchAmt*.54-landDip;
   camera.position.set(pos.x+cos*bobX,pos.y+eyeY+bobY,pos.z-sin*bobX);
   camera.rotation.order='YXZ';camera.rotation.y=yaw;
   camera.rotation.x=pitch+recoil*.018;
-  camera.rotation.z=-mx*.018*(1-crouchAmt*.5)+Math.sin(walkT)*.006*bobAmp;
+  camera.rotation.z=-mx*.018*(1-crouchAmt*.5)+Math.sin(walkT)*.006*bobAmp+clamp(swayX,-.09,.09)*.35;
   /* arma: balanceo al correr, lag al girar, retroceso, recarga y al sacarla */
   const yawDelta=THREE.MathUtils.euclideanModulo(yaw-prevYaw+Math.PI,Math.PI*2)-Math.PI;
   swayX+=((clamp(-yawDelta*2.6,-.09,.09))-swayX)*Math.min(1,dt*10);
@@ -2290,7 +2328,13 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   else if(conn&&conn.open){sendT+=dt;
    if(sendT>.066){sendT=0;conn.send({t:'state',x:pos.x,y:pos.y,z:pos.z,yaw:Math.atan2(-Math.sin(yaw),-Math.cos(yaw)),
     crouch,dead:hp<=0,moving,hp,pitch,speed:speedNow,strafe:mx,airborne:!onGround});}}
-  rival.position.copy(op.pos);rival.rotation.y=op.yaw;rival.visible=!op.dead;
+  {if(!opVis)opVis=op.pos.clone();
+   const k=online?1-Math.exp(-dt*14):1;
+   opVis.lerp(op.pos,k);
+   if(opVis.distanceTo(op.pos)>6)opVis.copy(op.pos);
+   let dy=Math.atan2(Math.sin(op.yaw-opYawVis),Math.cos(op.yaw-opYawVis));
+   opYawVis+=dy*(online?1-Math.exp(-dt*12):1);
+   rival.position.copy(opVis);rival.rotation.y=opYawVis;rival.visible=!op.dead;}
   {const dx=op.pos.x-pos.x,dz=op.pos.z-pos.z,cs=Math.cos(yaw),sn=Math.sin(yaw);
    const rx=clamp((dx*cs-dz*sn)/38,-1,1),ry=clamp((dx*sn+dz*cs)/38,-1,1);
    const dot=$('radarOp');dot.style.display=op.dead?'none':'block';

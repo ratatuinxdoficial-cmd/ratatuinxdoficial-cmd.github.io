@@ -2760,6 +2760,15 @@ function explosionSound(dist){ensureAudio();if(!AC)return;const t0=AC.currentTim
   thump(AC.currentTime,64,30,.6,.5*v);}},130);             /* eco / segunda onda */
  for(let i=0;i<5;i++)setTimeout(()=>{if(AC)noiseHit(AC.currentTime,.07,'bandpass',
   700+Math.random()*900,300,.10*v,.3);},260+i*130+Math.random()*90);} /* escombros cayendo */
+function grenadeSound(dist){ensureAudio();if(!AC)return;const t0=AC.currentTime;
+ const v=dist?clamp(1-dist/60,.2,1):1;
+ noiseHit(t0,.025,'highpass',4200,4200,.9*v,.2);            /* chasquido seco de la carga */
+ noiseHit(t0,.28,'bandpass',1600,220,.95*v,.35);            /* cuerpo corto, sin retumbo de bazuka */
+ noiseHit(t0,.7,'lowpass',700,55,.75*v,.5);                 /* golpe grave breve */
+ thump(t0,120,34,.55,.95*v);                                /* pegada en el pecho */
+ for(let i=0;i<9;i++)setTimeout(()=>{if(AC)noiseHit(AC.currentTime,.05,'bandpass',
+  1500+Math.random()*2200,600,.09*v,.25);},180+i*95+Math.random()*70); /* metralla y tierra cayendo */
+ if(dist<13)beep(5200,1.4,'sine',.035*v*(1-dist/13));}     /* pitido en los oidos si explota cerca */
 function smokeSound(dist){ensureAudio();if(!AC)return;const t0=AC.currentTime;
  const v=dist?clamp(1-dist/50,.2,1):1;
  noiseHit(t0,1.5,'bandpass',900,2400,.32*v,.15);
@@ -3068,40 +3077,48 @@ function launchRocket(origin,vel,fromOp){
  flame.rotation.x=Math.PI/2;flame.position.z=.52;m.add(flame);
  m.position.copy(origin);m.lookAt(origin.clone().add(vel));scene.add(m);
  projectiles.push({m,vel:vel.clone(),kind:'rocket',owner:fromOp?'op':'me',fuse:4,bounced:false,trailT:0});}
-function explode(p,owner,base,radius){base=base||95;radius=radius||6.5;
+function explode(p,owner,base,radius,kind){base=base||95;radius=radius||6.5;
  const big=radius>=6; /* bazuka/granada grande; fusil explosivo menor */
- explosionSound(p.distanceTo(pos));
+ const isGrenade=kind==='grenade'; /* granada real: poca llama, mucha metralla, tierra y polvo */
+ if(isGrenade)grenadeSound(p.distanceTo(pos));else explosionSound(p.distanceTo(pos));
  const now=performance.now(),K=radius/6.5;
  /* destello blanco inicial */
- const flash=new THREE.Mesh(new THREE.SphereGeometry(.85*K,18,14),
+ const flash=new THREE.Mesh(new THREE.SphereGeometry((isGrenade?.42:.85)*K,18,14),
   new THREE.MeshBasicMaterial({color:0xfff6d8,transparent:true,opacity:.98,depthWrite:false}));
  flash.position.copy(p);scene.add(flash);
- fx.push({m:flash,until:now+190,grow:13,fade:5.5});
- /* bola de fuego: nucleo amarillo y capas naranja/roja que suben */
- [[0xffe27a,.62,.95,340,5.2,2.6],[0xff9a2e,.95,.88,520,3.6,1.9],
-  [0xff5a14,1.25,.72,720,2.7,1.15],[0xc22e08,1.5,.5,950,2.0,.62]].forEach(([col,r,op,life,grow,fade],idx)=>{
+ fx.push({m:flash,until:now+(isGrenade?110:190),grow:isGrenade?16:13,fade:isGrenade?9:5.5});
+ /* onda expansiva: cascaron transparente que se abre de golpe */
+ if(isGrenade){const shell=new THREE.Mesh(new THREE.SphereGeometry(.55,20,14),
+   new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.20,depthWrite:false,side:THREE.DoubleSide}));
+  shell.position.copy(p);scene.add(shell);
+  fx.push({m:shell,until:now+300,grow:15,fade:3.2});}
+ /* bola de fuego: nucleo amarillo y capas naranja/roja que suben
+    (en la granada apenas un fogonazo corto, como una de fragmentacion real) */
+ (isGrenade?[[0xffe27a,.34,.95,170,4.6,4.6],[0xff8a2e,.52,.8,280,3.0,2.7]]
+  :[[0xffe27a,.62,.95,340,5.2,2.6],[0xff9a2e,.95,.88,520,3.6,1.9],
+  [0xff5a14,1.25,.72,720,2.7,1.15],[0xc22e08,1.5,.5,950,2.0,.62]]).forEach(([col,r,op,life,grow,fade],idx)=>{
   const fb=new THREE.Mesh(new THREE.SphereGeometry(r*K,20,15),
    new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false}));
   fb.position.set(p.x+(Math.random()-.5)*.4,Math.max(.55,p.y)+(idx*.22),p.z+(Math.random()-.5)*.4);
   fb.scale.y=.88;scene.add(fb);
   fx.push({m:fb,until:now+life,grow,rise:1.5+idx*.55,fade});});
  /* luz de la explosion que decae */
- const light=new THREE.PointLight(0xff8a3d,140*K,30,2);light.position.copy(p);scene.add(light);
- fx.push({m:light,until:now+520,fadeLight:340*K});
+ const light=new THREE.PointLight(0xff8a3d,(isGrenade?85:140)*K,30,2);light.position.copy(p);scene.add(light);
+ fx.push({m:light,until:now+(isGrenade?300:520),fadeLight:(isGrenade?420:340)*K});
  /* columna de humo oscuro que sube y se disipa */
- for(let i=0;i<(big?16:8);i++){
-  const sm=new THREE.Mesh(new THREE.SphereGeometry((.55+Math.random()*.75)*K,14,11),
-   new THREE.MeshBasicMaterial({color:i%3?0x2c2c30:0x4a4238,transparent:true,
-    opacity:.42+Math.random()*.22,depthWrite:false}));
-  sm.position.set(p.x+(Math.random()-.5)*1.7*K,Math.max(.6,p.y)+Math.random()*1.1,
+ for(let i=0;i<(isGrenade?13:(big?16:8));i++){
+  const sm=new THREE.Mesh(new THREE.SphereGeometry((.5+Math.random()*.7)*K,14,11),
+   new THREE.MeshBasicMaterial({color:isGrenade?(i%3?0x5a5248:0x77694f):(i%3?0x2c2c30:0x4a4238),transparent:true,
+    opacity:.4+Math.random()*.22,depthWrite:false}));
+  sm.position.set(p.x+(Math.random()-.5)*1.7*K,Math.max(.5,p.y)+Math.random()*(isGrenade?.7:1.1),
    p.z+(Math.random()-.5)*1.7*K);scene.add(sm);
-  fx.push({m:sm,until:now+1900+Math.random()*1300,grow:.85,rise:1.7+Math.random()*1.2,fade:.30});}
+  fx.push({m:sm,until:now+1700+Math.random()*1200,grow:.9,rise:(isGrenade?1.0:1.7)+Math.random()*1.0,fade:.30});}
  /* anillo de polvo/onda expansiva por el suelo */
  const ring=new THREE.Mesh(new THREE.RingGeometry(.7,1.15,40),
   new THREE.MeshBasicMaterial({color:0xd8c49a,transparent:true,opacity:.55,
    side:THREE.DoubleSide,depthWrite:false}));
  ring.rotation.x=-Math.PI/2;ring.position.set(p.x,groundH(p.x,p.z)+.07,p.z);scene.add(ring);
- fx.push({m:ring,until:now+620,grow:9*K,fade:1.05});
+ fx.push({m:ring,until:now+(isGrenade?520:620),grow:(isGrenade?13:9)*K,fade:isGrenade?1.5:1.05});
  /* chispas incandescentes rapidas */
  for(let i=0;i<(big?46:22);i++){
   const m=new THREE.Mesh(new THREE.SphereGeometry(.028+Math.random()*.035,6,6),
@@ -3110,6 +3127,30 @@ function explode(p,owner,base,radius){base=base||95;radius=radius||6.5;
   const a=Math.random()*Math.PI*2,sp=5+Math.random()*11;
   bloodParts.push({m,v:new THREE.Vector3(Math.cos(a)*sp,2+Math.random()*8,Math.sin(a)*sp),
    grav:16,until:now+520+Math.random()*620});}
+ if(isGrenade){
+  /* metralla: fragmentos de acero finos que salen disparados casi horizontales */
+  for(let i=0;i<42;i++){
+   const m=new THREE.Mesh(new THREE.BoxGeometry(.16+Math.random()*.14,.018,.028),
+    new THREE.MeshBasicMaterial({color:i%4?0x9aa4ae:0xffc46b}));
+   m.position.copy(p);m.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);scene.add(m);
+   const a=Math.random()*Math.PI*2,sp=13+Math.random()*15;
+   bloodParts.push({m,v:new THREE.Vector3(Math.cos(a)*sp,1.2+Math.random()*4.5,Math.sin(a)*sp),
+    spin:new THREE.Vector3(Math.random()*30-15,Math.random()*30-15,Math.random()*30-15),
+    grav:13,until:now+650+Math.random()*550});}
+  /* estelas de metralla incandescente */
+  for(let i=0;i<16;i++){const a=Math.random()*Math.PI*2,el=.12+Math.random()*.5;
+   const end=p.clone().add(new THREE.Vector3(Math.cos(a)*Math.cos(el),Math.sin(el),Math.sin(a)*Math.cos(el)).multiplyScalar(2.6+Math.random()*2.6));
+   tracer(p.clone(),end,0xffd9a0);}
+  /* fuente de tierra y piedras hacia arriba */
+  for(let i=0;i<56;i++){
+   const m=new THREE.Mesh(new THREE.BoxGeometry(.05+Math.random()*.13,.04+Math.random()*.1,.05+Math.random()*.12),
+    new THREE.MeshBasicMaterial({color:[0x6b543a,0x8a6f4a,0x4c3d2c,0x9c8460][i%4]}));
+   m.position.set(p.x+(Math.random()-.5)*.5,Math.max(.25,p.y),p.z+(Math.random()-.5)*.5);
+   m.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);scene.add(m);
+   const a=Math.random()*Math.PI*2,sp=.6+Math.random()*3.4;
+   bloodParts.push({m,v:new THREE.Vector3(Math.cos(a)*sp,5.5+Math.random()*7.5,Math.sin(a)*sp),
+    spin:new THREE.Vector3(Math.random()*18-9,Math.random()*18-9,Math.random()*18-9),
+    grav:16,until:now+900+Math.random()*800});}}
  /* escombros que salen girando y rebotan */
  for(let i=0;i<(big?30:14);i++){
   const m=new THREE.Mesh(new THREE.BoxGeometry(.07+Math.random()*.22,.05+Math.random()*.14,.07+Math.random()*.2),
@@ -3120,13 +3161,18 @@ function explode(p,owner,base,radius){base=base||95;radius=radius||6.5;
    spin:new THREE.Vector3(Math.random()*16-8,Math.random()*16-8,Math.random()*16-8),
    grav:15,until:now+1100+Math.random()*900});}
  /* marca quemada en el suelo */
- const stain=new THREE.Mesh(new THREE.CircleGeometry(2.1*K,22),
+ const stain=new THREE.Mesh(new THREE.CircleGeometry((isGrenade?1.35:2.1)*K,22),
   new THREE.MeshBasicMaterial({color:0x0d0d10,transparent:true,opacity:.82,depthWrite:false}));
  stain.rotation.x=-Math.PI/2;stain.position.set(p.x,groundH(p.x,p.z)+.035,p.z);
  scene.add(stain);stains.push({m:stain,until:now+14000});
+ if(isGrenade)for(let i=0;i<7;i++){const dirt=new THREE.Mesh(new THREE.CircleGeometry(.3+Math.random()*.55,12),
+   new THREE.MeshBasicMaterial({color:0x4c3d2c,transparent:true,opacity:.55,depthWrite:false}));
+  dirt.rotation.x=-Math.PI/2;const da=Math.random()*Math.PI*2,dd=.8+Math.random()*2.2;
+  dirt.position.set(p.x+Math.cos(da)*dd,groundH(p.x+Math.cos(da)*dd,p.z+Math.sin(da)*dd)+.03,p.z+Math.sin(da)*dd);
+  scene.add(dirt);stains.push({m:dirt,until:now+12000});}
  /* sacudida de camara segun cercania */
  const dMe=p.distanceTo(pos);
- if(dMe<26)shakeAmp=Math.min(1.15,shakeAmp+(1-dMe/26)*(big?1.05:.55));
+ if(dMe<26)shakeAmp=Math.min(1.2,shakeAmp+(1-dMe/26)*(isGrenade?(dMe<9?1.15:.8):(big?1.05:.55)));
  /* la explosion tambien rompe las cajas del centro (solo quien dispara;
     al rival le llega por el mensaje 'crate', sin duplicar) */
  if(owner==='me')for(const sol of destructCrates){
@@ -3188,7 +3234,7 @@ function updateProjectiles(dt){
   if(Math.abs(p.x)>30.6){p.x=Math.sign(p.x)*30.6;pr.vel.x*=-.5;}
   if(Math.abs(p.z)>30.6){p.z=Math.sign(p.z)*30.6;pr.vel.z*=-.5;}
   if(pr.fuse<=0){scene.remove(pr.m);projectiles.splice(i,1);
-   if(pr.kind==='grenade')explode(p.clone(),pr.owner);else deploySmoke(p.clone());}}
+   if(pr.kind==='grenade')explode(p.clone(),pr.owner,95,6.5,'grenade');else deploySmoke(p.clone());}}
  /* nubes de humo: crecen, tapan la visión y se disipan */
  const now=performance.now();
  for(let i=smokeClouds.length-1;i>=0;i--){const c=smokeClouds[i];

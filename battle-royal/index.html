@@ -253,17 +253,17 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 #cross i:nth-child(3){top:30px;width:20px}#cross i:nth-child(4){top:30px;width:20px}
 #joy{left:4vw;bottom:9vh;width:31vw;height:31vw;max-width:170px;max-height:170px;background:rgba(20,20,28,.28);border-color:rgba(255,255,255,.55)}
 #knob{width:42%;height:42%;left:29%;top:29%;background:radial-gradient(circle at 35% 30%,#eef4ff,#aebbd0)}
-.btns{right:2vw;bottom:7vh;width:52vw;height:38vh;transform:none}
-.btns button{background:rgba(8,8,16,.72);border:2px solid rgba(255,255,255,.38);box-shadow:none;backdrop-filter:none;font-size:0}
-.btns button .ic{font-size:clamp(28px,9vw,44px)}
-#bJump{left:auto;right:2vw;top:0;width:17vw;height:17vw;max-width:92px;max-height:92px}
-#bScope{left:8vw;top:12vh;width:17vw;height:17vw;max-width:92px;max-height:92px}
-#bReload{left:8vw;top:25vh;width:17vw;height:17vw;max-width:92px;max-height:92px}
-#bCrouch{left:-7vw;top:25vh;width:19vw;height:19vw;max-width:104px;max-height:104px;font-size:clamp(11px,3.4vw,16px)}
-#bCrouch .ic{font-size:clamp(24px,7vw,36px)}
-#fire{left:auto;right:0;top:19vh;width:24vw;height:24vw;max-width:132px;max-height:132px;background:radial-gradient(circle at 35% 28%,#ff6655,#e51d25 58%,#a30f1d);border:3px solid #ff9d94}
-#fire .ic{font-size:clamp(42px,13vw,68px)}
-#bWeap{bottom:2.2vh;padding:14px 34px;font-size:clamp(19px,5.5vw,28px);background:rgba(5,5,12,.86);border-radius:99px}
+.btns{right:2vw;bottom:7vh;width:52vw;height:38vh;transform:none;pointer-events:none}
+.btns button{pointer-events:auto;touch-action:none;background:rgba(8,8,16,.72);border:2px solid rgba(255,255,255,.38);box-shadow:none;backdrop-filter:none;font-size:0}
+.btns button .ic{font-size:clamp(20px,6.5vw,32px)}
+#bJump{left:auto;right:2vw;top:0;width:12vw;height:12vw;max-width:66px;max-height:66px}
+#bScope{left:14vw;top:10vh;width:12vw;height:12vw;max-width:66px;max-height:66px}
+#bReload{left:14vw;top:21vh;width:12vw;height:12vw;max-width:66px;max-height:66px}
+#bCrouch{left:0;top:21vh;width:13.5vw;height:13.5vw;max-width:74px;max-height:74px;font-size:clamp(9px,2.8vw,13px)}
+#bCrouch .ic{font-size:clamp(18px,5.5vw,28px)}
+#fire{left:auto;right:0;top:16vh;width:17vw;height:17vw;max-width:94px;max-height:94px;background:radial-gradient(circle at 35% 28%,#ff6655,#e51d25 58%,#a30f1d);border:3px solid #ff9d94}
+#fire .ic{font-size:clamp(30px,9.5vw,48px)}
+#bWeap{bottom:2.2vh;padding:10px 24px;font-size:clamp(15px,4.5vw,22px);background:rgba(5,5,12,.86);border-radius:99px}
 @media(min-width:761px){#vidaBox{width:250px}#vsBox{width:430px}#weapBox{width:220px}.btns{width:430px;height:360px}}
 
 /* ===== MENU SPACE CAPTURA 30 dic: DUELO 1 VS 1 - PREVIEW, no publicar sin Leon ===== */
@@ -468,12 +468,13 @@ scene.fog=new THREE.Fog(0xa8d8f0,55,185);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,400);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.36;
-renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $('game').appendChild(renderer.domElement);
 /* gráficos del menú Space: cinematográfico / fluido, guardado */
-function applyGfx(){const cine=SET.gfx!=='fluido';
- renderer.setPixelRatio(cine?Math.min(devicePixelRatio,2):1);
+let autoPR=0,slowFrames=0;
+function applyGfx(){const cine=SET.gfx!=='fluido';autoPR=cine?Math.min(devicePixelRatio,1.5):1;slowFrames=0;
+ renderer.setPixelRatio(autoPR);
  renderer.shadowMap.enabled=cine;renderer.toneMappingExposure=cine?1.36:1.22;
  renderer.domElement.style.filter=cine?'saturate(1.14) contrast(1.06) brightness(1.02)':'saturate(1.05) contrast(1.02)';
  scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);});
@@ -484,7 +485,7 @@ applyGfx();
 scene.add(new THREE.HemisphereLight(0xbfe6ff,0x5a4a2a,1.85));
 const sun=new THREE.DirectionalLight(0xff9a3d,2.9);sun.shadow.bias=-0.0004;sun.shadow.normalBias=.03;sun.shadow.radius=5;
 sun.position.set(-38,26,-55);sun.castShadow=true;
-sun.shadow.mapSize.set(3072,3072);
+sun.shadow.mapSize.set(2048,2048);
 sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;
 scene.add(sun);
 /* luz de relleno fría desde el lado contrario: muñecos y armas se leen mejor */
@@ -2626,8 +2627,9 @@ function smokeBlocks(a,b){ /* ¿la nube tapa la línea de visión a-b? */
  return false;}
 /* ================= controles: dedo arrastra cámara y mira ================= */
 let lookId=null,lx=0,ly=0,targetYaw=0,targetPitch=0;
-addEventListener('pointerdown',e=>{if(!playing)return;
- if(e.target.closest('.btns,#joy,#exitBtn,#bWeap,#weapMenu'))return;
+addEventListener('pointerdown',e=>{if(!playing||lookId!==null)return;
+ /* mira con el dedo en TODA la pantalla: solo bloquean los botones mismos y el joystick */
+ if(e.target.closest('.btns button,#joy,#exitBtn,#bWeap,#weapMenu,#hotbar .slot'))return;
  lookId=e.pointerId;lx=e.clientX;ly=e.clientY;
  if(e.pointerType==='mouse')shoot();});
 addEventListener('pointermove',e=>{if(e.pointerId!==lookId||!playing)return;
@@ -2833,7 +2835,13 @@ buildViewGun(1);
 const clock=new THREE.Clock();let walkT=0,opWalkT=0;
 let opVis=null,opYawVis=0;
 let crouchAmt=0,landDip=0,recoil=0,equipT=0,reloadStart=0,swayX=0,swayY=0,prevYaw=0,prevPitch=0,stepPhase=0,lastOpHp=100,swingK=0;
-function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);
+function loop(){requestAnimationFrame(loop);const rawDt=clock.getDelta(),dt=Math.min(rawDt,.05);
+ /* anti-lag adaptativo: si el móvil va lento baja resolución y luego sombras, sin tocar el menú */
+ if(playing&&rawDt>.024){if(++slowFrames>75){slowFrames=0;
+   if(autoPR>1){autoPR=Math.max(1,autoPR-.25);renderer.setPixelRatio(autoPR);}
+   else if(renderer.shadowMap.enabled){renderer.shadowMap.enabled=false;
+    scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);});}}}
+ else if(slowFrames>0)slowFrames--;
  dust.rotation.y+=dt*.008;dust.position.y=Math.sin(performance.now()*.0004)*.18;
  const now=performance.now();
  for(let i=fx.length-1;i>=0;i--){if(fx[i].grow)fx[i].m.scale.multiplyScalar(1+dt*fx[i].grow);

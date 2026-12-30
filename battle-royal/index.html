@@ -527,8 +527,26 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
  #bSmoke{left:max(8px,env(safe-area-inset-left));top:164px;
   width:46px;height:46px;max-width:46px;max-height:46px}
 }
+/* ===== solo horizontal en el telefono: giro automatico al entrar =====
+   En vertical se tapa todo el juego; al tocar, pantalla completa +
+   bloqueo de orientacion landscape (si el navegador lo permite). */
+#rotateGate{display:none;position:fixed;inset:0;z-index:200;align-items:center;justify-content:center;
+ text-align:center;padding:28px;background:radial-gradient(circle at 50% 35%,#123f7a,#160b33 72%);color:#fff}
+#rotateGate .phone{width:58px;height:104px;margin:0 auto 22px;border:5px solid #7ee7ff;border-radius:14px;
+ box-shadow:0 0 24px #00c2ff88,inset 0 0 18px #ff2ea655;animation:rotatePhone 1.6s ease-in-out infinite}
+#rotateGate h2{margin:0 0 10px;font-size:30px;font-weight:1000;text-shadow:0 3px 0 #0008}
+#rotateGate p{margin:0 auto 22px;max-width:320px;font-size:17px;font-weight:800;line-height:1.45;color:#ffe9f6}
+#rotateBtn{background:linear-gradient(90deg,#19d66b,#00c2ff);font-size:19px;padding:15px 24px;border-radius:99px;
+ box-shadow:0 0 22px #19d66b77}
+@keyframes rotatePhone{0%,25%{transform:rotate(0)}65%,100%{transform:rotate(90deg)}}
+@media(orientation:portrait) and (pointer:coarse){#rotateGate{display:flex}}
 </style></head><body>
 <div id="game"></div>
+<div id="rotateGate" role="dialog" aria-label="Gira el teléfono">
+ <div><div class="phone"></div><h2>📱 Gira el teléfono</h2>
+ <p>Ratatuinxd Battle Royal se juega solo en horizontal.</p>
+ <button id="rotateBtn" type="button">↻ Tocar para girar automáticamente</button></div>
+</div>
 
 <div id="loading"><div class="logo">RATATUIN<span>-XD</span><small>BATTLE ROYAL</small></div>
 <div id="barW"><div id="bar"></div></div><b>CARGANDO…</b></div>
@@ -3650,6 +3668,11 @@ function goFullscreen(onlyEnter){
   else lock();
  }catch(e){}
 }
+/* giro automatico: el navegador exige un toque; ese toque entra en
+   pantalla completa y bloquea landscape. Tambien se intenta al cargar. */
+try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
+$('rotateGate').addEventListener('pointerdown',e=>{e.preventDefault();goFullscreen(true);});
+$('rotateBtn').onclick=e=>{e.preventDefault();goFullscreen(true);};
 $('fsBtn').onclick=()=>goFullscreen(false);
 $('fsHud').addEventListener('pointerdown',e=>{e.stopPropagation();});
 $('fsHud').onclick=e=>{e.stopPropagation();goFullscreen(false);};
@@ -3661,7 +3684,8 @@ const clock=new THREE.Clock();let walkT=0,opWalkT=0;
 let opVis=null,opYawVis=0;
 let crouchAmt=0,landDip=0,recoil=0,equipT=0,reloadStart=0,swayX=0,swayY=0,prevYaw=0,prevPitch=0,stepPhase=0,lastOpHp=120,swingK=0;
 let shakeAmp=0,slideT=0;const pistolSlideParts=[];
-function loop(){requestAnimationFrame(loop);const rawDt=clock.getDelta(),dt=Math.min(rawDt,.05);
+function loop(){requestAnimationFrame(loop);const rawDt=clock.getDelta();let dt=Math.min(rawDt,.05);
+ if(matchMedia('(orientation: portrait) and (pointer: coarse)').matches)dt=0; /* solo horizontal: en vertical, partida en pausa */
  /* anti-lag adaptativo: si el móvil va lento baja resolución y luego sombras, sin tocar el menú */
  if(playing&&rawDt>.024){if(++slowFrames>75){slowFrames=0;
    if(autoPR>1){autoPR=Math.max(1,autoPR-.25);renderer.setPixelRatio(autoPR);}

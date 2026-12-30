@@ -384,6 +384,57 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 #lobby .onlineCard h3{font-size:clamp(16px,4.6vw,19px)}
 @media(max-width:420px){#lobby{padding:14px 12px 24px}#maps{gap:7px}#diff{gap:7px}#gfx{gap:7px}
  #maps button.mapCard .thumb{height:30px}#playerName{height:44px;font-size:18px}#play{height:56px}}
+/* ===== 30 dic: controles estables al girar el telefono =====
+   Antes el grupo mezclaba vw (ancho) y vh (alto): en horizontal los botones
+   crecian con el ancho pero se juntaban con el alto y se solapaban. Ahora el
+   grupo derecho y el joystick tienen medidas fijas en px, anclados a las
+   esquinas inferiores con zona segura, y solo cambia el reparto superior. */
+#vidaBox{left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));width:29vw;max-width:196px;padding:9px 11px}
+#vsBox{top:max(10px,env(safe-area-inset-top));width:40vw;max-width:330px}
+#weapBox{right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:23vw;max-width:176px;padding:9px 11px}
+#exitBtn{left:max(10px,env(safe-area-inset-left));top:136px}
+#joy{left:max(14px,env(safe-area-inset-left));bottom:calc(64px + env(safe-area-inset-bottom));width:128px;height:128px;max-width:128px;max-height:128px}
+.btns{right:max(8px,env(safe-area-inset-right));bottom:calc(56px + env(safe-area-inset-bottom));width:210px;height:220px;transform:none}
+.btns button .ic{font-size:25px}
+#bJump{left:auto;right:6px;top:0;width:58px;height:58px;max-width:58px;max-height:58px}
+#bScope{left:76px;top:34px;width:58px;height:58px;max-width:58px;max-height:58px}
+#bReload{left:68px;top:112px;width:58px;height:58px;max-width:58px;max-height:58px}
+#bCrouch{left:0;top:112px;width:62px;height:62px;max-width:62px;max-height:62px;font-size:10px}
+#bCrouch .ic{font-size:22px}
+#fire{left:auto;right:0;top:92px;width:84px;height:84px;max-width:84px;max-height:84px}
+#fire .ic{font-size:36px}
+#bWeap{bottom:calc(10px + env(safe-area-inset-bottom));max-width:72vw;overflow:hidden;text-overflow:ellipsis}
+#weapMenu{bottom:calc(64px + env(safe-area-inset-bottom));max-height:calc(100dvh - 150px)}
+@media(max-width:360px){
+ #joy{width:112px;height:112px;max-width:112px;max-height:112px}
+ .btns{transform:scale(.9);transform-origin:bottom right}
+ #bWeap{font-size:14px;padding:8px 16px}
+}
+/* Horizontal: tarjetas superiores compactas en fila, controles igual de
+   ordenados abajo y portada mas ancha para no desordenarse al girar. */
+@media(orientation:landscape) and (max-height:600px){
+ #vidaBox{width:196px;padding:7px 11px}
+ #vidaBox .lab{font-size:15px}#hpT{font-size:24px}
+ #vidaBarW{height:9px;margin-top:5px}
+ #rivalLine{font-size:14px;margin-top:5px}
+ #vsBox{width:300px}
+ #vsBox .half{padding:5px 4px 6px}
+ #vsBox .half span:first-child{font-size:14px}
+ #vsBox .half span:last-child{font-size:30px}
+ #vsBox .vsMid{font-size:15px}
+ #weapBox{width:156px;padding:7px 11px}
+ #wName{font-size:19px}#ammo{font-size:32px}
+ #exitBtn{top:102px;padding:8px 15px;font-size:17px}
+ #msg{top:92px}
+ #joy{bottom:calc(48px + env(safe-area-inset-bottom));width:118px;height:118px;max-width:118px;max-height:118px}
+ .btns{bottom:calc(44px + env(safe-area-inset-bottom));transform:scale(.94);transform-origin:bottom right}
+ #bWeap{bottom:calc(8px + env(safe-area-inset-bottom));padding:8px 20px;font-size:16px}
+ #weapMenu{bottom:calc(56px + env(safe-area-inset-bottom));max-height:calc(100dvh - 120px)}
+ #lobby{padding:14px 18px 24px}
+ #lobby .wrap{max-width:880px}
+ #maps{grid-template-columns:repeat(4,1fr)}
+ #play{height:54px}
+}
 </style></head><body>
 <div id="game"></div>
 
@@ -3168,8 +3219,11 @@ function loop(){requestAnimationFrame(loop);const rawDt=clock.getDelta(),dt=Math
  }
  renderer.render(scene,camera);}
 loop();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+function fitViewport(){camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
+addEventListener('resize',fitViewport);
+addEventListener('orientationchange',()=>{fitViewport();setTimeout(fitViewport,80);setTimeout(fitViewport,300);});
+if(window.visualViewport)visualViewport.addEventListener('resize',fitViewport);
 /* carga: logo pequeño + barra, luego menú sin logo */
 let bar=0;const bt=setInterval(()=>{bar=Math.min(100,bar+17+Math.random()*10);
  $('bar').style.width=bar+'%';

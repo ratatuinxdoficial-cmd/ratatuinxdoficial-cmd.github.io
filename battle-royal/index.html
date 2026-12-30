@@ -168,7 +168,7 @@ sube por las rampas a los contenedores · armas: Pistola, Rifle, Escopeta, Franc
 <div id="hud"><div id="scopeFx"></div><div id="dmgFx"></div><div id="bloodFx"></div>
 <div id="cross"><i></i><i></i><i></i><i></i></div><div id="hitmark">✕</div>
 <div id="radar"><div class="ring"></div><div id="radarOp"></div><div id="radarMe"></div></div>
-<div id="vidaBox" class="pill"><div class="lab"><span>✚</span><span id="hpT">100</span><span>🛡</span><span id="armorT">0</span></div>
+<div id="vidaBox" class="pill"><div class="lab"><span>✚</span><span id="hpT">250</span><span>🛡</span><span id="armorT">0</span></div>
 <div id="vidaBarW"><div id="vidaBar"></div></div></div>
 <div id="vsBox" class="pill"><div class="score"><span id="opName">RIVAL</span> <span id="opScore">0</span><span class="vs">VS</span><span id="myScore">0</span> TÚ</div>
 <div id="rivalBarW"><div id="rivalBar"></div></div></div>
@@ -199,7 +199,7 @@ const $=id=>document.getElementById(id);
 const clamp=THREE.MathUtils.clamp;
 /* ================= tienda de ventajas (sin skins) ================= */
 const ADV=[
- {id:'vida',   t:'❤️ Vida extra',    d:'+25 de vida al aparecer',        price:50},
+ {id:'vida',   t:'❤️ Vida extra',    d:'+50 de vida al aparecer',        price:50},
  {id:'dano',   t:'💥 Daño +20%',     d:'Tus balas hacen más daño',      price:80},
  {id:'vel',    t:'⚡ Velocidad +15%',d:'Te mueves más rápido',           price:60},
  {id:'chaleco',t:'🛡️ Chaleco',       d:'Recibes un 30% menos de daño',  price:100},
@@ -1472,12 +1472,12 @@ function buildViewGun(wi){while(view.children.length)view.remove(view.children[0
  view.add(muzzle);}
 /* ================= estado ================= */
 let playing=false,online=false,isHost=false,conn=null,peer=null;
-let myScore=0,opScore=0,hp=100,wi=1,ammo=30,lastShot=0,scoped=false,crouch=false,reloading=false;
+let myScore=0,opScore=0,hp=250,wi=1,ammo=30,lastShot=0,scoped=false,crouch=false,reloading=false;
 let ammoByWeapon=[12,30,6,5,Infinity,30,36,10,75,3,Infinity]; /* cada casilla guarda su munición, como Fortnite */
 let pos=new THREE.Vector3(0,0,26),velY=0,yaw=0,pitch=0,onGround=true,keys={},joy={x:0,y:0};
 let mySpawnZ=26;
-let op={pos:new THREE.Vector3(0,0,-26),yaw:0,pitch:0,hp:100,maxHp:100,crouch:false,dead:false,moving:false,vel:new THREE.Vector3(),velY:0,airborne:false,speed:0,strafe:0};
-const maxHp=()=>100+(has('vida')?25:0);
+let op={pos:new THREE.Vector3(0,0,-26),yaw:0,pitch:0,hp:250,maxHp:250,crouch:false,dead:false,moving:false,vel:new THREE.Vector3(),velY:0,airborne:false,speed:0,strafe:0};
+const maxHp=()=>250+(has('vida')?50:0);
 const ammoCap=i=>WEAPONS[i].ammo===Infinity?Infinity:Math.round(WEAPONS[i].ammo*(has('cargador')?1.5:1));
 let msgT=null;
 function msg(t){const m=$('msg');m.textContent=t;m.style.opacity=1;
@@ -1502,7 +1502,7 @@ function updateHud(){$('myScore').textContent=myScore;$('opScore').textContent=o
  $('opName').textContent=rivalKind==='police'?'POLICÍA':'RIVAL';
  $('hpT').textContent=Math.max(0,Math.round(hp));
  $('vidaBar').style.width=clamp(hp/maxHp()*100,0,100)+'%';
- $('vidaBar').style.background=hp<30?'linear-gradient(90deg,#ff2244,#ff7a18)':'linear-gradient(90deg,#19d66b,#a6ff5e)';
+ $('vidaBar').style.background=hp<75?'linear-gradient(90deg,#ff2244,#ff7a18)':'linear-gradient(90deg,#19d66b,#a6ff5e)';
  $('rivalBar').style.width=clamp(op.hp/op.maxHp*100,0,100)+'%';
  $('wName').textContent=WEAPONS[wi].n;$('bWeap').innerHTML='<span class="ic">🔫</span>'+['PISTOLA','RIFLE','ESCOPETA','FRANCO','CUCHILLO','AK-47','SUBFUSIL','DMR','TORMENTA','🚀 BAZUKA','GUADAÑA'][wi];$('ammo').innerHTML=ammo===Infinity?'∞':ammo+' <small>| '+ammoCap(wi)+'</small>';$('armorT').textContent=has('chaleco')?100:0;
  document.querySelectorAll('#hotbar .slot').forEach((el,i)=>{el.classList.toggle('on',i===wi);
@@ -1523,7 +1523,7 @@ function respawnOp(){op.hp=op.maxHp;op.dead=false;op.pos.set(0,0,-mySpawnZ);}
 function start(onlineMode){online=onlineMode;playing=true;myScore=opScore=0;
  mySpawnZ=(online&&!isHost)?-26:26;
  setRivalKind((online&&!isHost)?'police':'rival');policePreview.visible=false;toggleWeapMenu(false);
- op.maxHp=100;ammoByWeapon=WEAPONS.map((w,i)=>ammoCap(i));wi=-1;respawnMe();respawnOp();setWeapon(1);
+ op.maxHp=250;ammoByWeapon=WEAPONS.map((w,i)=>ammoCap(i));wi=-1;respawnMe();respawnOp();setWeapon(1);
  $('lobby').style.display='none';$('end').style.display='none';$('hud').style.display='block';
  updateHud();msg((online?'🌐 ¡Online! ':'🤖 Contra la máquina ('+DIFF[diff].n+'). ')+'Mapa: '+MAPS[currentMap].n+' · Primero a 5');}
 function endGame(){playing=false;setScope(false);
@@ -1986,7 +1986,7 @@ let joinTimer=null;
 function setupConn(c){conn=c;
  conn.on('open',()=>{clearTimeout(joinTimer);conn.send({t:'hello',maxHp:maxHp(),map:currentMap});start(true);});
  conn.on('data',d=>{
-  if(d.t==='hello'){op.maxHp=d.maxHp||100;op.hp=op.maxHp;if(!isHost&&typeof d.map==='number')applyMap(d.map);updateHud();}
+  if(d.t==='hello'){op.maxHp=d.maxHp||250;op.hp=op.maxHp;if(!isHost&&typeof d.map==='number')applyMap(d.map);updateHud();}
   if(d.t==='state'){op.pos.set(d.x,d.y,d.z);op.yaw=d.yaw;op.pitch=d.pitch||0;op.crouch=d.crouch;
    op.dead=d.dead;op.moving=d.moving;op.speed=d.speed||0;op.strafe=d.strafe||0;op.airborne=!!d.airborne;
    if(typeof d.hp==='number'){op.hp=d.hp;}updateHud();}

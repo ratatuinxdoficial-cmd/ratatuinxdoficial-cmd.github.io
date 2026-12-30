@@ -44,6 +44,8 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 #cross i:nth-child(1){left:12px;top:0;width:2px;height:8px}#cross i:nth-child(2){left:12px;bottom:0;width:2px;height:8px}
 #cross i:nth-child(3){left:0;top:12px;width:8px;height:2px}#cross i:nth-child(4){right:0;top:12px;width:8px;height:2px}
 #hitmark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);font-size:22px;color:#ffd166;opacity:0;text-shadow:0 0 8px #ff7a18}
+#headshotFx{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.7);font-size:min(11vw,64px);font-weight:900;letter-spacing:2px;color:#ff2244;-webkit-text-stroke:2px #fff;text-shadow:0 0 18px #ff7a18,0 4px 0 #7a0018;opacity:0;pointer-events:none;z-index:40;transition:opacity .12s,transform .12s;text-align:center}
+#headshotFx small{display:block;font-size:min(4vw,20px);color:#ffd166;-webkit-text-stroke:0;letter-spacing:4px}
 #scopeFx{position:absolute;inset:0;display:none;background:radial-gradient(circle at center,transparent 30%,#000 31.5%)}
 #bloodFx{position:absolute;inset:0;opacity:0;transition:opacity .5s;z-index:4;background:
  radial-gradient(circle at 18% 24%,#c40000cc 0 14px,transparent 15px),
@@ -617,12 +619,12 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 
 <div class="card how">🎮 Joystick, WASD o mando para moverte · arrastra el dedo para mirar y apuntar ·
 desliza el botón de arma abajo en el centro para cambiar de arma, tócalo para abrir el menú (también teclas 1-9, rueda o Q) · botón de fuego rojo para disparar · AGACHAR con un toque · mira para apuntar de lejos ·
-sube por las rampas y escaleras a tejados, contenedores y plataformas · armas: Pistola, Rifle, Escopeta, Francotirador, Cuchillo, AK-47, Subfusil, DMR Halcón y Ametralladora Tormenta, 🚀 Bazuka explosiva, guadaña, 🧨 fusil con balas explosivas y 💣 granada y 💨 humo (en la pastilla: desliza izquierda→derecha para armas y derecha→izquierda para granadas; también están en el menú, se lanzan con FUEGO y al lanzarlas te queda la AK-47).</div>
+sube por las rampas y escaleras a tejados, contenedores y plataformas · armas: Pistola, Rifle, Escopeta, Francotirador (a la cabeza: HEADSHOT, muerte súbita), Cuchillo, AK-47, Subfusil, DMR Halcón y Ametralladora Tormenta, 🚀 Bazuka explosiva, guadaña, 🧨 fusil con balas explosivas y 💣 granada y 💨 humo (en la pastilla: desliza izquierda→derecha para armas y derecha→izquierda para granadas; también están en el menú, se lanzan con FUEGO y al lanzarlas te queda la AK-47).</div>
 </div></div>
 
 <div id="vignette"></div>
 <div id="hud"><div id="scopeFx"></div><div id="dmgFx"></div><div id="bloodFx"></div>
-<div id="cross"><i></i><i></i><i></i><i></i></div><div id="hitmark">✕</div>
+<div id="cross"><i></i><i></i><i></i><i></i></div><div id="hitmark">✕</div><div id="headshotFx">🎯 HEADSHOT!<small>MUERTE SÚBITA</small></div>
 <div id="radar"><div class="ring"></div><div id="radarOp"></div><div id="radarMe"></div></div>
 <div id="vidaBox" class="hudCard"><div class="lab"><span>❤️ VIDA</span><span id="hpT">120</span><span id="armorWrap">🛡<span id="armorT">0</span></span></div>
 <div id="vidaBarW"><div id="vidaBar"></div></div>
@@ -2688,6 +2690,13 @@ const ammoCap=i=>i===12?2:(i===13?1:(WEAPONS[i].ammo===Infinity?Infinity:Math.ro
 let msgT=null;
 function msg(t){const m=$('msg');m.textContent=t;m.style.opacity=1;
  clearTimeout(msgT);msgT=setTimeout(()=>m.style.opacity=0,2400);}
+let headshotT=null;
+function showHeadshot(){ /* franco a la cabeza: muerte súbita y lo dice */
+ const el=$('headshotFx');el.style.opacity=1;el.style.transform='translate(-50%,-50%) scale(1)';
+ clearTimeout(headshotT);headshotT=setTimeout(()=>{el.style.opacity=0;el.style.transform='translate(-50%,-50%) scale(.7)';},1500);
+ msg('🎯 HEADSHOT! Muerte súbita 💀');
+ try{const u=new SpeechSynthesisUtterance('Headshot!');u.lang='en-US';u.rate=.95;u.pitch=.75;u.volume=1;
+  speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
 function groundH(x,z,refY){let h=0;const feet=(refY===undefined?0:refY);for(const s of solids){if(s.map!==undefined&&s.map!==currentMap)continue;if(s.crate&&s.crate.dead)continue;
  if(Math.abs(x-s.x)<=s.hw&&Math.abs(z-s.z)<=s.hd){
   let cand;if(s.rampDir){const t=s.rampDir>0?(s.z+s.hd-z)/(2*s.hd):(z-(s.z-s.hd))/(2*s.hd);
@@ -3179,7 +3188,7 @@ function shoot(){if(!playing||reloading)return;
    if(online&&conn&&conn.open)conn.send({t:'rocket',x:origin.x,y:origin.y,z:origin.z,vx:dir.x*34,vy:dir.y*34,vz:dir.z*34});
    if(ammo===0)reload();return;}
   const eye=pos.clone();eye.y+=crouch?1.05:1.62;
- let totalDmg=0,headshot=false,hitPoint=null,hitDir=null,impactPoint=null;const botDmg=new Map(),crateDmg=new Map();
+ let totalDmg=0,headshot=false,sniperHead=false,botSniperHead=false,hitPoint=null,hitDir=null,impactPoint=null;const botDmg=new Map(),crateDmg=new Map();
  for(let p=0;p<w.pellets;p++){
   const spread=(scoped?.0015:w.spread)*(has('precision')?.5:1);
   const dir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
@@ -3205,8 +3214,10 @@ function shoot(){if(!playing||reloading)return;
   if(hitD===Infinity&&oh.s&&oh.s.crate&&maxD<90&&wi!==11){
    const cp=eye.clone().add(dir.clone().multiplyScalar(maxD));
    const prev=crateDmg.get(oh.s);crateDmg.set(oh.s,{d:(prev?prev.d:0)+w.dmg,p:cp,dir:dir.clone()});}
-  if(hitD<Infinity){const pd=w.dmg*(hitHead?1.5:1);
-   if(hitBot)botDmg.set(hitBot,(botDmg.get(hitBot)||0)+pd);else totalDmg+=pd;
+  if(hitD<Infinity){const sh=wi===3&&hitHead; /* francotirador a la cabeza: muerte súbita */
+   const pd=sh?9999:w.dmg*(hitHead?1.5:1);
+   if(hitBot){botDmg.set(hitBot,(botDmg.get(hitBot)||0)+pd);if(sh)botSniperHead=true;}
+   else{totalDmg+=pd;if(sh)sniperHead=true;}
    headshot=headshot||hitHead;
    hitPoint=eye.clone().add(dir.clone().multiplyScalar(hitD));hitDir=dir;}}
  if(totalDmg>0){totalDmg*=has('dano')?1.2:1;
@@ -3216,11 +3227,13 @@ function shoot(){if(!playing||reloading)return;
   op.hp-=totalDmg;updateHud();
   msg((headshot?'🎯 ¡A la cabeza! ':'🎯 ¡Impacto! ')+'Rival '+Math.max(0,Math.round(op.hp))+' ❤️');
   if(online&&conn&&conn.open)conn.send({t:'dmg',d:totalDmg});
-  if(!online&&op.hp<=0){op.dead=true;kill(true);}}
+  if(!online&&op.hp<=0){op.dead=true;kill(true);}
+  if(sniperHead)showHeadshot();}
  for(const [cs,cd] of crateDmg)damageCrate(cs,cd.d*(has('dano')?1.2:1),cd.p,cd.dir,false);
  for(const [b,d] of botDmg){damageTeamBot(b,d*(has('dano')?1.2:1),true);
   $('hitmark').style.opacity=1;setTimeout(()=>$('hitmark').style.opacity=0,130);
   msg('🎯 ¡Impacto al equipo rival!');}
+ if(botSniperHead)showHeadshot();
  if(wi===11&&impactPoint&&playing){ /* bala explosiva: estalla donde impacta, daño en área menor que la bazuka */
   explode(impactPoint.clone(),'me',34,3.4);
   if(online&&conn&&conn.open)conn.send({t:'boom',x:impactPoint.x,y:impactPoint.y,z:impactPoint.z});}

@@ -601,10 +601,6 @@ mapBox(6,0,2.55,0,7,.3,7,neonPink);
 [[-22,0],[22,0],[0,-22],[0,22]].forEach(([x,z],i)=>{
  mapCrate(6,x,z,x===0?11:1.6,3.4,z===0?11:1.6,M(0x1c1038));
  mapBox(6,x,3.55,z,x===0?11.4:1.9,.3,z===0?11.4:1.9,i%2?neonBlue:neonPink);});
-/* graffiti RATATUIN-XD en paredes del mapa (solo logo, sin foto) */
-[[-16,-12.9,0],[16,12.9,Math.PI],[-12.9,16,Math.PI/2],[12.9,-16,-Math.PI/2],[0,-21.1,0],[0,21.1,Math.PI]].forEach(([x,z,ry])=>{
- const g=new THREE.Mesh(new THREE.PlaneGeometry(8.6,2.7),sprayMat);
- g.position.set(x,1.9,z);g.rotation.y=ry;mapGroups[6].add(g);});
 [[-9,-9],[9,9],[-9,9],[9,-9]].forEach(([x,z],i)=>{
  mapCyl(6,x,2.6,z,.55,.7,5.2,M(0x241047));mapSph(6,x,5.55,z,.55,i%2?neonBlue:neonPink);
  solids.push({x,z,hw:.65,hd:.65,top:5.2,map:6});});
@@ -737,6 +733,11 @@ new THREE.TextureLoader().load('data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABA
  t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  logoMat.map=t;logoMat.bumpMap=t;logoMat.bumpScale=.35;logoMat.needsUpdate=true;});
 const sprayMat=new THREE.MeshBasicMaterial({map:sprayTex,transparent:true,depthWrite:false});
+/* graffiti RATATUIN-XD en paredes del mapa (solo logo, sin foto) */
+[[-16,-12.9,0],[16,12.9,Math.PI],[-12.9,16,Math.PI/2],[12.9,-16,-Math.PI/2],[0,-21.1,0],[0,21.1,Math.PI]].forEach(([x,z,ry])=>{
+ const g=new THREE.Mesh(new THREE.PlaneGeometry(8.6,2.7),sprayMat);
+ g.position.set(x,1.9,z);g.rotation.y=ry;mapGroups[6].add(g);});
+
 [[-19,-31.22,0],[19,-31.22,0],[-12,31.22,Math.PI],[16,31.22,Math.PI],
  [-31.22,-14,Math.PI/2],[31.22,14,-Math.PI/2]].forEach(([x,z,ry],i)=>{
  const mural=new THREE.Mesh(new THREE.PlaneGeometry(3.05,3.05),logoMat);

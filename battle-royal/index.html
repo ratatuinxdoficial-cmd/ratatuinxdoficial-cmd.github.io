@@ -163,7 +163,12 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <div class="row" id="shop"></div>
 <p id="shopMsg" style="font-weight:800;margin:10px 0 0">Ganas monedas por eliminaciones (+10) y por ganar la partida (+50). Las ventajas son para siempre.</p></div>
 
-<div class="card how">🎮 Joystick o WASD para moverte · arrastra el dedo para mirar y apuntar ·
+<div class="card"><h3>⚙️ Ajustes (se guardan en este dispositivo)</h3>
+<div class="row"><label style="font-weight:900">🎯 Sensibilidad <input id="setSens" type="range" min="0.5" max="2" step="0.1" style="width:130px;vertical-align:middle"></label>
+<label style="font-weight:900">🔊 Volumen <input id="setVol" type="range" min="0" max="1" step="0.1" style="width:130px;vertical-align:middle"></label></div>
+<p id="padMsg" style="font-weight:800;margin:10px 0 0">🎮 Mando: conecta uno por Bluetooth o cable y pulsa un botón. Stick izquierdo mueve, derecho apunta, RT dispara, LT mira, A salta, B agacha, X recarga, Y cambia arma, LB granada, RB humo.</p></div>
+
+<div class="card how">🎮 Joystick, WASD o mando para moverte · arrastra el dedo para mirar y apuntar ·
 botón ARMA abre un menú pequeño para elegir arma (también teclas 1-9, rueda o Q) · botón FUEGO para disparar · AGACHAR con un toque · MIRA para apuntar de lejos ·
 sube por las rampas a los contenedores · armas: Pistola, Rifle, Escopeta, Francotirador, Cuchillo, AK-47, Subfusil, DMR Halcón y Ametralladora Tormenta, 🚀 Bazuka explosiva, guadaña y 🧨 fusil con balas explosivas · 💣 granada y 💨 bomba de humo con recarga.</div>
 </div></div>
@@ -223,13 +228,20 @@ function renderShop(){$('shop').innerHTML='';ADV.forEach(a=>{
   saveShop();};
  $('shop').appendChild(b);});}
 saveShop();
+/* ================= ajustes guardados ================= */
+const SET=Object.assign({sens:1,vol:.9,diff:1},JSON.parse(localStorage.getItem('rb_settings')||'{}'));
+function saveSettings(){localStorage.setItem('rb_settings',JSON.stringify(SET));}
+$('setSens').value=SET.sens;$('setVol').value=SET.vol;
+$('setSens').oninput=e=>{SET.sens=+e.target.value;saveSettings();};
+$('setVol').oninput=e=>{SET.vol=+e.target.value;saveSettings();if(master)master.gain.value=.9*SET.vol;};
 /* ================= dificultad ================= */
-let diff=1;
+let diff=clamp(SET.diff|0,0,2);
 const DIFF=[{n:'Fácil',sp:3.6,dmg:7,interval:1.15,hit:.34,strafe:.5},
             {n:'Normal',sp:5.2,dmg:10,interval:.8,hit:.55,strafe:.8},
             {n:'Difícil',sp:7.0,dmg:15,interval:.52,hit:.76,strafe:1.25}];
-$('diff').querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{diff=+b.dataset.d;
- $('diff').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');});
+function markDiff(){$('diff').querySelectorAll('button[data-d]').forEach(x=>x.classList.toggle('on',+x.dataset.d===diff));}
+markDiff();
+$('diff').querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{diff=+b.dataset.d;SET.diff=diff;saveSettings();markDiff();});
 /* ================= escena: arena urbana al atardecer ================= */
 const scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0x9fd4f2,60,170);
@@ -1696,7 +1708,7 @@ function ensureAudio(){try{
  if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();
   const comp=AC.createDynamicsCompressor();
   comp.threshold.value=-14;comp.ratio.value=8;comp.connect(AC.destination);
-  master=AC.createGain();master.gain.value=.9;master.connect(comp);
+  master=AC.createGain();master.gain.value=.9*SET.vol;master.connect(comp);
   /* eco corto: retardo 85 ms con realimentación filtrada */
   echoIn=AC.createGain();echoIn.gain.value=1;
   const delay=AC.createDelay(.5);delay.delayTime.value=.085;
@@ -2028,7 +2040,7 @@ addEventListener('pointerdown',e=>{if(!playing)return;
  lookId=e.pointerId;lx=e.clientX;ly=e.clientY;
  if(e.pointerType==='mouse')shoot();});
 addEventListener('pointermove',e=>{if(e.pointerId!==lookId||!playing)return;
- const sens=scoped?.0022:.0052;
+ const sens=(scoped?.0022:.0052)*SET.sens;
  yaw-=(e.clientX-lx)*sens;pitch=clamp(pitch-(e.clientY-ly)*sens,-1.25,1.25);
  lx=e.clientX;ly=e.clientY;});
 const endLook=e=>{if(e.pointerId===lookId)lookId=null;};
@@ -2070,6 +2082,32 @@ $('bReload').onclick=reload;
 $('bScope').onclick=()=>setScope(!scoped);
 $('bGrenade').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();throwMine('grenade');}); /* con otro dedo, sin soltar el joystick */
 $('bSmoke').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();throwMine('smoke');});
+/* ================= mando (gamepad) ================= */
+let padMove={x:0,y:0},padFire=false,padPrev=[],padScopePrev=false;
+const dz=v=>Math.abs(v)<.16?0:v;
+addEventListener('gamepadconnected',e=>{$('padMsg').textContent='🎮 Mando conectado: '+e.gamepad.id.slice(0,40)+' ✔ Stick izquierdo mueve, derecho apunta, RT dispara.';
+ if(playing)msg('🎮 Mando conectado');});
+addEventListener('gamepaddisconnected',()=>{padMove={x:0,y:0};padFire=false;
+ $('padMsg').textContent='🎮 Mando desconectado. Conecta uno y pulsa un botón.';});
+function pollPad(dt){padMove={x:0,y:0};padFire=false;
+ const gp=navigator.getGamepads?[...navigator.getGamepads()].find(g=>g&&g.connected):null;
+ if(!gp||!playing){padPrev=[];return;}
+ padMove.x=dz(gp.axes[0]||0);padMove.y=dz(gp.axes[1]||0);
+ const lx2=dz(gp.axes[2]||0),ly2=dz(gp.axes[3]||0),ls=(scoped?1.1:2.5)*SET.sens;
+ yaw-=lx2*ls*dt;pitch=clamp(pitch-ly2*ls*dt,-1.25,1.25);
+ const btn=i=>!!(gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>.35));
+ const edge=i=>btn(i)&&!padPrev[i];
+ padFire=btn(7);
+ if(edge(7)&&!WEAPONS[wi].auto)shoot();
+ if(btn(6)!==padScopePrev){padScopePrev=btn(6);setScope(btn(6));}
+ if(edge(0))jump();
+ if(edge(1))setCrouch(!crouch);
+ if(edge(2))reload();
+ if(edge(3)||edge(13))cycleWeapon(1);
+ if(edge(12))cycleWeapon(-1);
+ if(edge(4))throwMine('grenade');
+ if(edge(5))throwMine('smoke');
+ padPrev=gp.buttons.map(b=>b.pressed||b.value>.35);}
 /* joystick */
 const joyEl=$('joy');let joyId=null;
 function joyMove(e){const r=joyEl.getBoundingClientRect(),c=r.width/2;
@@ -2197,7 +2235,8 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
  else swingK=0;
  recoil*=Math.exp(-dt*10);equipT=Math.max(0,equipT-dt*3.2);landDip*=Math.exp(-dt*7);
  if(playing){
-  let mx=joy.x,mz=joy.y;
+  pollPad(dt);
+  let mx=joy.x+padMove.x,mz=joy.y+padMove.y;
   if(keys.KeyW)mz-=1;if(keys.KeyS)mz+=1;if(keys.KeyA)mx-=1;if(keys.KeyD)mx+=1;
   const len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len;}
   /* Movimiento Counter-Strike: cada arma pesa, hacia atrás se va más lento,
@@ -2246,7 +2285,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
    recoil*.085+equipT*.05);
   view.rotation.set(recoil*.11-swingK*.5-equipT*.75-reloadK*.62,
    swayX*1.5+swingK*.35,-mx*.045+Math.sin(walkT)*.018*bobAmp-swingK*1.05+reloadK*.35);
-  if(firing&&WEAPONS[wi].auto)shoot();
+  if((firing||padFire)&&WEAPONS[wi].auto)shoot();
   if(!online)bot(dt);
   else if(conn&&conn.open){sendT+=dt;
    if(sendT>.066){sendT=0;conn.send({t:'state',x:pos.x,y:pos.y,z:pos.z,yaw:Math.atan2(-Math.sin(yaw),-Math.cos(yaw)),

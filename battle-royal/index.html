@@ -152,6 +152,8 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <button data-d="0">🟢 Fácil</button><button data-d="1" class="on">🟡 Normal</button><button data-d="2">🔴 Difícil</button>
 <button id="play">▶ JUGAR</button></div></div>
 
+<div class="card"><h3>🎯 Modo entrenamiento</h3><div class="row"><button id="train">🎯 ENTRENAR</button></div><p style="font-weight:800;margin:10px 0 0">Rival de práctica que se mueve sin disparar, munición infinita y sin morir. Prueba todas las armas y mapas.</p></div>
+
 <div class="card"><h3>🌐 Multijugador online</h3><div class="row">
 <button id="create">Crear sala</button><input id="code" maxlength="4" placeholder="CÓDIGO" autocomplete="off"><button id="join">Unirse</button></div>
 <p id="roomMsg">Crea una sala y pasa el código a tu amigo, o escribe su código y únete. Sin registrarse.</p></div>
@@ -1584,7 +1586,7 @@ function buildViewGun(wi){while(view.children.length)view.remove(view.children[0
   [-.94,-1.68,-1.64,-2.05,-.55,-1.72,-1.50,-1.86,-1.86,-1.95,-.55][wi]);
  view.add(muzzle);}
 /* ================= estado ================= */
-let playing=false,online=false,isHost=false,conn=null,peer=null;
+let playing=false,online=false,training=false,isHost=false,conn=null,peer=null;
 let myScore=0,opScore=0,hp=250,wi=1,ammo=30,lastShot=0,scoped=false,crouch=false,reloading=false;
 let ammoByWeapon=[12,30,6,5,Infinity,30,36,10,75,3,Infinity]; /* cada casilla guarda su munición, como Fortnite */
 let pos=new THREE.Vector3(0,0,26),velY=0,yaw=0,pitch=0,onGround=true,keys={},joy={x:0,y:0};
@@ -1633,12 +1635,12 @@ function setScope(on){scoped=on;$('scopeFx').style.display=on?'block':'none';
 function setCrouch(on){crouch=on;$('bCrouch').classList.toggle('on',on);}
 function respawnMe(){hp=maxHp();grenades=2;smokes=1;grenadeT=smokeT=0;updateItems();pos.set(0,0,mySpawnZ);velY=0;yaw=mySpawnZ>0?0:Math.PI;pitch=0;setCrouch(false);}
 function respawnOp(){op.hp=op.maxHp;op.dead=false;op.pos.set(0,0,-mySpawnZ);}
-function start(onlineMode){online=onlineMode;playing=true;myScore=opScore=0;
+function start(onlineMode,trainMode){online=onlineMode;training=!!trainMode;playing=true;myScore=opScore=0;
  mySpawnZ=(online&&!isHost)?-26:26;
  setRivalKind((online&&!isHost)?'police':'rival');policePreview.visible=false;toggleWeapMenu(false);
  op.maxHp=250;ammoByWeapon=WEAPONS.map((w,i)=>ammoCap(i));wi=-1;respawnMe();respawnOp();setWeapon(1);
  $('lobby').style.display='none';$('end').style.display='none';$('hud').style.display='block';
- updateHud();msg((online?'🌐 ¡Online! ':'🤖 Contra la máquina ('+DIFF[diff].n+'). ')+'Mapa: '+MAPS[currentMap].n+' · Primero a 5');}
+ updateHud();msg(training?'🎯 Entrenamiento: prueba armas, el rival no dispara y no mueres. Mapa: '+MAPS[currentMap].n:(online?'🌐 ¡Online! ':'🤖 Contra la máquina ('+DIFF[diff].n+'). ')+'Mapa: '+MAPS[currentMap].n+' · Primero a 5');}
 function endGame(){playing=false;setScope(false);
  const win=myScore>=5;if(win)coins+=50;saveShop();
  $('endTitle').textContent=win?'🏆 ¡GANASTE!':'💀 PERDISTE';
@@ -1652,9 +1654,9 @@ function kill(me){ /* me=true: yo elimino al rival */
  if(me){myScore++;coins+=10;msg('💥 ¡Eliminación! +10 🪙');}
  else{opScore++;msg('💀 Te han eliminado');}
  saveShop();updateHud();
- if(myScore>=5||opScore>=5){endGame();return;}
+ if(!training&&(myScore>=5||opScore>=5)){endGame();return;}
  respawnMe();respawnOp();updateHud();}
-function hurt(d){if(!playing)return;
+function hurt(d){if(!playing||training)return;
  hp-=d*(has('chaleco')?.7:1);
  $('dmgFx').style.opacity=1;setTimeout(()=>$('dmgFx').style.opacity=0,160);
  bloodScreen();
@@ -1807,7 +1809,7 @@ function shoot(){if(!playing||reloading)return;
  const now=performance.now(),w=WEAPONS[wi];
  if(now-lastShot<w.rate)return;
  if(ammo<=0){msg('Sin balas: recargando ↻');reload();return;}
- lastShot=now;ammo--;ammoByWeapon[wi]=ammo;updateHud();
+ lastShot=now;ammo--;if(training)ammo=ammoCap(wi);ammoByWeapon[wi]=ammo;updateHud();
  recoil=Math.min(1.25,recoil+[.42,.55,.95,1.15,0,.78,.34,.85,.62,1.35,0][wi]); /* retroceso con muelle, estilo CS */
  if(muzzle){muzzle.material.opacity=.95;muzzle.rotation.z=Math.random()*3;
   setTimeout(()=>muzzle.material.opacity=0,45);}
@@ -2054,6 +2056,15 @@ addEventListener('pointerup',joyEnd);addEventListener('pointercancel',joyEnd);
 /* ================= máquina (bot) ================= */
 let botT=0,botDir=1,botShotT=1.2,botCrouchT=0;
 function bot(dt){const D=DIFF[diff];botT+=dt;botShotT-=dt;botCrouchT-=dt;
+ if(training){ /* rival de práctica: se mueve de lado a lado, no dispara */
+  if(botT>2.2){botT=0;botDir*=-1;}
+  op.vel.lerp(new THREE.Vector3(botDir*3.2,0,0),1-Math.exp(-dt*6));
+  op.pos.add(op.vel.clone().multiplyScalar(dt));
+  if(Math.abs(op.pos.x)>16)botDir*=-1;
+  collide(op.pos);op.pos.y=groundH(op.pos.x,op.pos.z);
+  op.speed=Math.hypot(op.vel.x,op.vel.z);op.moving=op.speed>.3;
+  op.yaw=Math.atan2(pos.x-op.pos.x,pos.z-op.pos.z);op.pitch=0;op.crouch=false;
+  op.strafe=botDir;return;}
  const toMe=pos.clone().sub(op.pos);toMe.y=0;const dist=toMe.length();
  if(botT>1.4){botT=0;botDir=Math.random()<.5?-1:1;
   if(diff===2&&Math.random()<.4){op.crouch=true;botCrouchT=.7;}}
@@ -2134,7 +2145,7 @@ $('join').onclick=()=>{
   $('roomMsg').textContent=e.type==='peer-unavailable'
    ?'Esa sala no existe. Revisa el código o pide a tu amigo que cree la sala otra vez.'
    :'No se pudo conectar ('+e.type+'). Revisa el código y que tu amigo tenga la sala creada.';});};
-$('play').onclick=()=>start(false);
+$('play').onclick=()=>start(false);$('train').onclick=()=>start(false,true);
 /* ================= bucle ================= */
 buildViewGun(1);
 const clock=new THREE.Clock();let walkT=0,opWalkT=0;

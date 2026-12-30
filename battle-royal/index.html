@@ -340,14 +340,15 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 #fire .ic{font-size:clamp(27px,8.5vw,40px)}
 #bWeap{bottom:1.8vh;padding:9px 20px;font-size:clamp(14px,4.2vw,20px)}
 @media(min-width:761px){.btns{width:360px;height:300px}}
-/* ===== 30 dic: mira un poco mas pequena, roja con rival a tiro ===== */
-#cross{width:44px;height:44px}
+/* ===== 30 dic: mira un poco mas pequena; con rival a tiro se encoge y se pone roja, estilo Counter ===== */
+#cross{width:44px;height:44px;transform:translate(-50%,-50%) scale(1);transition:transform .09s ease-out}
 #cross i{background:#fff;box-shadow:0 0 0 1px #0009,0 0 6px #000a;transition:background .06s,box-shadow .06s}
 #cross i:nth-child(1){left:calc(50% - 1.5px);top:0;width:3px;height:13px}
 #cross i:nth-child(2){left:calc(50% - 1.5px);bottom:0;width:3px;height:13px}
 #cross i:nth-child(3){left:0;top:calc(50% - 1.5px);width:13px;height:3px}
 #cross i:nth-child(4){right:0;top:calc(50% - 1.5px);width:13px;height:3px}
 #cross:after{width:5px;height:5px;background:#fff;box-shadow:0 0 0 1.5px #0009,0 0 6px #000a;transition:background .06s,box-shadow .06s}
+#cross.onTarget{transform:translate(-50%,-50%) scale(.76)}
 #cross.onTarget i{background:#ff1f2d;box-shadow:0 0 0 1px #5c0008,0 0 9px #ff1f2d}
 #cross.onTarget:after{background:#ff1f2d;box-shadow:0 0 0 1.5px #fff,0 0 11px #ff1f2d}
 </style></head><body>

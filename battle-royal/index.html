@@ -145,7 +145,7 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <p class="sub">Policía contra rival · 1 VS 1 en primera persona · primero a 5 eliminaciones</p>
 
 <div class="card"><h3>🗺️ Mapa</h3><div class="row" id="maps">
-<button data-m="0">🌆 Arena urbana</button><button data-m="1">🏜️ Desierto</button><button data-m="2">❄️ Nieve</button><button data-m="3">🌴 Selva</button>
+<button data-m="0">🌆 Arena urbana</button><button data-m="1">🏜️ Desierto</button><button data-m="2">❄️ Nieve</button><button data-m="3">🌴 Selva</button><button data-m="4">🏝️ Laguna</button>
 </div><p id="mapMsg" style="font-weight:800;margin:10px 0 0">Elige mapa: en online manda el mapa de quien crea la sala.</p></div>
 
 <div class="card"><h3>🤖 Contra la máquina</h3><div class="row" id="diff">
@@ -414,12 +414,13 @@ scene.children.slice().forEach(o=>{
  urbanOnly.push(o);});
 solids.forEach(s=>{if(s.hw<33&&s.hd<33)s.map=0;}); /* colisión urbana solo en Arena */
 /* ================= mapas elegibles ================= */
-let currentMap=+(localStorage.getItem('rb_map')||0);if(!(currentMap>=0&&currentMap<=3))currentMap=0;
+let currentMap=+(localStorage.getItem('rb_map')||0);if(!(currentMap>=0&&currentMap<=4))currentMap=0;
 const MAPS=[
  {n:'Arena urbana',sign:'ARENA URBANA',color:'#ff2ea6',fog:0x8a3d7a,sun:0xff9a3d,ground:null,wall:0xffffff,strip:0xff2ea6,sunBall:0xffc46b,fogNear:55,fogFar:150,sunI:2.9},
  {n:'Desierto',sign:'DESIERTO',color:'#ffb347',fog:0xd9a86a,sun:0xffe0ae,ground:'sand',wall:0xd8b083,strip:0xff9a3d,sunBall:0xfff0c0,fogNear:70,fogFar:190,sunI:3.4},
  {n:'Nieve',sign:'NIEVE',color:'#7ee7ff',fog:0xc7dbe8,sun:0xeaf6ff,ground:'snow',wall:0xbcd6e8,strip:0x7ee7ff,sunBall:0xffffff,fogNear:42,fogFar:135,sunI:2.5},
- {n:'Selva',sign:'SELVA',color:'#19ff9b',fog:0x24543a,sun:0xd6ffc4,ground:'jungle',wall:0x7fae7a,strip:0x19ff9b,sunBall:0xeaffc9,fogNear:38,fogFar:125,sunI:2.7}];
+ {n:'Selva',sign:'SELVA',color:'#19ff9b',fog:0x24543a,sun:0xd6ffc4,ground:'jungle',wall:0x7fae7a,strip:0x19ff9b,sunBall:0xeaffc9,fogNear:38,fogFar:125,sunI:2.7},
+ {n:'Laguna',sign:'LAGUNA',color:'#00e5ff',fog:0x9fd8e8,sun:0xfff2cc,ground:'lagoon',wall:0xd8c49a,strip:0x00c2ff,sunBall:0xfff6d8,fogNear:55,fogFar:170,sunI:3.2}];
 const sandTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#c9a35f';g.fillRect(0,0,w,h);
  for(let i=0;i<7000;i++){g.fillStyle='rgba('+(140+Math.random()*110|0)+','+(100+Math.random()*80|0)+',40,'+(Math.random()*.4)+')';
   g.fillRect(Math.random()*w,Math.random()*h,2,2);}
@@ -435,8 +436,13 @@ const jungleTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#2d5a2e';g.fillRect(0,0
   g.fillRect(Math.random()*w,Math.random()*h,2,5);}
  for(let i=0;i<70;i++){g.fillStyle='rgba(90,65,35,.4)';
   g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,8+Math.random()*28,4+Math.random()*9,Math.random()*3,0,7);g.fill();}},7,7);
-const GROUND_TEX={sand:sandTex,snow:snowTex,jungle:jungleTex};
-const mapGroups=[new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Group()];
+const lagoonTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#d9c08a';g.fillRect(0,0,w,h);
+ for(let i=0;i<6000;i++){g.fillStyle='rgba('+(170+Math.random()*70|0)+','+(140+Math.random()*55|0)+',80,'+(Math.random()*.45)+')';
+  g.fillRect(Math.random()*w,Math.random()*h,2,2);}
+ for(let i=0;i<90;i++){g.fillStyle='rgba(70,150,90,.35)';g.beginPath();
+  g.ellipse(Math.random()*w,Math.random()*h,8+Math.random()*24,3+Math.random()*8,Math.random()*3,0,7);g.fill();}},7,7);
+const GROUND_TEX={sand:sandTex,snow:snowTex,jungle:jungleTex,lagoon:lagoonTex};
+const mapGroups=[new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Group()];
 mapGroups.forEach(g=>scene.add(g));
 function mapCrate(map,x,z,w,h,d,mat,y){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
  m.position.set(x,(y||0)+h/2,z);m.castShadow=m.receiveShadow=true;mapGroups[map].add(m);
@@ -531,7 +537,31 @@ for(let i=-3;i<=3;i++)mapCyl(3,17+i*.95,.55,0,.30,.30,3.4,trunkMat,Math.PI/2);
  mapSph(3,x,.75,z,1.55+(i%3)*.35,i%2?leafMat:M(0x3f8a3a),1.15,.72,1);
  mapSph(3,x+1.15,.55,z+.7,1.05,leafMat,1,.7,1);});
 [[-22,-22],[22,22],[-4,-27],[4,27]].forEach(([x,z])=>mapCone(3,x,1.25,z,1.8,2.7,rockMat));
-function applyMap(i,quiet){currentMap=clamp(i|0,0,3);localStorage.setItem('rb_map',currentMap);
+/* LAGUNA: agua turquesa central, isla, muelle, palmeras, juncos y cabañas */
+const lagoon=new THREE.Mesh(new THREE.CircleGeometry(15,42),std({color:0x12b5c9,roughness:.05,metalness:.55,envMapIntensity:1.8,transparent:true,opacity:.94}));
+lagoon.rotation.x=-Math.PI/2;lagoon.position.set(0,.03,0);lagoon.scale.y=.72;lagoon.receiveShadow=true;mapGroups[4].add(lagoon);
+const lagoonDeep=new THREE.Mesh(new THREE.CircleGeometry(10,36),std({color:0x087f9e,roughness:.05,metalness:.6,envMapIntensity:1.7,transparent:true,opacity:.9}));
+lagoonDeep.rotation.x=-Math.PI/2;lagoonDeep.position.set(-2,.045,1);lagoonDeep.scale.y=.68;mapGroups[4].add(lagoonDeep);
+mapCrate(4,0,0,7,1.1,5,M(0xd9c08a));mapCrate(4,0,0,4.6,1.0,3.2,M(0xcbb27e),1.1);
+mapBox(4,0,2.35,0,5.4,.35,3.8,roofMat);
+[[-2,0],[2,0]].forEach(([x,z])=>mapCyl(4,x,1.55,z,.16,.16,1.7,trunkMat));
+mapBox(4,0,.42,14.5,3.2,.28,11,trunkMat);mapBox(4,0,.42,-14.5,3.2,.28,11,trunkMat);
+for(let i=-4;i<=4;i++){mapCyl(4,-1.35,.25,10.5+i*1.05,.16,.16,.9,trunkMat);mapCyl(4,1.35,.25,10.5+i*1.05,.16,.16,.9,trunkMat);
+ mapCyl(4,-1.35,.25,-10.5-i*1.05,.16,.16,.9,trunkMat);mapCyl(4,1.35,.25,-10.5-i*1.05,.16,.16,.9,trunkMat);}
+[[-21,-18],[21,18],[-22,16],[22,-16]].forEach(([x,z],i)=>{
+ mapCrate(4,x,z,7,3,5.5,i%2?adobeMat:crateMat);mapCone(4,x,4.35,z,4.6,2.7,M(0x8a6a35));
+ mapBox(4,x,1.1,z+(z<0?2.78:-2.78),1.2,2.2,.08,darkMat);});
+[[-14,-22],[14,22],[-25,0],[25,0],[12,-12],[-12,12]].forEach(([x,z])=>{
+ mapCyl(4,x,2.1,z,.22,.32,4.2,trunkMat,0,.14);
+ for(let i=0;i<7;i++){const a=i/7*Math.PI*2;mapSph(4,x+Math.cos(a)*1.45,4.55,z+Math.sin(a)*1.45,1.25,leafMat,1.25,.28,.55);}
+ solids.push({x,z,hw:.45,hd:.45,top:4.2,map:4});});
+[[-11,-7],[11,7],[-13,5],[13,-5],[-7,11],[7,-11],[15,1],[-15,-1]].forEach(([x,z])=>{
+ for(let i=0;i<6;i++)mapCyl(4,x+(Math.random()-.5)*1.6,1.0,z+(Math.random()-.5)*1.6,.035,.05,2.0,M(0x2e8a4a),0,(Math.random()-.5)*.25);});
+mapCrate(4,-18,-6,3,2.2,3,crateMat);mapCrate(4,18,6,3,2.2,3,crateMat);
+mapCrate(4,0,-24,10,2,1.4,stoneMat);mapCrate(4,0,24,10,2,1.4,stoneMat);
+mapBarrel(4,-7,20,M(0x147a8a));mapBarrel(4,7,-20,M(0x147a8a));
+[[-26,-24],[26,24],[-26,24],[26,-24]].forEach(([x,z])=>mapCone(4,x,1.2,z,1.9,2.6,rockMat));
+function applyMap(i,quiet){currentMap=clamp(i|0,0,4);localStorage.setItem('rb_map',currentMap);
  const mp=MAPS[currentMap];
  mapGroups.forEach((g,j)=>g.visible=j===currentMap);urbanOnly.forEach(o=>o.visible=currentMap===0);
  ground.material.map=mp.ground?GROUND_TEX[mp.ground]:asphaltTex;ground.material.needsUpdate=true;

@@ -912,19 +912,19 @@ new THREE.TextureLoader().load('data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABA
  t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());
  logoMat.map=t;logoMat.bumpMap=t;logoMat.bumpScale=.35;logoMat.needsUpdate=true;});
 const sprayMat=new THREE.MeshBasicMaterial({map:sprayTex,transparent:true,depthWrite:false});
-/* graffiti RATATUIN-XD en paredes del mapa (solo logo, sin foto) */
+/* foto/logo RATATUIN-XD como graffiti: exactamente 2 murales, uno detras de cada spawn (sin foto del nino) */
+[[0,-31.22,0],[0,31.22,Math.PI]].forEach(([x,z,ry],i)=>{
+ const mural=new THREE.Mesh(new THREE.PlaneGeometry(3.25,3.25),logoMat);
+ mural.position.set(x,1.7,z);mural.rotation.y=ry;mural.rotation.z=(i?-.018:.018);
+ mural.receiveShadow=true;mural.name='ratatuinxd-logo-graffiti-'+(i+1);scene.add(mural);
+ const spray=new THREE.Mesh(new THREE.PlaneGeometry(9.2,2.9),sprayMat);
+ const off=.045;
+ spray.position.set(x+6.9+Math.sin(ry)*off,1.62,z+Math.cos(ry)*off);
+ spray.rotation.y=ry;spray.rotation.z=(i?-.025:.025);scene.add(spray);});
+/* graffiti de texto en las alcantarillas Ratatuinxd */
 [[-16,-12.9,0],[16,12.9,Math.PI],[-12.9,16,Math.PI/2],[12.9,-16,-Math.PI/2],[0,-21.1,0],[0,21.1,Math.PI]].forEach(([x,z,ry])=>{
  const g=new THREE.Mesh(new THREE.PlaneGeometry(8.6,2.7),sprayMat);
  g.position.set(x,1.9,z);g.rotation.y=ry;mapGroups[6].add(g);});
-
-[[-19,-31.22,0],[19,-31.22,0],[-12,31.22,Math.PI],[16,31.22,Math.PI],
- [-31.22,-14,Math.PI/2],[31.22,14,-Math.PI/2]].forEach(([x,z,ry],i)=>{
- const mural=new THREE.Mesh(new THREE.PlaneGeometry(3.05,3.05),logoMat);
- mural.position.set(x-Math.cos(ry)*4.4,1.72,z+Math.sin(ry)*4.4);mural.rotation.y=ry;mural.receiveShadow=true;scene.add(mural);
- const spray=new THREE.Mesh(new THREE.PlaneGeometry(8.6,2.7),sprayMat);
- const off=.035;
- spray.position.set(x+Math.cos(ry)*2.2+Math.sin(ry)*off,1.62,z-Math.sin(ry)*2.2+Math.cos(ry)*off);
- spray.rotation.y=ry;spray.rotation.z=(i%2?-.025:.025);scene.add(spray);});
 /* relieve en todas las texturas (bump) */
 scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.map&&o.material.isMeshStandardMaterial&&!o.material.bumpMap){
  o.material.bumpMap=o.material.map;o.material.bumpScale=.6;}});

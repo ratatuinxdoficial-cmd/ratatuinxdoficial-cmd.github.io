@@ -340,6 +340,16 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 #fire .ic{font-size:clamp(27px,8.5vw,40px)}
 #bWeap{bottom:1.8vh;padding:9px 20px;font-size:clamp(14px,4.2vw,20px)}
 @media(min-width:761px){.btns{width:360px;height:300px}}
+/* ===== 30 dic: mira un poco mas pequena, roja con rival a tiro ===== */
+#cross{width:44px;height:44px}
+#cross i{background:#fff;box-shadow:0 0 0 1px #0009,0 0 6px #000a;transition:background .06s,box-shadow .06s}
+#cross i:nth-child(1){left:calc(50% - 1.5px);top:0;width:3px;height:13px}
+#cross i:nth-child(2){left:calc(50% - 1.5px);bottom:0;width:3px;height:13px}
+#cross i:nth-child(3){left:0;top:calc(50% - 1.5px);width:13px;height:3px}
+#cross i:nth-child(4){right:0;top:calc(50% - 1.5px);width:13px;height:3px}
+#cross:after{width:5px;height:5px;background:#fff;box-shadow:0 0 0 1.5px #0009,0 0 6px #000a;transition:background .06s,box-shadow .06s}
+#cross.onTarget i{background:#ff1f2d;box-shadow:0 0 0 1px #5c0008,0 0 9px #ff1f2d}
+#cross.onTarget:after{background:#ff1f2d;box-shadow:0 0 0 1.5px #fff,0 0 11px #ff1f2d}
 </style></head><body>
 <div id="game"></div>
 
@@ -2423,6 +2433,27 @@ function rayRampDist(o,dir,s){ /* rayo contra el volumen sólido bajo la pendien
  return Infinity;}
 function obstacleDist(o,dir){let d=120;for(const s of solids){if(s.map!==undefined&&s.map!==currentMap)continue;
  d=Math.min(d,s.rampDir?rayRampDist(o,dir,s):rayBoxDist(o,dir,s));}return d;}
+/* Mira roja solo si el rayo central daria a un rival vivo sin pared delante.
+   Misma geometria de impacto que shoot(); se revisa cada 40 ms para no dar lag. */
+let crossCheckT=0,crossOnTarget=false;
+function updateCrosshairTarget(now){
+ if(!playing){if(crossOnTarget){crossOnTarget=false;$('cross').classList.remove('onTarget');}return;}
+ if(now-crossCheckT<40)return;crossCheckT=now;
+ const eye=pos.clone();eye.y+=crouch?1.05:1.62;
+ const dir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).normalize();
+ const maxRange=(wi===4||wi===10)?(wi===10?3.6:2.7):90;
+ let hitD=Infinity;
+ const test=(tp,crouchState)=>{
+  const parts=[{y:2.28*(crouchState?.72:1),r:.46},{y:1.38*(crouchState?.72:1),r:.72},{y:.45*(crouchState?.72:1),r:.6}];
+  for(const part of parts){const c=tp.clone();c.y+=part.y;
+   const rel=c.clone().sub(eye),t=rel.dot(dir);
+   if(t>0&&t<maxRange&&t<hitD){
+    const q=eye.clone().add(dir.clone().multiplyScalar(t));
+    if(q.distanceTo(c)<part.r)hitD=t;}}};
+ if(!op.dead)test(op.pos,op.crouch);
+ for(const b of extraBots)if(b.side!==playerSide()&&!b.dead)test(b.pos,b.crouch);
+ const on=hitD<Infinity&&hitD<obstacleDist(eye,dir);
+ if(on!==crossOnTarget){crossOnTarget=on;$('cross').classList.toggle('onTarget',on);}}
 function reload(){if(reloading||ammo>=ammoCap(wi))return;reloading=true;reloadStart=performance.now();msg('Recargando…');
  setTimeout(()=>{ammo=ammoCap(wi);ammoByWeapon[wi]=ammo;reloading=false;updateHud();},1050);}
 let swingT=0;
@@ -2975,6 +3006,7 @@ function loop(){requestAnimationFrame(loop);const rawDt=clock.getDelta(),dt=Math
   if(op.hp<lastOpHp&&rival.userData)rival.userData.flinch=1;
   lastOpHp=op.hp;
   animateAvatar(rival,dt,op.speed||0,op.strafe||0,op.crouch,op.airborne,op.pitch||0,true);
+  updateCrosshairTarget(now);
  }else{
   /* vista de la arena tras el menú */
   const t=now*.00008;

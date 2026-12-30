@@ -1213,6 +1213,20 @@ mapStairs(9,-2.6,5.1,-1,3.58,M(0x66727c),M(0x19ff9b));
 })();
 
 
+
+/* COBERTURA COUNTER: pantallas en spawns y centro, rival no visible al aparecer */
+MAPS.forEach((mp,mi)=>{
+ const mat=M(mi===10?0xd9b98a:0x4a4f58),acc=M(0xffd166);
+ [-1,1].forEach(sd=>{
+  mapCrate(mi,-7,sd*24,13,4.6,1.3,mat);
+  mapCrate(mi,8.5,sd*24,10,4.6,1.3,mat);
+  mapBox(mi,0,4.82,sd*24,27,.35,1.55,acc);
+  mapCrate(mi,-14,sd*17,1.3,3.6,9,mat);
+  mapCrate(mi,14,sd*17,1.3,3.6,9,mat);
+ });
+ mapCrate(mi,-6,0,1.4,4.2,12,mat);
+ mapCrate(mi,6,0,1.4,4.2,12,mat);
+});
 /* MAPAS MAS GRANDES: contenido x1.42, spawns lejos (40) */
 (function(){const K=1.42;
  mapGroups.forEach(g=>{g.scale.x=K;g.scale.z=K;});

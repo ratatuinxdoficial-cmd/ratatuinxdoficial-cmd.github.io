@@ -5,7 +5,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#1b0f33;color:#fff;font-family:"Trebuchet MS",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
-#game{position:fixed;inset:0}canvas{display:block}
+#game{position:fixed;inset:0}canvas{display:block;filter:saturate(1.14) contrast(1.06) brightness(1.02)}
 button{font-family:inherit;font-weight:900;border:0;border-radius:14px;padding:12px 16px;background:#2a1a52e6;color:#fff;cursor:pointer;border:1px solid #ffffff33}
 button.on{background:linear-gradient(90deg,#ff7a18,#ff2ea6);box-shadow:0 0 14px #ff2ea688}
 /* ---------- carga: logo pequeño + barra (único sitio con logo) ---------- */
@@ -342,7 +342,7 @@ const scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xa8d8f0,55,185);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,400);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.42;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.36;
 renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $('game').appendChild(renderer.domElement);
@@ -350,7 +350,7 @@ scene.add(new THREE.HemisphereLight(0xbfe6ff,0x5a4a2a,1.85));
 const sun=new THREE.DirectionalLight(0xff9a3d,2.9);sun.shadow.bias=-0.0004;sun.shadow.normalBias=.03;sun.shadow.radius=5;
 sun.position.set(-38,26,-55);sun.castShadow=true;
 sun.shadow.mapSize.set(3072,3072);
-sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;
+sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;
 scene.add(sun);
 /* luz de relleno fría desde el lado contrario: muñecos y armas se leen mejor */
 const fill=new THREE.DirectionalLight(0x7ec8ff,.85);fill.position.set(40,30,55);scene.add(fill);
@@ -475,7 +475,7 @@ let ci=0;
 function container(x,z,vertical,level,label){ /* level 0 suelo, 1 encima */
  const[base,dark,graf]=label?['#2456c8','#122c66','#ff7ad9']:CONT[ci++%CONT.length];
  const w=vertical?3.4:11,d=vertical?11:3.4,h=3,y=level*h+h/2;
- const side=std({map:containerTex(base,dark,graf,label)});
+ const cTex=containerTex(base,dark,graf,label);const side=std({map:cTex,bumpMap:cTex,bumpScale:.6,roughness:.62,metalness:.28,envMapIntensity:1.05});
  const topM=M(new THREE.Color(base).multiplyScalar(.75).getHex());
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[side,side,topM,topM,side,side]);
  m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);
@@ -885,6 +885,7 @@ mapStairs(9,-2.6,5.1,-1,3.58,M(0x66727c),M(0x19ff9b));
 function applyMap(i,quiet){currentMap=clamp(i|0,0,MAPS.length-1);localStorage.setItem('rb_map',currentMap);
  const mp=MAPS[currentMap];
  mapGroups.forEach((g,j)=>g.visible=j===currentMap);urbanOnly.forEach(o=>o.visible=currentMap===0);
+ if(window.__wet)__wet.visible=[0,5,6,7,9].includes(currentMap);if(window.__shafts)__shafts.visible=currentMap===0;
  ground.material.map=mp.ground?GROUND_TEX[mp.ground]:asphaltTex;ground.material.needsUpdate=true;
  scene.fog.color.setHex(mp.fog);scene.fog.near=mp.fogNear;scene.fog.far=mp.fogFar;sun.color.setHex(mp.sun);sun.intensity=mp.sunI;sunBall.material.color.setHex(mp.sunBall);wallMat.color.setHex(mp.wall);perimeterStrips.forEach(o=>o.material.color.setHex(mp.strip));
  bigSign.material.map=neonTex(mp.sign,mp.color);bigSign.material.needsUpdate=true;
@@ -898,6 +899,69 @@ const dust=(()=>{const n=420,pos=new Float32Array(n*3);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
  const m=new THREE.Points(g,new THREE.PointsMaterial({color:0xffd9a8,size:.045,transparent:true,opacity:.55,depthWrite:false}));
  scene.add(m);return m;})();
+/* ===== tecnicas reel DheK5zbyUs3 aplicadas a movil (verificadas en el reel) =====
+   1 Procedural Instancing · 5 reflejos en charcos (env PMREM, barato) ·
+   6 Emissive Bloom (halos aditivos, sin postproceso) · 7 Volumetric Light (haces + niebla) */
+(function(){
+ let seed=1042;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+ const dummy=new THREE.Object3D(),col=new THREE.Color();
+ /* 1) rocas/escombros instanciados: 1 draw call, pegados a bordes para no estorbar */
+ const rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.22,0),
+  std({color:0x8a7f72,roughness:.95,metalness:.02}),190);
+ for(let i=0;i<190;i++){const edge=rnd()<.72;let x,z;
+  if(edge){const s=rnd()<.5?-1:1;if(rnd()<.5){x=s*(25+rnd()*5);z=(rnd()-.5)*58;}else{x=(rnd()-.5)*58;z=s*(25+rnd()*5);}}
+  else{x=(rnd()-.5)*56;z=(rnd()-.5)*56;}
+  const sc=.35+rnd()*1.5;dummy.position.set(x,.05*sc,z);
+  dummy.rotation.set(rnd()*3,rnd()*3,rnd()*3);dummy.scale.set(sc,sc*(.55+rnd()*.5),sc);
+  dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);
+  rocks.setColorAt(i,col.setHSL(.08+rnd()*.05,.18+rnd()*.2,.32+rnd()*.25));}
+ rocks.receiveShadow=true;rocks.castShadow=true;scene.add(rocks);
+ /* 1b) bidones instanciados en el perimetro: 1 draw call */
+ const barrels=new THREE.InstancedMesh(new THREE.CylinderGeometry(.34,.34,.92,14),
+  std({color:0xffffff,roughness:.48,metalness:.55,envMapIntensity:1.1}),40);
+ const bCols=[0x2456c8,0xc2187a,0xd95d14,0x2e8b57,0x8a93a6];
+ for(let i=0;i<40;i++){const s=i%2?1:-1,along=-27+(i>>1)*2.9+rnd()*.8;
+  if(i%4<2)dummy.position.set(s*29.2,.46,along);else dummy.position.set(along,.46,s*29.2);
+  dummy.rotation.set(0,rnd()*3,0);dummy.scale.setScalar(.9+rnd()*.25);dummy.updateMatrix();
+  barrels.setMatrixAt(i,dummy.matrix);barrels.setColorAt(i,col.setHex(bCols[i%5]));}
+ barrels.castShadow=true;barrels.receiveShadow=true;scene.add(barrels);
+ /* 5) charcos reflectantes: PBR casi espejo con el entorno PMREM (planar barato) */
+ const wet=new THREE.Group();window.__wet=wet;
+ const puddleMat=std({color:0x1a2438,roughness:.05,metalness:.88,envMapIntensity:2.4,
+  polygonOffset:true,polygonOffsetFactor:-2});
+ for(let i=0;i<16;i++){const r=1.1+rnd()*2.4;
+  const m=new THREE.Mesh(new THREE.CircleGeometry(r,26),puddleMat);
+  m.rotation.x=-Math.PI/2;m.position.set((rnd()-.5)*50,.02,(rnd()-.5)*50);
+  m.scale.set(1,.55+rnd()*.5,1);m.receiveShadow=true;wet.add(m);}
+ scene.add(wet);wet.visible=[0,5,6,7,9].includes(currentMap);
+ /* 6) halos emissive (bloom falso aditivo): farolas + cartel */
+ const glowTex=canvasTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,2,64,64,62);
+  gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(.35,'rgba(255,255,255,.38)');
+  gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);});
+ [[-28,-28],[28,-28],[-28,28],[28,28],[0,-29],[0,29]].forEach(([x,z])=>{
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffb45e,transparent:true,
+   opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));
+  sp.position.set(x,5.35,z);sp.scale.set(4.2,4.2,1);scene.add(sp);});
+ const signGlow=new THREE.Mesh(new THREE.PlaneGeometry(26,7),
+  new THREE.MeshBasicMaterial({map:glowTex,color:0xff2ea6,transparent:true,opacity:.34,
+   depthWrite:false,blending:THREE.AdditiveBlending}));
+ signGlow.position.set(0,9.5,-30.6);scene.add(signGlow);
+ /* 7) haces volumetricos baratos: conos de farola + rayos del cielo rojizo */
+ const shafts=new THREE.Group();window.__shafts=shafts;
+ const coneMat=new THREE.MeshBasicMaterial({color:0xffc98a,transparent:true,opacity:.055,
+  depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+ [[-28,-28],[28,-28],[-28,28],[28,28],[0,-29],[0,29]].forEach(([x,z])=>{
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(2.6,5.3,18,1,true),coneMat);
+  cone.position.set(x,2.7,z);shafts.add(cone);});
+ const rayMat=new THREE.MeshBasicMaterial({map:glowTex,color:0xff6a4d,transparent:true,opacity:.10,
+  depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false});
+ for(let i=0;i<4;i++){const ray=new THREE.Mesh(new THREE.PlaneGeometry(9+i*4,64),rayMat);
+  ray.position.set(-34+i*17,26,-72);ray.rotation.z=.62;shafts.add(ray);}
+ scene.add(shafts);shafts.visible=currentMap===0;
+ /* PBR suelo: relieve con la misma textura de asfalto */
+ ground.material.bumpMap=asphaltTex;ground.material.bumpScale=.5;ground.material.needsUpdate=true;
+})();
+
 /* nubes suaves */
 const cloudTex=canvasTex(256,128,(g,w,h)=>{g.clearRect(0,0,w,h);
  for(let i=0;i<26;i++){const x=30+Math.random()*(w-60),y=45+Math.random()*40,r=16+Math.random()*30;

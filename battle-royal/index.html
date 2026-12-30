@@ -516,6 +516,17 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
  #fire{right:0;top:62px;width:88px;height:88px;max-width:88px;max-height:88px;font-size:10px}
  #fire .ic{font-size:38px}
 }
+/* ===== 30 dic: granada de humo LEJOS del boton de fuego =====
+   Leon la pisaba sin querer al apretar FUEGO. Sale del grupo derecho y
+   pasa a la izquierda, bajo Salir/pantalla completa y sobre el joystick:
+   imposible tocarla con el dedo de disparo. La granada 💣 sigue sin boton:
+   son 2 y se elige deslizando el boton de arma (se ve 💣x2 en la pastilla). */
+#bSmoke{position:fixed;left:max(12px,env(safe-area-inset-left));top:232px;right:auto;bottom:auto;
+ width:56px;height:56px;max-width:56px;max-height:56px;z-index:30}
+@media(orientation:landscape){
+ #bSmoke{left:max(8px,env(safe-area-inset-left));top:164px;
+  width:46px;height:46px;max-width:46px;max-height:46px}
+}
 </style></head><body>
 <div id="game"></div>
 
@@ -2678,7 +2689,7 @@ function updateHud(){$('myScore').textContent=myScore;$('opScore').textContent=o
  $('vidaBar').style.width=clamp(hp/maxHp()*100,0,100)+'%';
  $('vidaBar').style.background=hp<30?'linear-gradient(90deg,#ff2244,#ff7a18)':'linear-gradient(90deg,#19d66b,#a6ff5e)';
  $('rivalBar').style.width=clamp(op.hp/op.maxHp*100,0,100)+'%';$('rivalHpT').textContent=Math.max(0,Math.round(op.hp));
- $('wName').textContent=WEAPONS[wi].n;$('bWeap').innerHTML=(wi===12?'💣 ':'💥 ')+WEAPONS[wi].n+' &nbsp;⇄';$('ammo').innerHTML=ammo===Infinity?'∞':ammo+'<small>/'+ammoCap(wi)+'</small>';$('armorT').textContent=has('chaleco')?100:0;
+ $('wName').textContent=WEAPONS[wi].n;$('bWeap').innerHTML=(wi===12?'💣 Granada ×'+ammoByWeapon[12]:'💥 '+WEAPONS[wi].n+' &nbsp;·&nbsp; 💣×'+ammoByWeapon[12])+' &nbsp;⇄';$('ammo').innerHTML=ammo===Infinity?'∞':ammo+'<small>/'+ammoCap(wi)+'</small>';$('armorT').textContent=has('chaleco')?100:0;
  document.querySelectorAll('#hotbar .slot').forEach((el,i)=>{el.classList.toggle('on',i===wi);
   el.classList.toggle('empty',ammoByWeapon[i]===0);
   el.querySelector('.am').textContent=ammoByWeapon[i]===Infinity?'∞':ammoByWeapon[i]+'|'+ammoCap(i);});
@@ -3164,7 +3175,7 @@ let grenades=2,smokes=1,grenadeT=0,smokeT=0;
 let playerVel={x:0,z:0}; /* velocidad actual: la granada sale también en movimiento */
 const projectiles=[],smokeClouds=[];
 function updateItems(){
- ammoByWeapon[12]=grenades;if(wi===12){ammo=grenades;updateHud();}
+ ammoByWeapon[12]=grenades;if(wi===12)ammo=grenades;if(wi>=0)updateHud(); /* la pastilla siempre enseña las granadas que quedan */
  $('bGrenade').innerHTML='<span class="ic">💣</span>GRANADA ×'+grenades;
  $('bSmoke').innerHTML='<span class="ic">💨</span>HUMO ×'+smokes;
  $('bGrenade').classList.toggle('empty',grenades<=0);

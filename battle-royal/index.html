@@ -435,6 +435,51 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
  #maps{grid-template-columns:repeat(4,1fr)}
  #play{height:54px}
 }
+
+/* ===== 30 dic: HUD pequeno en horizontal + pantalla completa =====
+   La captura horizontal mostraba tarjetas y botones enormes solapados:
+   en horizontal todo el HUD se compacta en px fijos y queda abajo/arriba
+   sin tapar el centro. */
+#fsBtn{display:block;margin:8px auto 0;padding:9px 18px;border-radius:99px;font-size:14px;
+ background:rgba(8,8,16,.72);border:1.5px solid rgba(255,255,255,.45);color:#fff}
+#fsHud{position:absolute;left:max(10px,env(safe-area-inset-left));top:178px;width:40px;height:40px;
+ border-radius:50%;padding:0;font-size:18px;background:rgba(8,8,16,.74);
+ border:1.5px solid rgba(255,255,255,.35);color:#fff;pointer-events:auto!important}
+@media(orientation:landscape){
+ #vidaBox{left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));
+  width:148px;max-width:148px;padding:6px 9px;border-radius:12px}
+ #vidaBox .lab{font-size:12px;gap:5px}#hpT{font-size:19px}
+ #vidaBarW{height:7px;margin-top:4px}
+ #rivalLine{font-size:11.5px;margin-top:4px}#rivalLine b{font-size:12.5px}
+ #vsBox{top:max(8px,env(safe-area-inset-top));width:216px;max-width:216px;border-radius:12px}
+ #vsBox .half{padding:4px 3px 5px}
+ #vsBox .half span:first-child{font-size:11.5px}
+ #vsBox .half span:last-child{font-size:22px}
+ #vsBox .vsMid{font-size:12px;padding:0 5px}
+ #weapBox{right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));
+  width:112px;max-width:112px;padding:6px 9px;border-radius:12px}
+ #wName{font-size:14px}#ammo{font-size:23px}#ammo small{font-size:14px}
+ #exitBtn{left:max(8px,env(safe-area-inset-left));top:84px;padding:6px 12px;font-size:13px;border-radius:10px}
+ #fsHud{left:max(8px,env(safe-area-inset-left));top:122px;width:34px;height:34px;font-size:15px}
+ #msg{top:66px;font-size:12.5px;padding:5px 12px;max-width:60vw}
+ #joy{left:max(12px,env(safe-area-inset-left));bottom:calc(40px + env(safe-area-inset-bottom));
+  width:96px;height:96px;max-width:96px;max-height:96px}
+ .btns{right:max(8px,env(safe-area-inset-right));top:auto;
+  bottom:calc(36px + env(safe-area-inset-bottom));
+  width:172px;height:158px;transform:none}
+ .btns button{width:48px;height:48px;max-width:48px;max-height:48px;font-size:0;border-width:1.5px}
+ .btns button .ic{font-size:20px}
+ #bJump{left:auto;right:4px;top:0}
+ #bScope{left:62px;top:24px}
+ #bReload{left:56px;top:86px}
+ #bCrouch{left:0;top:86px;width:52px;height:52px;max-width:52px;max-height:52px;font-size:8px}
+ #bCrouch .ic{font-size:17px}
+ #fire{left:auto;right:0;top:70px;width:68px;height:68px;max-width:68px;max-height:68px;font-size:8.5px}
+ #fire .ic{font-size:27px}
+ #bWeap{bottom:calc(6px + env(safe-area-inset-bottom));padding:7px 16px;font-size:13.5px;max-width:46vw}
+ #weapMenu{bottom:calc(44px + env(safe-area-inset-bottom));max-height:calc(100dvh - 96px);width:min(300px,70vw)}
+ #cross{width:38px;height:38px}
+}
 </style></head><body>
 <div id="game"></div>
 
@@ -476,6 +521,7 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 
 <button id="play">▶ JUGAR</button>
 <p class="playCap">Contra la máquina, al instante</p>
+<button id="fsBtn">⛶ Pantalla completa</button>
 
 <div class="card onlineCard"><h3>🌐 MULTIJUGADOR ONLINE 1 VS 1</h3><div class="row">
 <button id="create">Crear sala</button><input id="code" maxlength="4" placeholder="CÓDIGO" autocomplete="off"><button id="join">Unirse</button></div>
@@ -511,7 +557,7 @@ sube por las rampas y escaleras a tejados, contenedores y plataformas · armas: 
 <div id="rivalBarW"><div id="rivalBar"></div></div></div>
 <div id="vsBox"><div class="half me"><span id="myName">TÚ</span><span id="myScore">0</span></div><div class="vsMid">VS</div><div class="half op"><span id="opName">MÁQUINA</span><span id="opScore">0</span></div></div>
 <div id="weapBox" class="hudCard"><div id="wName">Rifle</div><div id="ammo">30<small>/30</small></div></div>
-<div id="msg"></div><button id="exitBtn" title="Salir">✕ Salir</button>
+<div id="msg"></div><button id="exitBtn" title="Salir">✕ Salir</button><button id="fsHud" title="Pantalla completa">⛶</button>
 <div id="weapMenu"><h4>ELIGE ARMA</h4></div>
 <div id="joy"><div id="knob"></div></div>
 <div class="btns">
@@ -3070,11 +3116,11 @@ function createRoom(attempt){attempt=attempt||0;
  peer.on('connection',setupConn);
  peer.on('error',e=>{if(e.type==='unavailable-id'&&attempt<3)createRoom(attempt+1);
   else $('roomMsg').textContent='Error al crear la sala ('+e.type+'). Prueba otra vez.';});}
-$('create').onclick=()=>createRoom(0);
+$('create').onclick=()=>{goFullscreen(true);createRoom(0);};
 $('join').onclick=()=>{
  const code=$('code').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'');
  if(code.length<4){$('roomMsg').textContent='Escribe el código de 4 letras de tu amigo.';return;}
- isHost=false;$('roomMsg').textContent='Conectando con la sala '+code.toUpperCase()+'…';
+ goFullscreen(true);isHost=false;$('roomMsg').textContent='Conectando con la sala '+code.toUpperCase()+'…';
  if(peer)try{peer.destroy();}catch(e){}
  peer=new Peer(PEER_OPTS);
  clearTimeout(joinTimer);
@@ -3085,7 +3131,23 @@ $('join').onclick=()=>{
   $('roomMsg').textContent=e.type==='peer-unavailable'
    ?'Esa sala no existe. Revisa el código o pide a tu amigo que cree la sala otra vez.'
    :'No se pudo conectar ('+e.type+'). Revisa el código y que tu amigo tenga la sala creada.';});};
-$('play').onclick=()=>start(false);$('train').onclick=()=>start(false,true);
+
+/* pantalla completa: boton en menu y en HUD, y automatica al jugar */
+function goFullscreen(onlyEnter){
+ try{
+  if(document.fullscreenElement){if(!onlyEnter)document.exitFullscreen();return;}
+  const el=document.documentElement;
+  const req=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;
+  const lock=()=>{try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}};
+  if(req&&req.catch)req.then(lock).catch(()=>{try{el.requestFullscreen().then(lock).catch(()=>{});}catch(e){}});
+  else lock();
+ }catch(e){}
+}
+$('fsBtn').onclick=()=>goFullscreen(false);
+$('fsHud').addEventListener('pointerdown',e=>{e.stopPropagation();});
+$('fsHud').onclick=e=>{e.stopPropagation();goFullscreen(false);};
+document.addEventListener('fullscreenchange',()=>{fitViewport();setTimeout(fitViewport,80);setTimeout(fitViewport,300);});
+$('play').onclick=()=>{goFullscreen(true);start(false);};$('train').onclick=()=>{goFullscreen(true);start(false,true);};
 /* ================= bucle ================= */
 buildViewGun(1);
 const clock=new THREE.Clock();let walkT=0,opWalkT=0;

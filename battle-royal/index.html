@@ -590,7 +590,7 @@ for(let i=-26;i<=26;i+=4){mapBox(5,0,.09,i,.28,.03,1.8,M(0xf5f0d8));mapBox(5,i,.
  solids.push({x,z,hw:.22,hd:.22,top:4.2,map:5});});
 mapCrate(5,-15,0,3,2.2,3,crateMat);mapCrate(5,15,0,3,2.2,3,crateMat);
 mapBarrel(5,-4,18,M(0xc2184a));mapBarrel(5,4,-18,M(0x147a8a));
-/* RATATUINXD: arena neón azul/rosa, graffiti, plataformas y logo gigante */
+/* RATATUINXD DENTRO DE LAS ALCANTARILLAS: túneles, tuberías, agua y graffiti neón */
 const neonBlue=new THREE.MeshBasicMaterial({color:0x00c2ff}),neonPink=new THREE.MeshBasicMaterial({color:0xff2ea6});
 mapCrate(6,0,0,10,1.2,10,M(0x1c1038));mapCrate(6,0,0,6.5,1.2,6.5,M(0x2a1660),1.2);
 mapBox(6,0,2.55,0,7,.3,7,neonPink);
@@ -608,6 +608,37 @@ for(let i=-24;i<=24;i+=6){mapBox(6,i,.08,-24,2.6,.06,.35,neonBlue);mapBox(6,i,.0
  mapBox(6,-24,.08,i,.35,.06,2.6,neonPink);mapBox(6,24,.08,i,.35,.06,2.6,neonBlue);}
 mapCrate(6,-13,0,3,2.4,3,M(0x123a5c));mapCrate(6,13,0,3,2.4,3,M(0x4a1040));
 mapBarrel(6,-6,18,M(0xff2ea6));mapBarrel(6,6,-18,M(0x00c2ff));
+/* alcantarillas: canal de agua central, túneles, tuberías y rejillas */
+const sewerWater=new THREE.Mesh(new THREE.PlaneGeometry(9,58),std({color:0x1d8a6b,roughness:.05,metalness:.55,envMapIntensity:1.6,transparent:true,opacity:.92}));
+sewerWater.rotation.x=-Math.PI/2;sewerWater.position.set(0,.04,0);sewerWater.receiveShadow=true;mapGroups[6].add(sewerWater);
+const sewerWater2=new THREE.Mesh(new THREE.PlaneGeometry(58,7),std({color:0x177a5e,roughness:.05,metalness:.55,envMapIntensity:1.5,transparent:true,opacity:.9}));
+sewerWater2.rotation.x=-Math.PI/2;sewerWater2.position.set(0,.035,0);mapGroups[6].add(sewerWater2);
+mapBox(6,-5.2,.28,0,1.4,.55,58,M(0x4a4f45));mapBox(6,5.2,.28,0,1.4,.55,58,M(0x4a4f45));
+mapBox(6,0,.28,-4.2,58,.55,1.4,M(0x42473f));mapBox(6,0,.28,4.2,58,.55,1.4,M(0x42473f));
+/* bocas de túnel redondas en los cuatro lados */
+[[0,-29,0],[0,29,Math.PI],[-29,0,Math.PI/2],[29,0,-Math.PI/2]].forEach(([x,z,ry])=>{
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(4.6,.65,12,32),M(0x5a6055));
+ ring.position.set(x,4.4,z);ring.rotation.y=ry;ring.castShadow=true;mapGroups[6].add(ring);
+ const dark=new THREE.Mesh(new THREE.CircleGeometry(4.55,32),new THREE.MeshBasicMaterial({color:0x05070a}));
+ dark.position.set(x+(ry===Math.PI/2?-.3:ry===-Math.PI/2?.3:0),4.4,z+(ry===0?-.3:ry===Math.PI?.3:0));
+ dark.rotation.y=ry;mapGroups[6].add(dark);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(4.6,.14,8,32),neonPink);
+ rim.position.set(x,4.4,z);rim.rotation.y=ry;mapGroups[6].add(rim);});
+/* tuberías grandes por las paredes con codos y válvulas */
+[-27,27].forEach(x=>{mapCyl(6,x,6.4,0,.85,.85,54,M(0x6b7a72),Math.PI/2);
+ mapCyl(6,x,4.9,0,.5,.5,54,M(0x8a5a34),Math.PI/2);
+ for(let z=-22;z<=22;z+=11){mapCyl(6,x,6.4,z,.98,.98,.5,M(0x42473f),Math.PI/2);
+  const valve=new THREE.Mesh(new THREE.TorusGeometry(.55,.09,8,20),M(0xc2182a));
+  valve.position.set(x+(x<0?1.1:-1.1),4.9,z+3);valve.rotation.y=Math.PI/2;mapGroups[6].add(valve);}});
+[-27,27].forEach(z=>{mapCyl(6,0,7.6,z,.7,.7,54,M(0x5f6e66),0,Math.PI/2);});
+/* rejillas y tapas de alcantarilla en el suelo */
+[[-12,-12],[12,12],[-12,18],[12,-18],[18,0],[-18,0]].forEach(([x,z])=>{
+ mapCyl(6,x,.07,z,1.25,1.25,.12,M(0x333a38));
+ for(let i=-2;i<=2;i++)mapBox(6,x+i*.42,.15,z,.16,.05,2.0,M(0x14181a));});
+/* arcos de ladrillo del túnel */
+[-18,-6,6,18].forEach(z=>{
+ const arch=new THREE.Mesh(new THREE.TorusGeometry(13,.55,10,28,Math.PI),M(0x5c4a3a));
+ arch.position.set(0,0,z);arch.castShadow=true;mapGroups[6].add(arch);});
 function applyMap(i,quiet){currentMap=clamp(i|0,0,6);localStorage.setItem('rb_map',currentMap);
  const mp=MAPS[currentMap];
  mapGroups.forEach((g,j)=>g.visible=j===currentMap);urbanOnly.forEach(o=>o.visible=currentMap===0);

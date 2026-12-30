@@ -145,7 +145,7 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <p class="sub">Policía contra rival · 1 VS 1 en primera persona · primero a 5 eliminaciones</p>
 
 <div class="card"><h3>🗺️ Mapa</h3><div class="row" id="maps">
-<button data-m="0">🌆 Arena urbana</button><button data-m="1">🏜️ Desierto</button><button data-m="2">❄️ Nieve</button><button data-m="3">🌴 Selva</button><button data-m="4">🏝️ Laguna</button>
+<button data-m="0">🌆 Arena urbana</button><button data-m="1">🏜️ Desierto</button><button data-m="2">❄️ Nieve</button><button data-m="3">🌴 Selva</button><button data-m="4">🏝️ Laguna</button><button data-m="5">🏙️ Ciudad</button>
 </div><p id="mapMsg" style="font-weight:800;margin:10px 0 0">Elige mapa: en online manda el mapa de quien crea la sala.</p></div>
 
 <div class="card"><h3>🤖 Contra la máquina</h3><div class="row" id="diff">
@@ -414,13 +414,14 @@ scene.children.slice().forEach(o=>{
  urbanOnly.push(o);});
 solids.forEach(s=>{if(s.hw<33&&s.hd<33)s.map=0;}); /* colisión urbana solo en Arena */
 /* ================= mapas elegibles ================= */
-let currentMap=+(localStorage.getItem('rb_map')||0);if(!(currentMap>=0&&currentMap<=4))currentMap=0;
+let currentMap=+(localStorage.getItem('rb_map')||0);if(!(currentMap>=0&&currentMap<=5))currentMap=0;
 const MAPS=[
  {n:'Arena urbana',sign:'ARENA URBANA',color:'#ff2ea6',fog:0x8a3d7a,sun:0xff9a3d,ground:null,wall:0xffffff,strip:0xff2ea6,sunBall:0xffc46b,fogNear:55,fogFar:150,sunI:2.9},
  {n:'Desierto',sign:'DESIERTO',color:'#ffb347',fog:0xd9a86a,sun:0xffe0ae,ground:'sand',wall:0xd8b083,strip:0xff9a3d,sunBall:0xfff0c0,fogNear:70,fogFar:190,sunI:3.4},
  {n:'Nieve',sign:'NIEVE',color:'#7ee7ff',fog:0xc7dbe8,sun:0xeaf6ff,ground:'snow',wall:0xbcd6e8,strip:0x7ee7ff,sunBall:0xffffff,fogNear:42,fogFar:135,sunI:2.5},
  {n:'Selva',sign:'SELVA',color:'#19ff9b',fog:0x24543a,sun:0xd6ffc4,ground:'jungle',wall:0x7fae7a,strip:0x19ff9b,sunBall:0xeaffc9,fogNear:38,fogFar:125,sunI:2.7},
- {n:'Laguna',sign:'LAGUNA',color:'#00e5ff',fog:0x9fd8e8,sun:0xfff2cc,ground:'lagoon',wall:0xd8c49a,strip:0x00c2ff,sunBall:0xfff6d8,fogNear:55,fogFar:170,sunI:3.2}];
+ {n:'Laguna',sign:'LAGUNA',color:'#00e5ff',fog:0x9fd8e8,sun:0xfff2cc,ground:'lagoon',wall:0xd8c49a,strip:0x00c2ff,sunBall:0xfff6d8,fogNear:55,fogFar:170,sunI:3.2},
+ {n:'Ciudad',sign:'CIUDAD',color:'#ffd166',fog:0x8fb6d9,sun:0xfff0d0,ground:null,wall:0xe8e2d4,strip:0xffd166,sunBall:0xfff2cc,fogNear:60,fogFar:180,sunI:3.1}];
 const sandTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#c9a35f';g.fillRect(0,0,w,h);
  for(let i=0;i<7000;i++){g.fillStyle='rgba('+(140+Math.random()*110|0)+','+(100+Math.random()*80|0)+',40,'+(Math.random()*.4)+')';
   g.fillRect(Math.random()*w,Math.random()*h,2,2);}
@@ -442,7 +443,7 @@ const lagoonTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#d9c08a';g.fillRect(0,0
  for(let i=0;i<90;i++){g.fillStyle='rgba(70,150,90,.35)';g.beginPath();
   g.ellipse(Math.random()*w,Math.random()*h,8+Math.random()*24,3+Math.random()*8,Math.random()*3,0,7);g.fill();}},7,7);
 const GROUND_TEX={sand:sandTex,snow:snowTex,jungle:jungleTex,lagoon:lagoonTex};
-const mapGroups=[new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Group()];
+const mapGroups=[new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Group()];
 mapGroups.forEach(g=>scene.add(g));
 function mapCrate(map,x,z,w,h,d,mat,y){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
  m.position.set(x,(y||0)+h/2,z);m.castShadow=m.receiveShadow=true;mapGroups[map].add(m);
@@ -561,7 +562,34 @@ mapCrate(4,-18,-6,3,2.2,3,crateMat);mapCrate(4,18,6,3,2.2,3,crateMat);
 mapCrate(4,0,-24,10,2,1.4,stoneMat);mapCrate(4,0,24,10,2,1.4,stoneMat);
 mapBarrel(4,-7,20,M(0x147a8a));mapBarrel(4,7,-20,M(0x147a8a));
 [[-26,-24],[26,24],[-26,24],[26,-24]].forEach(([x,z])=>mapCone(4,x,1.2,z,1.9,2.6,rockMat));
-function applyMap(i,quiet){currentMap=clamp(i|0,0,4);localStorage.setItem('rb_map',currentMap);
+/* CIUDAD: edificios altos, tiendas con escaparates y toldos, calles y coches */
+const shopCols=[0xc2184a,0x147a8a,0xff7a18,0x19a66b,0x7a3fd1,0xd9a441];
+[[-20,-19,9,13,8],[20,-19,9,16,8],[-20,19,9,15,8],[20,19,9,12,8],[-24,0,7,18,10],[24,0,7,14,10]].forEach(([x,z,w,h,d],bi)=>{
+ mapCrate(5,x,z,w,h,d,M([0xb8b0a0,0x9fb4c4,0xc4a88a,0xa8b89a,0xb49ac4,0xc9b8a8][bi]));
+ mapBox(5,x,h+.25,z,w+.6,.5,d+.6,M(0x3a3f4a));
+ for(let fy=2.2;fy<h-1;fy+=2.4)for(let fx=-w/2+1.4;fx<w/2;fx+=2.1){
+  mapBox(5,x+fx,fy,z+(z<0?d/2+.05:-d/2-.05),1.25,1.45,.09,std({color:0x9fd4ee,roughness:.08,metalness:.65,envMapIntensity:1.6}));}});
+[[-11,-21],[11,-21],[-11,21],[11,21],[0,-25],[0,25]].forEach(([x,z],i)=>{
+ const col=shopCols[i%shopCols.length];
+ mapCrate(5,x,z,9,3.6,5,M(0xe6ddca));
+ mapBox(5,x,3.85,z,9.7,.5,5.7,M(col));
+ mapBox(5,x,1.25,z+(z<0?2.55:-2.55),7.6,2.3,.1,std({color:0xbfe8f5,roughness:.05,metalness:.7,envMapIntensity:1.8}));
+ mapBox(5,x,2.75,z+(z<0?3.15:-3.15),8.4,.14,1.7,M(col),0,z<0?.28:-.28);
+ mapBox(5,x,3.25,z+(z<0?2.58:-2.58),6.8,.75,.12,new THREE.MeshBasicMaterial({color:col}));
+ for(let dx=-3;dx<=3;dx+=1.5)mapBox(5,x+dx,1.25,z+(z<0?2.62:-2.62),.14,2.3,.08,M(0x333a44));});
+mapBox(5,0,.035,0,7,.07,58,M(0x2e333c));mapBox(5,0,.04,0,58,.07,7,M(0x2e333c));
+for(let i=-26;i<=26;i+=4){mapBox(5,0,.09,i,.28,.03,1.8,M(0xf5f0d8));mapBox(5,i,.09,0,1.8,.03,.28,M(0xf5f0d8));}
+[[-8,-12,0xc2184a],[8,12,0x147a8a],[-13,7,0xffd166],[13,-7,0x19a66b]].forEach(([x,z,col])=>{
+ mapCrate(5,x,z,1.9,1.0,4.2,std({color:col,roughness:.25,metalness:.55,envMapIntensity:1.3}));
+ mapBox(5,x,1.32,z-.25,1.65,.68,2.1,std({color:0x22384a,roughness:.08,metalness:.7,envMapIntensity:1.6}));
+ [[-.82,-1.35],[.82,-1.35],[-.82,1.35],[.82,1.35]].forEach(([dx,dz])=>mapCyl(5,x+dx,.36,z+dz,.36,.36,.24,M(0x14161a),0,Math.PI/2));
+ mapBox(5,x,0.78,z+2.12,1.5,.28,.08,new THREE.MeshBasicMaterial({color:0xfff2b0}));});
+[[-6,-6],[6,6],[-6,15],[6,-15],[16,15],[-16,-15]].forEach(([x,z])=>{
+ mapCyl(5,x,2.1,z,.09,.12,4.2,M(0x333a44));mapSph(5,x,4.35,z,.30,new THREE.MeshBasicMaterial({color:0xffe9a8}));
+ solids.push({x,z,hw:.22,hd:.22,top:4.2,map:5});});
+mapCrate(5,-15,0,3,2.2,3,crateMat);mapCrate(5,15,0,3,2.2,3,crateMat);
+mapBarrel(5,-4,18,M(0xc2184a));mapBarrel(5,4,-18,M(0x147a8a));
+function applyMap(i,quiet){currentMap=clamp(i|0,0,5);localStorage.setItem('rb_map',currentMap);
  const mp=MAPS[currentMap];
  mapGroups.forEach((g,j)=>g.visible=j===currentMap);urbanOnly.forEach(o=>o.visible=currentMap===0);
  ground.material.map=mp.ground?GROUND_TEX[mp.ground]:asphaltTex;ground.material.needsUpdate=true;

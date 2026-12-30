@@ -145,7 +145,7 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <p class="sub">Policía contra rival · 1 VS 1 en primera persona · primero a 5 eliminaciones</p>
 
 <div class="card"><h3>🗺️ Mapa</h3><div class="row" id="maps">
-<button data-m="0">🌆 Arena urbana</button><button data-m="1">🏜️ Desierto</button><button data-m="2">❄️ Nieve</button><button data-m="3">🌴 Selva</button><button data-m="4">🏝️ Laguna</button><button data-m="5">🏙️ Ciudad</button>
+<button data-m="0">🌆 Arena urbana</button><button data-m="1">🏜️ Desierto</button><button data-m="2">❄️ Nieve</button><button data-m="3">🌴 Selva</button><button data-m="4">🏝️ Laguna</button><button data-m="5">🏙️ Ciudad</button><button data-m="6">⚡ Ratatuinxd</button>
 </div><p id="mapMsg" style="font-weight:800;margin:10px 0 0">Elige mapa: en online manda el mapa de quien crea la sala.</p></div>
 
 <div class="card"><h3>🤖 Contra la máquina</h3><div class="row" id="diff">
@@ -414,14 +414,15 @@ scene.children.slice().forEach(o=>{
  urbanOnly.push(o);});
 solids.forEach(s=>{if(s.hw<33&&s.hd<33)s.map=0;}); /* colisión urbana solo en Arena */
 /* ================= mapas elegibles ================= */
-let currentMap=+(localStorage.getItem('rb_map')||0);if(!(currentMap>=0&&currentMap<=5))currentMap=0;
+let currentMap=+(localStorage.getItem('rb_map')||0);if(!(currentMap>=0&&currentMap<=6))currentMap=0;
 const MAPS=[
  {n:'Arena urbana',sign:'ARENA URBANA',color:'#ff2ea6',fog:0x8a3d7a,sun:0xff9a3d,ground:null,wall:0xffffff,strip:0xff2ea6,sunBall:0xffc46b,fogNear:55,fogFar:150,sunI:2.9},
  {n:'Desierto',sign:'DESIERTO',color:'#ffb347',fog:0xd9a86a,sun:0xffe0ae,ground:'sand',wall:0xd8b083,strip:0xff9a3d,sunBall:0xfff0c0,fogNear:70,fogFar:190,sunI:3.4},
  {n:'Nieve',sign:'NIEVE',color:'#7ee7ff',fog:0xc7dbe8,sun:0xeaf6ff,ground:'snow',wall:0xbcd6e8,strip:0x7ee7ff,sunBall:0xffffff,fogNear:42,fogFar:135,sunI:2.5},
  {n:'Selva',sign:'SELVA',color:'#19ff9b',fog:0x24543a,sun:0xd6ffc4,ground:'jungle',wall:0x7fae7a,strip:0x19ff9b,sunBall:0xeaffc9,fogNear:38,fogFar:125,sunI:2.7},
  {n:'Laguna',sign:'LAGUNA',color:'#00e5ff',fog:0x9fd8e8,sun:0xfff2cc,ground:'lagoon',wall:0xd8c49a,strip:0x00c2ff,sunBall:0xfff6d8,fogNear:55,fogFar:170,sunI:3.2},
- {n:'Ciudad',sign:'CIUDAD',color:'#ffd166',fog:0x8fb6d9,sun:0xfff0d0,ground:null,wall:0xe8e2d4,strip:0xffd166,sunBall:0xfff2cc,fogNear:60,fogFar:180,sunI:3.1}];
+ {n:'Ciudad',sign:'CIUDAD',color:'#ffd166',fog:0x8fb6d9,sun:0xfff0d0,ground:null,wall:0xe8e2d4,strip:0xffd166,sunBall:0xfff2cc,fogNear:60,fogFar:180,sunI:3.1},
+ {n:'Ratatuinxd',sign:'RATATUIN-XD',color:'#ff2ea6',fog:0x160b33,sun:0x8fd8ff,ground:null,wall:0x241047,strip:0xff2ea6,sunBall:0xff2ea6,fogNear:45,fogFar:145,sunI:2.6}];
 const sandTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#c9a35f';g.fillRect(0,0,w,h);
  for(let i=0;i<7000;i++){g.fillStyle='rgba('+(140+Math.random()*110|0)+','+(100+Math.random()*80|0)+',40,'+(Math.random()*.4)+')';
   g.fillRect(Math.random()*w,Math.random()*h,2,2);}
@@ -443,7 +444,7 @@ const lagoonTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#d9c08a';g.fillRect(0,0
  for(let i=0;i<90;i++){g.fillStyle='rgba(70,150,90,.35)';g.beginPath();
   g.ellipse(Math.random()*w,Math.random()*h,8+Math.random()*24,3+Math.random()*8,Math.random()*3,0,7);g.fill();}},7,7);
 const GROUND_TEX={sand:sandTex,snow:snowTex,jungle:jungleTex,lagoon:lagoonTex};
-const mapGroups=[new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Group()];
+const mapGroups=[new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Group()];
 mapGroups.forEach(g=>scene.add(g));
 function mapCrate(map,x,z,w,h,d,mat,y){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
  m.position.set(x,(y||0)+h/2,z);m.castShadow=m.receiveShadow=true;mapGroups[map].add(m);
@@ -589,7 +590,29 @@ for(let i=-26;i<=26;i+=4){mapBox(5,0,.09,i,.28,.03,1.8,M(0xf5f0d8));mapBox(5,i,.
  solids.push({x,z,hw:.22,hd:.22,top:4.2,map:5});});
 mapCrate(5,-15,0,3,2.2,3,crateMat);mapCrate(5,15,0,3,2.2,3,crateMat);
 mapBarrel(5,-4,18,M(0xc2184a));mapBarrel(5,4,-18,M(0x147a8a));
-function applyMap(i,quiet){currentMap=clamp(i|0,0,5);localStorage.setItem('rb_map',currentMap);
+/* RATATUINXD: arena neón azul/rosa, graffiti, plataformas y logo gigante */
+const neonBlue=new THREE.MeshBasicMaterial({color:0x00c2ff}),neonPink=new THREE.MeshBasicMaterial({color:0xff2ea6});
+mapCrate(6,0,0,10,1.2,10,M(0x1c1038));mapCrate(6,0,0,6.5,1.2,6.5,M(0x2a1660),1.2);
+mapBox(6,0,2.55,0,7,.3,7,neonPink);
+[[-16,-16],[16,-16],[-16,16],[16,16]].forEach(([x,z],i)=>{
+ mapCrate(6,x,z,6,4.5+(i%2)*2,6,M(i%2?0x241047:0x123a5c));
+ mapBox(6,x,4.7+(i%2)*2,z,6.7,.35,6.7,i%2?neonBlue:neonPink);
+ mapBox(6,x,2.4,z+(z<0?3.06:-3.06),4.6,1.5,.1,i%2?neonPink:neonBlue);});
+[[-22,0],[22,0],[0,-22],[0,22]].forEach(([x,z],i)=>{
+ mapCrate(6,x,z,x===0?11:1.6,3.4,z===0?11:1.6,M(0x1c1038));
+ mapBox(6,x,3.55,z,x===0?11.4:1.9,.3,z===0?11.4:1.9,i%2?neonBlue:neonPink);});
+/* graffiti RATATUIN-XD en paredes del mapa (solo logo, sin foto) */
+[[-16,-12.9,0],[16,12.9,Math.PI],[-12.9,16,Math.PI/2],[12.9,-16,-Math.PI/2],[0,-21.1,0],[0,21.1,Math.PI]].forEach(([x,z,ry])=>{
+ const g=new THREE.Mesh(new THREE.PlaneGeometry(8.6,2.7),sprayMat);
+ g.position.set(x,1.9,z);g.rotation.y=ry;mapGroups[6].add(g);});
+[[-9,-9],[9,9],[-9,9],[9,-9]].forEach(([x,z],i)=>{
+ mapCyl(6,x,2.6,z,.55,.7,5.2,M(0x241047));mapSph(6,x,5.55,z,.55,i%2?neonBlue:neonPink);
+ solids.push({x,z,hw:.65,hd:.65,top:5.2,map:6});});
+for(let i=-24;i<=24;i+=6){mapBox(6,i,.08,-24,2.6,.06,.35,neonBlue);mapBox(6,i,.08,24,2.6,.06,.35,neonPink);
+ mapBox(6,-24,.08,i,.35,.06,2.6,neonPink);mapBox(6,24,.08,i,.35,.06,2.6,neonBlue);}
+mapCrate(6,-13,0,3,2.4,3,M(0x123a5c));mapCrate(6,13,0,3,2.4,3,M(0x4a1040));
+mapBarrel(6,-6,18,M(0xff2ea6));mapBarrel(6,6,-18,M(0x00c2ff));
+function applyMap(i,quiet){currentMap=clamp(i|0,0,6);localStorage.setItem('rb_map',currentMap);
  const mp=MAPS[currentMap];
  mapGroups.forEach((g,j)=>g.visible=j===currentMap);urbanOnly.forEach(o=>o.visible=currentMap===0);
  ground.material.map=mp.ground?GROUND_TEX[mp.ground]:asphaltTex;ground.material.needsUpdate=true;

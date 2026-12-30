@@ -825,7 +825,7 @@ const mapGroups=MAPS.map(()=>new THREE.Group());
 mapGroups.forEach(g=>scene.add(g));
 function mapCrate(map,x,z,w,h,d,mat,y){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
  m.position.set(x,(y||0)+h/2,z);m.castShadow=m.receiveShadow=true;mapGroups[map].add(m);
- solids.push({x,z,hw:w/2,hd:d/2,top:(y||0)+h,map});return m;}
+ solids.push({x,z,hw:w/2,hd:d/2,top:(y||0)+h,base:(y||0),map});return m;}
 function mapBarrel(map,x,z,mat){const m=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,1.5,16),mat);
  m.position.set(x,.75,z);m.castShadow=m.receiveShadow=true;mapGroups[map].add(m);
  solids.push({x,z,hw:.55,hd:.55,top:1.5,map});return m;}
@@ -1158,7 +1158,7 @@ mapStairs(9,-2.6,5.1,-1,3.58,M(0x66727c),M(0x19ff9b));
  /* balcones segunda planta con baranda cristal */
  [-1,1].forEach(side=>{
    mapBox(M10,side*15.5,4.55,0,5,.35,58,cream);
-   solids.push({x:side*15.5,z:0,hw:2.5,hd:29,top:4.73,map:M10});
+   solids.push({x:side*15.5,z:0,hw:2.5,hd:29,top:4.73,base:4.38,map:M10}); /* balcon: se pasa por debajo */
    mapBox(M10,side*13.05,5.35,0,.12,1.25,58,glass);
    mapBox(M10,side*13.05,6.02,0,.22,.14,58,brown);
    for(let z=-27;z<=27;z+=4.5)mapCyl(M10,side*17.6,2.25,z,.42,.52,4.5,sand);
@@ -1214,18 +1214,17 @@ mapStairs(9,-2.6,5.1,-1,3.58,M(0x66727c),M(0x19ff9b));
 
 
 
-/* COBERTURA COUNTER: pantallas en spawns y centro, rival no visible al aparecer */
+/* MENOS ESCONDITES: solo una pantalla estrecha delante de cada spawn
+   (rival no visible al aparecer) y cobertura baja en el centro.
+   Laterales, centro y resto del mapa abiertos para avanzar sin bloqueos. */
 MAPS.forEach((mp,mi)=>{
  const mat=M(mi===10?0xd9b98a:0x4a4f58),acc=M(0xffd166);
  [-1,1].forEach(sd=>{
-  mapCrate(mi,-7,sd*24,13,4.6,1.3,mat);
-  mapCrate(mi,8.5,sd*24,10,4.6,1.3,mat);
-  mapBox(mi,0,4.82,sd*24,27,.35,1.55,acc);
-  mapCrate(mi,-14,sd*17,1.3,3.6,9,mat);
-  mapCrate(mi,14,sd*17,1.3,3.6,9,mat);
+  mapCrate(mi,0,sd*24,9,3.4,1.2,mat);
+  mapBox(mi,0,3.58,sd*24,9.4,.32,1.45,acc);
  });
- mapCrate(mi,-6,0,1.4,4.2,12,mat);
- mapCrate(mi,6,0,1.4,4.2,12,mat);
+ mapCrate(mi,-6,0,1.2,1.15,6,mat);
+ mapCrate(mi,6,0,1.2,1.15,6,mat);
 });
 /* MAPAS MAS GRANDES: contenido x1.42, spawns lejos (40) */
 (function(){const K=1.42;
@@ -2292,19 +2291,21 @@ const ammoCap=i=>WEAPONS[i].ammo===Infinity?Infinity:Math.round(WEAPONS[i].ammo*
 let msgT=null;
 function msg(t){const m=$('msg');m.textContent=t;m.style.opacity=1;
  clearTimeout(msgT);msgT=setTimeout(()=>m.style.opacity=0,2400);}
-function groundH(x,z){let h=0;for(const s of solids){if(s.map!==undefined&&s.map!==currentMap)continue;
+function groundH(x,z,refY){let h=0;const feet=(refY===undefined?0:refY);for(const s of solids){if(s.map!==undefined&&s.map!==currentMap)continue;
  if(Math.abs(x-s.x)<=s.hw&&Math.abs(z-s.z)<=s.hd){
-  if(s.rampDir){const t=s.rampDir>0?(s.z+s.hd-z)/(2*s.hd):(z-(s.z-s.hd))/(2*s.hd);
-   h=Math.max(h,clamp(t,0,1)*s.top);}
-  else h=Math.max(h,s.top);}}return h;}
+  let cand;if(s.rampDir){const t=s.rampDir>0?(s.z+s.hd-z)/(2*s.hd):(z-(s.z-s.hd))/(2*s.hd);
+   cand=clamp(t,0,1)*s.top;}
+  else cand=s.top;
+  if(cand<=feet+.62)h=Math.max(h,cand);}}return h;} /* solo suelo alcanzable: bajo el balcon manda el suelo */
 function rampSurf(s,z){const t=s.rampDir>0?(s.z+s.hd-z)/(2*s.hd):(z-(s.z-s.hd))/(2*s.hd);
  return clamp(t,0,1)*s.top;}
-function collide(p){p.x=clamp(p.x,-30.4,30.4);p.z=clamp(p.z,-30.4,30.4);
+function collide(p){p.x=clamp(p.x,-44.8,44.8);p.z=clamp(p.z,-44.8,44.8); /* perimetro real +-46: se puede avanzar por TODO el mapa */
  for(const s of solids){if(s.map!==undefined&&s.map!==currentMap)continue;
   if(Math.abs(p.x-s.x)>=s.hw+.45||Math.abs(p.z-s.z)>=s.hd+.45)continue;
   if(s.rampDir){ /* rampa sólida: solo se entra subiendo por la pendiente o desde arriba */
    if(p.y>=rampSurf(s,clamp(p.z,s.z-s.hd,s.z+s.hd))-.62)continue;
   }else if(p.y>=s.top-.55)continue;
+   if(s.base&&p.y+1.7<=s.base)continue; /* elevado: pasar por debajo sin bloqueo */
   const dx=(s.hw+.45)-Math.abs(p.x-s.x),dz=(s.hd+.45)-Math.abs(p.z-s.z);
   if(dx<dz)p.x=s.x+Math.sign(p.x-s.x||1)*(s.hw+.45);
   else p.z=s.z+Math.sign(p.z-s.z||1)*(s.hd+.45);}}
@@ -2348,8 +2349,8 @@ function setupTeamBots(){
   const b={id:nextBotId++,side,index:i,avatar,dot,pos:botSpawnPos(side,i),vel:new THREE.Vector3(),
    yaw:side===playerSide()?(mySpawnZ>0?0:Math.PI):(mySpawnZ>0?Math.PI:0),pitch:0,hp:100,dead:false,
    respawnT:0,shotT:1+Math.random()*1.4,strafeDir:Math.random()<.5?-1:1,strafeT:Math.random()*2,
-   speed:0,strafe:0,crouch:false,airborne:false,velY:0,lane:[-16,0,16][i%3]};
-  b.pos.y=groundH(b.pos.x,b.pos.z);extraBots.push(b);}}
+   speed:0,strafe:0,crouch:false,airborne:false,velY:0,lane:[-18,18,-9][i%3]};
+  b.pos.y=groundH(b.pos.x,b.pos.z,0);extraBots.push(b);}}
 function teamScorePoint(side,byMe){
  if(side===playerSide()){myScore++;if(byMe)coins+=10;}else opScore++;
  saveShop();updateHud();
@@ -2362,7 +2363,7 @@ function damageTeamBot(b,d,byMe){
   msg(b.side===playerSide()?'💀 Han eliminado a un compañero':'💥 Tu equipo elimina a un rival');
   teamScorePoint(1-b.side,byMe);}}
 function respawnTeamBot(b){b.hp=100;b.dead=false;b.pos.copy(botSpawnPos(b.side,b.index));
- b.pos.y=groundH(b.pos.x,b.pos.z);b.vel.set(0,0,0);b.avatar.visible=true;if(b.dot)b.dot.style.display='block';}
+ b.pos.y=groundH(b.pos.x,b.pos.z,0);b.vel.set(0,0,0);b.avatar.visible=true;if(b.dot)b.dot.style.display='block';}
 function nearestBotTarget(b){
  let best=null,bestD=1e9;
  const consider=(obj,p,dead)=>{if(dead)return;const d=b.pos.distanceTo(p);if(d<bestD){bestD=d;best={obj,pos:p};}};
@@ -2386,7 +2387,7 @@ function updateTeamBots(dt){
   desired.add(sideV.multiplyScalar(b.strafeDir*D.sp*D.strafe*.75));
   if(b.crouch)desired.multiplyScalar(.5);
   b.vel.lerp(desired,1-Math.exp(-dt*5));b.pos.add(b.vel.clone().multiplyScalar(dt));collide(b.pos);
-  const gh=groundH(b.pos.x,b.pos.z);
+  const gh=groundH(b.pos.x,b.pos.z,b.pos.y);
   if(!b.airborne&&Math.random()<dt*.06&&dist>7){b.velY=7;b.airborne=true;}
   if(b.airborne){b.velY-=19*dt;b.pos.y+=b.velY*dt;if(b.pos.y<=gh){b.pos.y=gh;b.velY=0;b.airborne=false;}}
   else b.pos.y=gh;
@@ -2414,8 +2415,8 @@ function renderTeamBots(dt){
   b.avatar.position.copy(b.pos);b.avatar.rotation.y=b.yaw;b.avatar.visible=playing&&!b.dead;
   if(b.dot){b.dot.style.display=playing&&!b.dead?'block':'none';
    const dx=b.pos.x-pos.x,dz=b.pos.z-pos.z,cs=Math.cos(yaw),sn=Math.sin(yaw);
-   b.dot.style.left=(50+clamp((dx*cs-dz*sn)/38,-1,1)*42)+'%';
-   b.dot.style.top=(50+clamp((dx*sn+dz*cs)/38,-1,1)*42)+'%';}
+   b.dot.style.left=(50+clamp((dx*cs-dz*sn)/46,-1,1)*42)+'%';
+   b.dot.style.top=(50+clamp((dx*sn+dz*cs)/46,-1,1)*42)+'%';}
   if(playing&&!b.dead)animateAvatar(b.avatar,dt,b.speed,b.strafe,b.crouch,b.airborne,b.pitch,true);}}
 function start(onlineMode,trainMode){online=onlineMode;training=!!trainMode;playing=true;myScore=opScore=0;
  mySpawnZ=(online&&!isHost)?-40:40;
@@ -2552,7 +2553,7 @@ function bloodScreen(){const b=$('bloodFx');b.style.opacity=.95;
  setTimeout(()=>b.style.opacity=0,420);}
 function rayBoxDist(o,dir,s){ /* distancia a la caja sólida o Infinity */
  let tmin=0,tmax=Infinity;
- const lo=[s.x-s.hw,0,s.z-s.hd],hi=[s.x+s.hw,s.top,s.z+s.hd],oo=[o.x,o.y,o.z],dd=[dir.x,dir.y,dir.z];
+ const lo=[s.x-s.hw,s.base||0,s.z-s.hd],hi=[s.x+s.hw,s.top,s.z+s.hd],oo=[o.x,o.y,o.z],dd=[dir.x,dir.y,dir.z];
  for(let i=0;i<3;i++){if(Math.abs(dd[i])<1e-8){if(oo[i]<lo[i]||oo[i]>hi[i])return Infinity;}
   else{let t1=(lo[i]-oo[i])/dd[i],t2=(hi[i]-oo[i])/dd[i];if(t1>t2)[t1,t2]=[t2,t1];
    tmin=Math.max(tmin,t1);tmax=Math.min(tmax,t2);if(tmin>tmax)return Infinity;}}
@@ -2782,7 +2783,7 @@ function updateProjectiles(dt){
    const wallD=obstacleDist(from,dir);
    const oc=op.pos.clone();oc.y+=1.25;
    const hitOp=!op.dead&&p.distanceTo(oc)<.85;
-   if(hitOp||wallD<=step.length()+.15||p.y<=groundH(p.x,p.z)+.12||Math.abs(p.x)>30.8||Math.abs(p.z)>30.8||pr.fuse<=0){
+   if(hitOp||wallD<=step.length()+.15||p.y<=groundH(p.x,p.z)+.12||Math.abs(p.x)>44.9||Math.abs(p.z)>44.9||pr.fuse<=0){
     scene.remove(pr.m);projectiles.splice(i,1);explode(p.clone(),pr.owner);}
    continue;}
   pr.vel.y-=15*dt;
@@ -2927,7 +2928,7 @@ function bot(dt){const D=DIFF[diff];botT+=dt;botShotT-=dt;botCrouchT-=dt;
   op.vel.lerp(new THREE.Vector3(botDir*3.2,0,0),1-Math.exp(-dt*6));
   op.pos.add(op.vel.clone().multiplyScalar(dt));
   if(Math.abs(op.pos.x)>16)botDir*=-1;
-  collide(op.pos);op.pos.y=groundH(op.pos.x,op.pos.z);
+  collide(op.pos);op.pos.y=groundH(op.pos.x,op.pos.z,op.pos.y);
   op.speed=Math.hypot(op.vel.x,op.vel.z);op.moving=op.speed>.3;
   op.yaw=Math.atan2(pos.x-op.pos.x,pos.z-op.pos.z);op.pitch=0;op.crouch=false;
   op.strafe=botDir;return;}
@@ -2936,7 +2937,10 @@ function bot(dt){const D=DIFF[diff];botT+=dt;botShotT-=dt;botCrouchT-=dt;
   if(diff===2&&Math.random()<.4){op.crouch=true;botCrouchT=.7;}}
  if(botCrouchT<=0)op.crouch=false;
  const keep=diff===2?11:9,desired=new THREE.Vector3();
- if(dist>keep)desired.add(toMe.clone().normalize().multiplyScalar(D.sp));
+ if(dist>keep&&Math.abs(op.pos.z)>28){ /* salir del spawn rodeando la pantalla por el lado cercano */
+  const wp=new THREE.Vector3((op.pos.x>=0?1:-1)*13,0,Math.sign(op.pos.z)*26);
+  desired.add(wp.sub(op.pos).setY(0).normalize().multiplyScalar(D.sp));}
+ else if(dist>keep)desired.add(toMe.clone().normalize().multiplyScalar(D.sp));
  else if(dist<5)desired.add(toMe.clone().normalize().multiplyScalar(-D.sp*.7));
  const side=new THREE.Vector3(-toMe.z,0,toMe.x).normalize();
  desired.add(side.multiplyScalar(botDir*D.sp*D.strafe));
@@ -2948,7 +2952,7 @@ function bot(dt){const D=DIFF[diff];botT+=dt;botShotT-=dt;botCrouchT-=dt;
    op.vel.add(w.multiplyScalar(Math.min(Math.max(D.sp-along,0),10*dt)));}}
  else op.vel.lerp(desired,1-Math.exp(-dt*5.2)); /* arranca y frena con peso */
  op.pos.add(op.vel.clone().multiplyScalar(dt));collide(op.pos);
- const gh=groundH(op.pos.x,op.pos.z);
+ const gh=groundH(op.pos.x,op.pos.z,op.pos.y);
  if(!op.airborne&&diff>0&&Math.random()<dt*(diff===2?.16:.05)&&dist>6){op.velY=7.1;op.airborne=true;}
  if(op.airborne){op.velY-=19*dt;op.pos.y+=op.velY*dt;
   if(op.pos.y<=gh){op.pos.y=gh;op.velY=0;op.airborne=false;}}
@@ -3092,7 +3096,7 @@ function loop(){requestAnimationFrame(loop);const rawDt=clock.getDelta(),dt=Math
   pos.x+=playerVel.x*dt;
   pos.z+=playerVel.z*dt;
   collide(pos);
-  const gh=groundH(pos.x,pos.z);
+  const gh=groundH(pos.x,pos.z,pos.y);
   if(onGround){
    if(gh>=pos.y-.02&&gh-pos.y<=.62)pos.y=gh;          /* sube rampas y bordes */
    else if(gh<pos.y-.62){onGround=false;velY=0;}      /* se cae del borde */
@@ -3143,7 +3147,7 @@ function loop(){requestAnimationFrame(loop);const rawDt=clock.getDelta(),dt=Math
    opYawVis+=dy*(online?1-Math.exp(-dt*12):1);
    rival.position.copy(opVis);rival.rotation.y=opYawVis;rival.visible=!op.dead;}
   {const dx=op.pos.x-pos.x,dz=op.pos.z-pos.z,cs=Math.cos(yaw),sn=Math.sin(yaw);
-   const rx=clamp((dx*cs-dz*sn)/38,-1,1),ry=clamp((dx*sn+dz*cs)/38,-1,1);
+   const rx=clamp((dx*cs-dz*sn)/46,-1,1),ry=clamp((dx*sn+dz*cs)/46,-1,1);
    const dot=$('radarOp');dot.style.display=op.dead?'none':'block';
    dot.style.left=(50+rx*42)+'%';dot.style.top=(50+ry*42)+'%';}
   if(op.hp<lastOpHp&&rival.userData)rival.userData.flinch=1;

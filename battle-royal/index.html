@@ -136,6 +136,95 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 #end h2{margin:0 0 8px;font-size:36px}#end p{font-weight:900;margin:6px 0 16px}
 #end button{background:linear-gradient(90deg,#19d66b,#00c2ff);font-size:19px;padding:13px 30px}
 @media (max-height:500px){.btns{bottom:72px;grid-template-columns:44px 44px 44px}.btns button{height:44px;font-size:7.5px}#fire{height:54px;width:54px}#weapMenu{right:158px;bottom:72px;width:146px}#weapMenu button{padding:7px 9px;font-size:13px}#joy{width:96px;height:96px}#knob{left:27px;top:27px}}
+
+/* ===== HUD definitivo captura 30 dic: tarjetas oscuras + botones grandes comodos ===== */
+#hud{font-family:"Trebuchet MS",system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000c}
+#cross{width:56px;height:56px}
+#cross i{background:#fff;box-shadow:0 0 0 1px #0009,0 0 7px #000a}
+#cross i:nth-child(1){left:26px;top:0;width:4px;height:17px}
+#cross i:nth-child(2){left:26px;bottom:0;width:4px;height:17px}
+#cross i:nth-child(3){left:0;top:26px;width:17px;height:4px}
+#cross i:nth-child(4){right:0;top:26px;width:17px;height:4px}
+#cross:after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;
+ background:#ff2233;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #fff,0 0 8px #ff2233}
+.hudCard{background:rgba(8,8,16,.74);border:1px solid rgba(255,255,255,.20);border-radius:16px;
+ padding:10px 14px;box-shadow:0 8px 22px #000a;backdrop-filter:blur(5px)}
+#vidaBox{left:12px;top:12px;bottom:auto;width:196px}
+#vidaBox .lab{display:flex;align-items:center;gap:7px;font-size:15px;letter-spacing:.06em;color:#fff;font-weight:900}
+#hpT{font-size:30px;line-height:1;color:#fff}
+#armorWrap{display:none}
+#vidaBarW{height:11px;width:100%;background:#000a;margin-top:7px;border:1px solid #ffffff44;border-radius:99px;overflow:hidden}
+#vidaBar{border-radius:99px}
+#rivalLine{margin-top:7px;font-size:14.5px;font-weight:900;color:#ffd9d9}
+#rivalLine b{color:#fff;font-size:16px}
+#rivalBarW{height:6px;background:#000a;margin-top:4px;border-radius:99px;overflow:hidden}
+#rivalBar{border-radius:99px}
+#vsBox{top:12px;padding:0;overflow:hidden;display:flex;align-items:stretch;background:rgba(8,8,16,.74);
+ border:1px solid rgba(255,255,255,.20);border-radius:16px;box-shadow:0 8px 22px #000a;backdrop-filter:blur(5px)}
+#vsBox .half{padding:11px 16px;font-size:19px;font-weight:1000;letter-spacing:.03em;display:flex;gap:9px;align-items:center}
+#vsBox .half.op{background:linear-gradient(180deg,#d8232f,#a30f1d)}
+#vsBox .vsMid{display:flex;align-items:center;padding:0 4px;font-size:14px;font-weight:1000;color:#ffd166}
+#vsBox .score{font-size:19px}
+#weapBox{right:12px;top:12px;bottom:auto;text-align:right;min-width:128px}
+#wName{font-size:18px;letter-spacing:.02em;color:#fff;text-transform:none;font-weight:1000}
+#ammo{font-size:30px;line-height:1.1;color:#fff;font-weight:1000}
+#ammo small{font-size:21px;color:#cfd6e4}
+#msg{top:96px;background:rgba(8,8,16,.78);border:1px solid #ffffff33;border-radius:99px;padding:7px 16px;font-size:15px}
+#exitBtn{top:122px;left:12px;right:auto;width:auto;height:auto;border-radius:99px;padding:9px 17px;
+ background:rgba(8,8,16,.74);border:1px solid rgba(255,255,255,.28);font-size:15px;font-weight:900;color:#fff;
+ box-shadow:0 6px 16px #0009;backdrop-filter:blur(5px)}
+#radar{top:172px;left:14px;width:58px;height:58px;opacity:.92}
+#joy{left:22px;bottom:22px;width:150px;height:150px;background:rgba(255,255,255,.10);
+ border:2px solid rgba(255,255,255,.45);box-shadow:inset 0 0 30px #0007,0 8px 20px #0007}
+#knob{left:calc(50% - 26px);top:calc(50% - 26px);width:52px;height:52px;
+ background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.85),rgba(255,255,255,.28))}
+.btns{right:16px;bottom:78px;display:block;width:264px;height:224px}
+.btns button{position:absolute;width:70px;height:70px;border-radius:50%;background:rgba(10,10,18,.62);
+ border:2px solid rgba(255,255,255,.42);font-size:10px;font-weight:1000;letter-spacing:.05em;line-height:1.15;
+ padding:2px;color:#fff;text-shadow:0 1px 3px #000;box-shadow:0 7px 18px #0009;backdrop-filter:blur(3px)}
+.btns button .ic{font-size:27px;display:block;filter:none}
+.btns button.on{background:rgba(255,122,24,.85);border-color:#ffd166}
+#bJump{left:2px;top:0}
+#bScope{left:88px;top:12px}
+#bReload{left:176px;top:0}
+#bCrouch{left:86px;top:98px;width:76px;height:76px}
+#fire{left:172px;top:86px;width:94px;height:94px;grid-column:auto;justify-self:auto;
+ background:radial-gradient(circle at 35% 30%,#ff7a5c,#d81f26 62%,#8f0f18);border:3px solid #ffb3a7;
+ font-size:11px;box-shadow:0 10px 24px #000b,0 0 20px #ff223355}
+#fire .ic{font-size:38px}
+#bGrenade{left:0;top:86px;width:56px;height:56px;font-size:8px}
+#bSmoke{left:0;top:150px;width:56px;height:56px;font-size:8px}
+#bGrenade .ic,#bSmoke .ic{font-size:21px}
+#bWeap{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;pointer-events:auto;white-space:nowrap;
+ background:rgba(8,8,16,.82);border:1px solid rgba(255,255,255,.34);border-radius:99px;padding:14px 28px;
+ font-size:18px;font-weight:1000;color:#fff;box-shadow:0 10px 24px #000b;backdrop-filter:blur(5px)}
+#weapMenu{right:auto;left:50%;transform:translateX(-50%);bottom:86px;width:min(330px,94vw);max-height:58vh;
+ background:rgba(8,8,16,.92);border:1px solid rgba(255,255,255,.30);border-radius:18px;padding:12px}
+#weapMenu h4{font-size:13px;color:#ffd166}
+#weapMenu button{border-radius:12px;padding:12px 13px;font-size:16px;background:rgba(255,255,255,.10)}
+#weapMenu button .ic{font-size:21px}
+@media (max-width:760px){
+ #vidaBox{width:158px;padding:8px 11px}#hpT{font-size:25px}#vidaBox .lab{font-size:13px}
+ #rivalLine{font-size:12.5px}
+ #vsBox .half{padding:9px 10px;font-size:15px}#vsBox .vsMid{font-size:12px}
+ #weapBox{min-width:104px;padding:8px 11px}#wName{font-size:15px}#ammo{font-size:24px}#ammo small{font-size:17px}
+ #exitBtn{top:108px;padding:8px 14px;font-size:14px}
+ #radar{top:154px;width:50px;height:50px}
+ #joy{width:132px;height:132px;left:16px;bottom:16px}
+ .btns{transform:scale(.88);transform-origin:bottom right;right:8px;bottom:70px}
+ #bWeap{font-size:16px;padding:12px 22px;bottom:14px}
+ #msg{top:84px;font-size:13.5px;max-width:94vw;white-space:normal;text-align:center}}
+@media (max-height:500px){
+ #vidaBox{width:172px;padding:7px 11px}#hpT{font-size:24px}#vidaBarW{height:9px;margin-top:5px}
+ #rivalLine{margin-top:5px;font-size:13px}
+ #vsBox .half{padding:8px 13px;font-size:16px}
+ #weapBox{padding:7px 12px}#ammo{font-size:24px}#wName{font-size:15px}
+ #exitBtn{top:104px;padding:7px 14px}
+ #radar{top:146px;width:46px;height:46px}
+ #joy{width:124px;height:124px;left:16px;bottom:14px}
+ .btns{transform:scale(.80);transform-origin:bottom right;bottom:62px;right:6px}
+ #bWeap{bottom:12px;padding:11px 24px;font-size:16px}
+ #weapMenu{bottom:72px;max-height:66vh}}
 </style></head><body>
 <div id="game"></div>
 
@@ -182,24 +271,25 @@ sube por las rampas y escaleras a tejados, contenedores y plataformas · armas: 
 <div id="hud"><div id="scopeFx"></div><div id="dmgFx"></div><div id="bloodFx"></div>
 <div id="cross"><i></i><i></i><i></i><i></i></div><div id="hitmark">✕</div>
 <div id="radar"><div class="ring"></div><div id="radarOp"></div><div id="radarMe"></div></div>
-<div id="vidaBox" class="pill"><div class="lab"><span>✚</span><span id="hpT">100</span><span>🛡</span><span id="armorT">0</span></div>
-<div id="vidaBarW"><div id="vidaBar"></div></div></div>
-<div id="vsBox" class="pill"><div class="score"><span id="opName">RIVAL</span> <span id="opScore">0</span><span class="vs">VS</span><span id="myScore">0</span> <span id="myName">TÚ</span></div>
+<div id="vidaBox" class="hudCard"><div class="lab"><span>❤️ VIDA</span><span id="hpT">100</span><span id="armorWrap">🛡<span id="armorT">0</span></span></div>
+<div id="vidaBarW"><div id="vidaBar"></div></div>
+<div id="rivalLine">Rival: <b id="rivalHpT">100</b> ❤️</div>
 <div id="rivalBarW"><div id="rivalBar"></div></div></div>
-<div id="weapBox" class="pill"><div id="wName">Rifle</div><div id="ammo">30 <small>| 30</small></div></div>
-<div id="msg"></div><button id="exitBtn" title="Salir">✕</button>
+<div id="vsBox"><div class="half me"><span id="myName">TÚ</span><span id="myScore">0</span></div><div class="vsMid">VS</div><div class="half op"><span id="opName">MÁQUINA</span><span id="opScore">0</span></div></div>
+<div id="weapBox" class="hudCard"><div id="wName">Rifle</div><div id="ammo">30<small>/30</small></div></div>
+<div id="msg"></div><button id="exitBtn" title="Salir">✕ Salir</button>
 <div id="weapMenu"><h4>ELIGE ARMA</h4></div>
 <div id="joy"><div id="knob"></div></div>
 <div class="btns">
-<button id="bScope"><span class="ic">🔭</span>MIRA</button>
-<button id="bWeap"><span class="ic">🔫</span>ARMA</button>
-<button id="bCrouch"><span class="ic">⬇</span>AGACHAR</button>
 <button id="bJump"><span class="ic">⬆</span>SALTO</button>
+<button id="bScope"><span class="ic">🎯</span>MIRA</button>
 <button id="bReload"><span class="ic">↻</span>RECARGA</button>
 <button id="bGrenade"><span class="ic">💣</span>GRANADA ×2</button>
 <button id="bSmoke"><span class="ic">💨</span>HUMO ×1</button>
+<button id="bCrouch"><span class="ic">⬇</span>AGACHAR</button>
 <button id="fire"><span class="ic">🔥</span>FUEGO</button>
 </div>
+<button id="bWeap">💥 Rifle ⇄ cambiar arma</button>
 </div>
 
 <div id="end"><div class="box"><h2 id="endTitle">🏆 ¡GANASTE!</h2><p id="endText"></p>
@@ -284,19 +374,24 @@ const asphaltTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#2c2c34';g.fillRect(0,
   for(let j=0;j<5;j++){x+=(Math.random()-.5)*130;y+=(Math.random()-.5)*130;g.lineTo(x,y);}g.stroke();}
  g.fillStyle='rgba(255,209,102,.85)';for(let x=14;x<w;x+=86)g.fillRect(x,h/2-4,46,8);
  g.fillStyle='rgba(255,255,255,.5)';g.fillRect(0,6,w,5);g.fillRect(0,h-11,w,5);},7,7);
-function containerTex(base,dark,graffiti){return canvasTex(512,256,(g,w,h)=>{
+function containerTex(base,dark,graffiti,label){return canvasTex(512,256,(g,w,h)=>{
  g.fillStyle=base;g.fillRect(0,0,w,h);
  for(let x=0;x<w;x+=36){g.fillStyle='rgba(255,255,255,.13)';g.fillRect(x,0,9,h);
   g.fillStyle='rgba(0,0,0,.28)';g.fillRect(x+24,0,10,h);}
  g.fillStyle=dark;g.fillRect(0,0,w,16);g.fillRect(0,h-16,w,16);
  g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=5;g.strokeRect(8,8,w-16,h-16);
- /* grafiti: X grande con spray */
- g.lineCap='round';g.strokeStyle=graffiti;g.lineWidth=34;g.globalAlpha=.92;
- g.beginPath();g.moveTo(w*.36,h*.22);g.lineTo(w*.64,h*.8);g.moveTo(w*.64,h*.22);g.lineTo(w*.36,h*.8);g.stroke();
- g.globalAlpha=.35;g.lineWidth=52;g.beginPath();g.moveTo(w*.36,h*.22);g.lineTo(w*.64,h*.8);
- g.moveTo(w*.64,h*.22);g.lineTo(w*.36,h*.8);g.stroke();g.globalAlpha=1;
- g.fillStyle='rgba(255,255,255,.92)';g.font='1000 40px Trebuchet MS,sans-serif';
- g.fillText('XD',w*.06,h*.32);
+ if(label){ /* contenedor azul de la captura: RXD-1042 / RATATUIN-XD */
+  g.fillStyle='rgba(255,255,255,.96)';g.textAlign='center';
+  g.font='1000 54px Trebuchet MS,sans-serif';g.fillText('RXD-1042',w/2,h*.40);
+  g.font='1000 62px Trebuchet MS,sans-serif';g.fillText('RATATUIN-XD',w/2,h*.74);
+  g.textAlign='left';}
+ else{ /* grafiti: X grande con spray */
+  g.lineCap='round';g.strokeStyle=graffiti;g.lineWidth=34;g.globalAlpha=.92;
+  g.beginPath();g.moveTo(w*.36,h*.22);g.lineTo(w*.64,h*.8);g.moveTo(w*.64,h*.22);g.lineTo(w*.36,h*.8);g.stroke();
+  g.globalAlpha=.35;g.lineWidth=52;g.beginPath();g.moveTo(w*.36,h*.22);g.lineTo(w*.64,h*.8);
+  g.moveTo(w*.64,h*.22);g.lineTo(w*.36,h*.8);g.stroke();g.globalAlpha=1;
+  g.fillStyle='rgba(255,255,255,.92)';g.font='1000 40px Trebuchet MS,sans-serif';
+  g.fillText('XD',w*.06,h*.32);}
  for(let i=0;i<26;i++){g.fillStyle='rgba(0,0,0,'+(Math.random()*.25)+')';
   g.fillRect(Math.random()*w,h-Math.random()*46,3+Math.random()*22,3);}});}
 function buildingTex(base){return canvasTex(256,512,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);
@@ -315,12 +410,12 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(260,24,16),new THREE.ShaderMat
  side:THREE.BackSide,depthWrite:false,
  vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
  fragmentShader:'varying vec3 vP;void main(){float t=clamp(normalize(vP).y*1.25+0.16,0.0,1.0);'+
-  'vec3 top=vec3(0.05,0.32,0.85);vec3 mid=vec3(0.25,0.65,0.95);vec3 low=vec3(1.0,0.62,0.20);'+
+  'vec3 top=vec3(0.09,0.02,0.10);vec3 mid=vec3(0.34,0.06,0.14);vec3 low=vec3(0.62,0.16,0.12);'+
   'vec3 c=t<0.45?mix(low,mid,t/0.45):mix(mid,top,(t-0.45)/0.55);'+
   'vec3 d=normalize(vP);float sunAmt=pow(max(dot(d,normalize(vec3(-0.35,0.14,-0.92))),0.0),18.0);'+
-  'c+=vec3(1.0,0.55,0.18)*sunAmt*0.85;'+
+  'c+=vec3(0.95,0.30,0.16)*sunAmt*0.80;'+
   'float clouds=smoothstep(0.55,0.95,sin(d.x*9.0+d.y*26.0)*sin(d.z*7.0-d.y*18.0))*smoothstep(0.03,0.30,d.y)*smoothstep(0.85,0.35,d.y);'+
-  'c=mix(c,vec3(1.0,0.82,0.66),clouds*0.28);gl_FragColor=vec4(c,1.0);}'}));
+  'c=mix(c,vec3(0.42,0.14,0.18),clouds*0.30);gl_FragColor=vec4(c,1.0);}'}));
 scene.add(sky);
 const sunBall=new THREE.Mesh(new THREE.CircleGeometry(17,32),
  new THREE.MeshBasicMaterial({color:0xffc46b,fog:false}));
@@ -377,10 +472,10 @@ const CONT=[['#0e7c86','#083f45','#ffd166'],['#d95d14','#7a3208','#7ee7ff'],
  ['#c2187a','#660d40','#ffe45e'],['#2456c8','#122c66','#ff7ad9'],
  ['#c9a227','#6b5510','#ff3355'],['#2e8b57','#17452c','#ffd166']];
 let ci=0;
-function container(x,z,vertical,level){ /* level 0 suelo, 1 encima */
- const[base,dark,graf]=CONT[ci++%CONT.length];
+function container(x,z,vertical,level,label){ /* level 0 suelo, 1 encima */
+ const[base,dark,graf]=label?['#2456c8','#122c66','#ff7ad9']:CONT[ci++%CONT.length];
  const w=vertical?3.4:11,d=vertical?11:3.4,h=3,y=level*h+h/2;
- const side=std({map:containerTex(base,dark,graf)});
+ const side=std({map:containerTex(base,dark,graf,label)});
  const topM=M(new THREE.Color(base).multiplyScalar(.75).getHex());
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[side,side,topM,topM,side,side]);
  m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);
@@ -390,7 +485,7 @@ function container(x,z,vertical,level){ /* level 0 suelo, 1 encima */
 container(-15,-15,false,0);container(15,-15,false,0);
 container(-15,15,false,0);container(15,15,false,0);
 container(-24,0,true,0);container(24,0,true,0);
-container(0,0,false,0);                 /* contenedor central rosa */
+container(0,0,false,0,true);            /* contenedor central azul RXD-1042 / RATATUIN-XD */
 container(-11,-26,false,0);container(11,26,false,0);container(-11,-26,false,1);
 /* farolas con luz cálida */
 [[-28,-28],[28,-28],[-28,28],[28,28],[0,-29],[0,29]].forEach(([x,z])=>{
@@ -444,7 +539,7 @@ solids.forEach(s=>{if(s.hw<33&&s.hd<33)s.map=0;}); /* colisión urbana solo en A
 /* ================= mapas elegibles ================= */
 let currentMap=+(localStorage.getItem('rb_map')||0);if(!(currentMap>=0&&currentMap<=9))currentMap=0;
 const MAPS=[
- {n:'Arena urbana',sign:'ARENA URBANA',color:'#ff2ea6',fog:0x8a3d7a,sun:0xff9a3d,ground:null,wall:0xffffff,strip:0xff2ea6,sunBall:0xffc46b,fogNear:55,fogFar:150,sunI:2.9},
+ {n:'Arena urbana',sign:'BATTLE ROYAL',color:'#ff2ea6',fog:0x3d0f1c,sun:0xff7a52,ground:null,wall:0xffffff,strip:0xff2ea6,sunBall:0xffc46b,fogNear:55,fogFar:150,sunI:2.9},
  {n:'Desierto',sign:'DESIERTO',color:'#ffb347',fog:0xd9a86a,sun:0xffe0ae,ground:'sand',wall:0xd8b083,strip:0xff9a3d,sunBall:0xfff0c0,fogNear:70,fogFar:190,sunI:3.4},
  {n:'Nieve',sign:'NIEVE',color:'#7ee7ff',fog:0xc7dbe8,sun:0xeaf6ff,ground:'snow',wall:0xbcd6e8,strip:0x7ee7ff,sunBall:0xffffff,fogNear:42,fogFar:135,sunI:2.5},
  {n:'Selva',sign:'SELVA',color:'#19ff9b',fog:0x24543a,sun:0xd6ffc4,ground:'jungle',wall:0x7fae7a,strip:0x19ff9b,sunBall:0xeaffc9,fogNear:38,fogFar:125,sunI:2.7},
@@ -1799,12 +1894,12 @@ function collide(p){p.x=clamp(p.x,-30.4,30.4);p.z=clamp(p.z,-30.4,30.4);
   if(dx<dz)p.x=s.x+Math.sign(p.x-s.x||1)*(s.hw+.45);
   else p.z=s.z+Math.sign(p.z-s.z||1)*(s.hd+.45);}}
 function updateHud(){$('myScore').textContent=myScore;$('opScore').textContent=opScore;
- $('opName').textContent=teamSize>1?'EQUIPO RIVAL':(rivalKind==='police'?'POLICÍA':'RIVAL');$('myName').textContent=teamSize>1?'MI EQUIPO':'TÚ';
+ $('opName').textContent=teamSize>1?'EQUIPO RIVAL':(online?(rivalKind==='police'?'POLICÍA':'RIVAL'):(training?'RIVAL':'MÁQUINA'));$('myName').textContent=teamSize>1?'MI EQUIPO':'TÚ';
  $('hpT').textContent=Math.max(0,Math.round(hp));
  $('vidaBar').style.width=clamp(hp/maxHp()*100,0,100)+'%';
  $('vidaBar').style.background=hp<30?'linear-gradient(90deg,#ff2244,#ff7a18)':'linear-gradient(90deg,#19d66b,#a6ff5e)';
- $('rivalBar').style.width=clamp(op.hp/op.maxHp*100,0,100)+'%';
- $('wName').textContent=WEAPONS[wi].n;$('bWeap').innerHTML='<span class="ic">🔫</span>'+['PISTOLA','RIFLE','ESCOPETA','FRANCO','CUCHILLO','AK-47','SUBFUSIL','DMR','TORMENTA','🚀 BAZUKA','GUADAÑA','💥 FUSIL EXPLOSIVO'][wi];$('ammo').innerHTML=ammo===Infinity?'∞':ammo+' <small>| '+ammoCap(wi)+'</small>';$('armorT').textContent=has('chaleco')?100:0;
+ $('rivalBar').style.width=clamp(op.hp/op.maxHp*100,0,100)+'%';$('rivalHpT').textContent=Math.max(0,Math.round(op.hp));
+ $('wName').textContent=WEAPONS[wi].n;$('bWeap').innerHTML='💥 '+WEAPONS[wi].n+' ⇄ cambiar arma';$('ammo').innerHTML=ammo===Infinity?'∞':ammo+'<small>/'+ammoCap(wi)+'</small>';$('armorT').textContent=has('chaleco')?100:0;
  document.querySelectorAll('#hotbar .slot').forEach((el,i)=>{el.classList.toggle('on',i===wi);
   el.classList.toggle('empty',ammoByWeapon[i]===0);
   el.querySelector('.am').textContent=ammoByWeapon[i]===Infinity?'∞':ammoByWeapon[i]+'|'+ammoCap(i);});
@@ -2288,7 +2383,7 @@ function smokeBlocks(a,b){ /* ¿la nube tapa la línea de visión a-b? */
 /* ================= controles: dedo arrastra cámara y mira ================= */
 let lookId=null,lx=0,ly=0;
 addEventListener('pointerdown',e=>{if(!playing)return;
- if(e.target.closest('.btns,#joy,#exitBtn'))return;
+ if(e.target.closest('.btns,#joy,#exitBtn,#bWeap,#weapMenu'))return;
  lookId=e.pointerId;lx=e.clientX;ly=e.clientY;
  if(e.pointerType==='mouse')shoot();});
 addEventListener('pointermove',e=>{if(e.pointerId!==lookId||!playing)return;

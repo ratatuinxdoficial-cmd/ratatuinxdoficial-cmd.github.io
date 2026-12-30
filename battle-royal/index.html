@@ -538,7 +538,7 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <button class="mapCard m3" data-m="3"><span class="thumb"></span><span class="meta"><span class="mt">🌴 Selva</span><span class="md">Templo entre árboles</span></span></button>
 </div>
 <div id="mapsExtra">
-<button data-m="4">🏝️ Laguna</button><button data-m="5">🏙️ Ciudad</button><button data-m="6">⚡ Ratatuinxd</button><button data-m="7">⚓ Puerto táctico</button><button data-m="8">🏘️ Pueblo táctico</button><button data-m="9">🏭 Depósito táctico</button><button data-m="10">🛍️ Sambil Barquisimeto</button>
+<button data-m="4">🏝️ Laguna</button><button data-m="5">🏙️ Ciudad</button><button data-m="6">⚡ Ratatuinxd</button><button data-m="7">⚓ Puerto táctico</button><button data-m="8">🏘️ Pueblo táctico</button><button data-m="9">🏭 Depósito táctico</button><button data-m="10">🛍️ Sambil Barquisimeto</button><button data-m="11">🏜️ Polvo 2</button>
 </div>
 <p id="mapMsg">Elige mapa: en online manda el mapa de quien crea la sala.</p>
 
@@ -952,7 +952,7 @@ scene.children.slice().forEach(o=>{
  urbanOnly.push(o);});
 solids.forEach(s=>{if(s.hw<47&&s.hd<47)s.map=0;}); /* colisión urbana solo en Arena */
 /* ================= mapas elegibles ================= */
-let currentMap=clamp(+(localStorage.getItem('rb_map')||0),0,10); /* mapa guardado en el perfil */
+let currentMap=clamp(+(localStorage.getItem('rb_map')||0),0,11); /* mapa guardado en el perfil */
 const MAPS=[
  {n:'Arena urbana',sign:'BATTLE ROYAL',color:'#ff2ea6',fog:0x3d0f1c,sun:0xff7a52,ground:null,wall:0xffffff,strip:0xff2ea6,sunBall:0xffc46b,fogNear:55,fogFar:150,sunI:2.9},
  {n:'Desierto',sign:'DESIERTO',color:'#ffb347',fog:0xd9a86a,sun:0xffe0ae,ground:'sand',wall:0xd8b083,strip:0xff9a3d,sunBall:0xfff0c0,fogNear:70,fogFar:190,sunI:3.4},
@@ -964,7 +964,8 @@ const MAPS=[
  {n:'Puerto táctico',sign:'PUERTO TÁCTICO',color:'#00c2ff',fog:0x9fc6d8,sun:0xfff0d0,ground:null,wall:0x8fa3ad,strip:0x00c2ff,sunBall:0xfff2cc,fogNear:58,fogFar:175,sunI:3.15},
  {n:'Pueblo táctico',sign:'PUEBLO TÁCTICO',color:'#ffb347',fog:0xd8c2a0,sun:0xffe6b8,ground:'sand',wall:0xd8b083,strip:0xff9a3d,sunBall:0xfff0c0,fogNear:60,fogFar:180,sunI:3.25},
  {n:'Depósito táctico',sign:'DEPÓSITO',color:'#19ff9b',fog:0x8a97a3,sun:0xe8f4ff,ground:null,wall:0x77828c,strip:0x19ff9b,sunBall:0xffffff,fogNear:50,fogFar:160,sunI:2.9},
- {n:'Sambil Barquisimeto',sign:'SAMBIL BARQUISIMETO',color:'#ffd166',fog:0xf3e2c7,sun:0xfff0d0,ground:null,wall:0xe8dcc4,strip:0xff2e88,sunBall:0xfff2cc,fogNear:55,fogFar:170,sunI:3.2}];
+ {n:'Sambil Barquisimeto',sign:'SAMBIL BARQUISIMETO',color:'#ffd166',fog:0xf3e2c7,sun:0xfff0d0,ground:null,wall:0xe8dcc4,strip:0xff2e88,sunBall:0xfff2cc,fogNear:55,fogFar:170,sunI:3.2},
+ {n:'Polvo 2',sign:'POLVO 2',color:'#ffb347',fog:0xd9a86a,sun:0xffe0ae,ground:'sand',wall:0xd8b083,strip:0xff9a3d,sunBall:0xfff0c0,fogNear:65,fogFar:185,sunI:3.35}];
 const sandTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#c9a35f';g.fillRect(0,0,w,h);
  for(let i=0;i<7000;i++){g.fillStyle='rgba('+(140+Math.random()*110|0)+','+(100+Math.random()*80|0)+',40,'+(Math.random()*.4)+')';
   g.fillRect(Math.random()*w,Math.random()*h,2,2);}
@@ -1379,10 +1380,122 @@ mapStairs(9,-2.6,5.1,-1,3.58,M(0x66727c),M(0x19ff9b));
 
 
 
+/* POLVO 2: mapa tactico original inspirado en el trazado clasico de tres rutas.
+   Largo este -> A, medio -> corto/pasarela -> A, tuneles oeste -> B.
+   Todo modelado por codigo, sin assets ni texturas de Counter-Strike. */
+(function(){
+ const P=11,wall=M(0xc7a06a),wall2=M(0xb08a52),dark=M(0x4a3826),blue=M(0x2456c8),wood=M(0x8a5a33);
+ const W=(x,z,w,d,h,mat,y)=>mapCrate(P,x,z,w,h||4.2,d,mat||wall,y||0);
+ const sign=(txt,x,y,z,ry,col,w)=>{const s=new THREE.Mesh(new THREE.PlaneGeometry(w||5,1.25),
+  new THREE.MeshBasicMaterial({map:neonTex(txt,col||'#ffb347'),transparent:true,side:THREE.DoubleSide,toneMapped:false}));
+  s.position.set(x,y,z);s.rotation.y=ry||0;mapGroups[P].add(s);};
+ const car=(x,z,col,ry)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;mapGroups[P].add(g);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2.0,1.0,4.4),std({color:col,roughness:.3,metalness:.5,envMapIntensity:1.2}));
+  body.position.y=.62;body.castShadow=body.receiveShadow=true;g.add(body);
+  const cab=new THREE.Mesh(new THREE.BoxGeometry(1.75,.72,2.1),std({color:0x22384a,roughness:.08,metalness:.7,envMapIntensity:1.6}));
+  cab.position.set(0,1.42,-.2);cab.castShadow=true;g.add(cab);
+  [[-.88,-1.45],[.88,-1.45],[-.88,1.45],[.88,1.45]].forEach(([dx,dz])=>{
+   const wh=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.26,16),M(0x14161a));
+   wh.rotation.z=Math.PI/2;wh.position.set(dx,.38,dz);g.add(wh);});
+  solids.push({x,z,hw:ry?2.2:1.05,hd:ry?1.05:2.2,top:1.15,map:P});};
+ /* pantallas de spawn: rival no visible al aparecer */
+ [-1,1].forEach(sd=>{W(0,sd*23,9,1.2,3.4,wall2);mapBox(P,0,3.58,sd*23,9.4,.32,1.45,M(0xffd166));});
+ /* muros que separan las tres rutas, con pasos reales */
+ W(16.5,3,1.5,30,4.6,wall);          /* entre medio/corto y largo */
+ W(-16.5,-8,1.5,24,4.6,wall2);       /* entre medio y tuneles, norte */
+ W(-16.5,15,1.5,10,4.6,wall2);       /* sur, deja paso inferior en z 5..10 */
+ W(8.5,13,1.5,16,4.2,wall2);         /* borde este del medio */
+ W(-8.5,0,1.5,10,4.2,wall);W(-8.5,12,1.5,3,4.2,wall);W(-8.5,17.5,1.5,7,4.2,wall); /* oeste medio, paso inferior */
+ W(8.5,-16,1.5,12,4.2,wall2);
+ W(-8.5,-16,1.5,12,4.2,wall);
+ /* edificios de adobe que cierran fondos y dan silueta de pueblo desertico */
+ [[-27,28,8,4],[27,28,8,4],[0,30.5,18,3],[0,-30.5,18,3]].forEach(([x,z,w,d],i)=>{
+  W(x,z,w,d,5.2+(i%3),i%2?wall2:wall);mapBox(P,x,5.45+(i%3),z,w+.7,.5,d+.7,roofMat);});
+ /* ===== LARGO (este): puertas dobles, caja azul, foso, coche y rampa a A ===== */
+ W(20.5,14,4.5,1.3,4.4,wall2);W(28.5,14,4.5,1.3,4.4,wall2); /* hueco puertas x 22.75..26.25 */
+ mapBox(P,23.1,2.05,14,.22,4.1,1.5,wood);mapBox(P,25.9,2.05,14,.22,4.1,1.5,wood);
+ sign('LARGO',24.5,4.9,13.25,Math.PI,'#ffb347',5);
+ mapCrate(P,21.5,10.5,2.5,2.5,2.5,blue);mapCrate(P,21.5,10.5,2.0,1.8,2.0,blue,2.5);
+ mapBox(P,24.5,.04,0,9,.07,27,M(0xb98d55)); /* suelo compactado del largo */
+ /* foso: rebaje visual con bordes bajos de cobertura */
+ mapBox(P,26,.06,-7,5.4,.1,6.5,M(0x8a6a3d));
+ W(23.2,-7,.8,6.5,1.05,wall2);W(26,-10.6,5.6,.8,1.05,wall2);
+ sign('FOSO',26,1.65,-10.1,Math.PI,'#ffd166',3.4);
+ car(20.5,-13,0x9a3324,0);
+ mapBarrel(P,28,-2,M(0x6b7a3a));mapBarrel(P,19.5,4,M(0x8a5a24));
+ /* sitio A elevado al noreste */
+ W(23,-23.5,13,9,1.45,wall2);mapBox(P,23,1.5,-23.5,13.4,.12,9.4,M(0xd9b878));
+ mapRamp(P,23,-14.8,1,1.45,5.2);
+ mapCrate(P,19.5,-24,2.6,2.2,2.6,crateMat,1.45);mapCrate(P,27,-21,2.4,2.0,2.4,crateMat,1.45);
+ const aBarrel=mapBarrel(P,20,-20.5,M(0x2456c8));aBarrel.position.y=2.2;solids[solids.length-1].top=2.95;
+ zoneMark(P,23,-23.5,'A',0x00c2ff);
+ sign('A',23,5.2,-28.2,0,'#00c2ff',2.6);
+ /* ===== MEDIO + CORTO: puertas centrales, caja grande y pasarela a A ===== */
+ W(-4.8,-8,5.6,1.3,4.4,wall);W(4.8,-8,5.6,1.3,4.4,wall); /* hueco puertas medio x -2..2 */
+ mapBox(P,-1.75,2.05,-8,.22,4.1,1.5,wood);mapBox(P,1.75,2.05,-8,.22,4.1,1.5,wood);
+ sign('MEDIO',0,4.9,-7.25,Math.PI,'#ffd166',5);
+ mapCrate(P,5.2,-4.5,3.0,2.3,3.0,crateMat); /* caja grande tipo Xbox */
+ mapCrate(P,2.8,-4.5,1.7,1.25,1.7,crateMat);
+ mapBarrel(P,-5.5,2,M(0x6b7a3a));mapBarrel(P,-6.5,5,M(0x8a5a24));
+ /* pasarela elevada: sube desde medio y entra a A por el corto */
+ mapStairs(P,11.5,2.5,1,2.35,wall2,M(0xffb347));
+ W(11.5,-8,4.2,15,.38,wall2,2.0);
+ W(15.5,-17.5,11,4.2,.38,wall2,2.0);
+ mapBox(P,9.45,3.15,-8,.14,1.15,15,wood);mapBox(P,13.55,3.15,-8,.14,1.15,15,wood);
+ mapBox(P,15.5,3.15,-19.55,11,.14,1.15,wood);
+ mapCrate(P,18,-17.5,2.2,1.8,2.2,crateMat,2.38); /* cajas salida corto */
+ sign('CORTO',11.5,4.7,-14.8,Math.PI,'#ffb347',4.6);
+ /* ===== TUNELES (oeste): superior a B e inferior hacia medio ===== */
+ W(-29.5,0,1.6,38,5.0,wall2); /* pared exterior oeste */
+ mapBox(P,-23,4.75,-1,12.5,.45,39,dark); /* techo tunel */
+ solids.push({x:-23,z:-1,hw:6.25,hd:19.5,top:4.98,base:4.53,map:P});
+ for(let z=-18;z<=18;z+=6){const arch=new THREE.Mesh(new THREE.TorusGeometry(4.9,.42,9,22,Math.PI),wall2);
+  arch.position.set(-23,0,z);arch.castShadow=true;mapGroups[P].add(arch);
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.24,12,9),new THREE.MeshBasicMaterial({color:0xffd9a8}));
+  lamp.position.set(-23,4.15,z);mapGroups[P].add(lamp);}
+ mapBox(P,-23,.04,0,10,.07,37,M(0x6b5638));
+ sign('TÚNELES',-23,5.35,18.6,Math.PI,'#ffb347',6);
+ /* entrada sur y salida a B con marcos */
+ W(-19,19.5,3,1.3,4.6,wall);W(-27,19.5,3,1.3,4.6,wall);
+ W(-19,-19.5,3,1.3,4.6,wall);W(-27,-19.5,3,1.3,4.6,wall);
+ mapCrate(P,-20.5,12,2.3,2.1,2.3,crateMat);mapCrate(P,-25.5,-12,2.3,2.1,2.3,crateMat);
+ mapBarrel(P,-26,5,M(0x8a5a24));mapBarrel(P,-20,-5,M(0x6b7a3a));
+ /* tunel inferior: pasillo cubierto del medio a los tuneles */
+ mapBox(P,-12.5,4.35,7.5,9,.4,5.4,dark);
+ solids.push({x:-12.5,z:7.5,hw:4.5,hd:2.7,top:4.55,base:4.15,map:P});
+ W(-12.5,4.9,9,.9,4.2,wall2);W(-12.5,10.1,9,.9,4.2,wall2);
+ sign('INFERIOR',-12.5,4.85,10.65,0,'#ffd166',5);
+ /* sitio B al noroeste: plataforma, ventana, puertas, coche y cajas */
+ W(-23,-24,13,8,1.25,wall2);mapBox(P,-23,1.3,-24,13.4,.12,8.4,M(0xd9b878));
+ mapRamp(P,-23,-15.9,1,1.25,5.0);
+ mapCrate(P,-27,-24.5,2.6,2.2,2.6,crateMat,1.25);mapCrate(P,-19.5,-22,2.4,2.0,2.4,crateMat,1.25);
+ car(-14.5,-22.5,0x315a8a,Math.PI/2);
+ zoneMark(P,-23,-24,'B',0xff7a18);
+ sign('B',-23,5.2,-28.2,0,'#ff7a18',2.6);
+ /* ventana B en muro este del sitio, con cajas para subir */
+ W(-16.5,-24,1.4,3.2,4.6,wall);W(-16.5,-18.8,1.4,2.2,4.6,wall);
+ mapBox(P,-16.5,4.15,-21.4,1.5,1.1,3.2,wall); /* dintel ventana */
+ solids.push({x:-16.5,z:-21.4,hw:.75,hd:1.6,top:4.7,base:3.6,map:P});
+ mapCrate(P,-14.8,-21.4,1.8,1.2,1.8,crateMat);mapCrate(P,-14.8,-21.4,1.5,1.1,1.5,crateMat,1.2);
+ sign('VENTANA B',-15.6,5.15,-21.4,Math.PI/2,'#ff7a18',4.6);
+ /* puertas B desde el spawn norte/centro */
+ W(-11,-20,4.5,1.3,4.4,wall2);W(-5,-20,3,1.3,4.4,wall2);
+ mapBox(P,-8.6,2.05,-20,.22,4.1,1.5,wood);mapBox(P,-6.4,2.05,-20,.22,4.1,1.5,wood);
+ sign('PUERTAS B',-7.5,4.9,-19.25,Math.PI,'#ff7a18',5.4);
+ /* palmeras y detalle desertico original */
+ [[-12,20],[12,20],[-12,-14],[14,8]].forEach(([x,z])=>{
+  mapCyl(P,x,2.2,z,.22,.34,4.4,trunkMat,0,.12);
+  for(let i=0;i<7;i++){const a=i/7*Math.PI*2;
+   mapSph(P,x+Math.cos(a)*1.45,4.75,z+Math.sin(a)*1.45,1.25,leafMat,1.25,.28,.55);}
+  solids.push({x,z,hw:.45,hd:.45,top:4.4,map:P});});
+ [[-5,17],[5,17],[-5,-14],[5,-14]].forEach(([x,z])=>mapBarrel(P,x,z,M(0x8a5a24)));
+})();
+
 /* MENOS ESCONDITES: solo una pantalla estrecha delante de cada spawn
    (rival no visible al aparecer) y cobertura baja en el centro.
    Laterales, centro y resto del mapa abiertos para avanzar sin bloqueos. */
 MAPS.forEach((mp,mi)=>{
+ if(mi===11)return; /* Polvo 2 ya trae pantallas y coberturas de su trazado */
  const mat=M(mi===10?0xd9b98a:0x4a4f58),acc=M(0xffd166);
  [-1,1].forEach(sd=>{
   mapCrate(mi,0,sd*24,9,3.4,1.2,mat);
@@ -1398,6 +1511,7 @@ MAPS.forEach((mp,mi)=>{
    de abajo. Se reinician al empezar cada partida. */
 const destructCrates=[];
 MAPS.forEach((mp,mi)=>{
+ if(mi===11)return; /* en Polvo 2 el centro es la ruta media, sin grupo de cajas */
  /* centro libre: un grupo; centro ocupado (fuente, pozo, templo, isla,
     plataforma): dos grupos simetricos a ambos lados del centro */
  const centers={1:[[0,9.8],[0,-9.8]],3:[[0,9.8],[0,-9.8]],

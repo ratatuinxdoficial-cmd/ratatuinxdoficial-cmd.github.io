@@ -175,7 +175,7 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 
 <div class="card how">🎮 Joystick, WASD o mando para moverte · arrastra el dedo para mirar y apuntar ·
 botón ARMA abre un menú pequeño para elegir arma (también teclas 1-9, rueda o Q) · botón FUEGO para disparar · AGACHAR con un toque · MIRA para apuntar de lejos ·
-sube por las rampas a los contenedores · armas: Pistola, Rifle, Escopeta, Francotirador, Cuchillo, AK-47, Subfusil, DMR Halcón y Ametralladora Tormenta, 🚀 Bazuka explosiva, guadaña y 🧨 fusil con balas explosivas · 💣 granada y 💨 bomba de humo con recarga.</div>
+sube por las rampas y escaleras a tejados, contenedores y plataformas · armas: Pistola, Rifle, Escopeta, Francotirador, Cuchillo, AK-47, Subfusil, DMR Halcón y Ametralladora Tormenta, 🚀 Bazuka explosiva, guadaña y 🧨 fusil con balas explosivas · 💣 granada y 💨 bomba de humo con recarga.</div>
 </div></div>
 
 <div id="vignette"></div>
@@ -716,6 +716,77 @@ laneWalls(9,M(0x66727c),M(0x19ff9b));
  [[-1.1,-.75],[1.1,-.75],[-1.1,.75],[1.1,.75]].forEach(([dx,dz])=>mapCyl(9,x+dx,.38,z+dz,.38,.38,.24,M(0x14161a),0,Math.PI/2));});
 mapBox(9,0,.04,-27,34,.07,5,M(0x3a454e));mapBox(9,0,.04,27,34,.07,5,M(0x3a454e));
 for(let i=-24;i<=24;i+=6){mapBox(9,i,.09,0,2.4,.03,.35,M(0xf5d90a));}
+
+/* ===== rampas y escaleras subibles en todos los mapas =====
+   Sólidas: colisión lateral, suelo a la altura de la pendiente/peldaño
+   y bloquean disparos (rayRampDist / rayBoxDist sobre solids). */
+function mapRamp(map,x,z,dir,top,w){ /* dir 1 sube hacia -z · dir -1 sube hacia +z */
+ const hw=(w||4.6)/2,l=4.6,h=top;
+ const g=new THREE.BufferGeometry();
+ const v=new Float32Array([
+  -hw,0,l,  hw,0,l,  hw,h,-l,   -hw,0,l,  hw,h,-l,  -hw,h,-l,
+  -hw,0,l,  -hw,h,-l, -hw,0,-l,
+   hw,0,l,   hw,0,-l,  hw,h,-l,
+  -hw,0,-l, -hw,h,-l,  hw,h,-l,  -hw,0,-l,  hw,h,-l,   hw,0,-l]);
+ const uv=new Float32Array([0,0,1,0,1,1, 0,0,1,1,0,1, 0,0,0,1,0,1, 1,0,1,1,1,1, 0,0,0,1,1,1, 0,0,1,1,1,0]);
+ g.setAttribute('position',new THREE.BufferAttribute(v,3));
+ g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.computeVertexNormals();
+ const m=new THREE.Mesh(g,rampMat);m.position.set(x,0,z);
+ if(dir<0)m.rotation.y=Math.PI;
+ m.castShadow=m.receiveShadow=true;mapGroups[map].add(m);
+ /* bordes laterales de seguridad */
+ [-1,1].forEach(sd=>{const rail=mapBox(map,x+sd*(hw+.07),h/2+.42,z,.14,.14,Math.hypot(2*l,h),M(0xffd166));
+  rail.rotation.x=dir>0?Math.atan2(h,2*l):-Math.atan2(h,2*l);});
+ solids.push({x,z,hw,hd:l,top:h,rampDir:dir,map});}
+function mapStairs(map,x,z,dir,top,mat,accent){ /* peldaños sólidos de ~0,43 de alto */
+ const steps=Math.max(3,Math.round(top/.43)),rise=top/steps,depth=.85,len=steps*depth,w=3.6;
+ for(let i=0;i<steps;i++){const h=rise*(i+1);
+  const cz=dir>0?z+len/2-depth/2-i*depth:z-len/2+depth/2+i*depth;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,depth),mat);
+  m.position.set(x,h/2,cz);m.castShadow=m.receiveShadow=true;mapGroups[map].add(m);
+  const edge=mapBox(map,x,h+.035,cz+(dir>0?depth/2-.09:-depth/2+.09),w,.07,.18,accent||M(0xffd166));
+  edge.castShadow=false;
+  solids.push({x,z:cz,hw:w/2,hd:depth/2,top:h,map});}
+ /* barandillas inclinadas a los lados */
+ const ang=Math.atan2(top,len),railLen=Math.hypot(len,top);
+ [-1,1].forEach(sd=>{const rail=mapBox(map,x+sd*(w/2+.09),top/2+.62,z,.13,.13,railLen,accent||M(0xffd166));
+  rail.rotation.x=dir>0?ang:-ang;
+  for(let i=0;i<=3;i++){const t=i/3,pz=dir>0?z+len/2-t*len:z-len/2+t*len;
+   mapCyl(map,x+sd*(w/2+.09),(top*t+.62)/2,pz,.05,.05,top*t+.62,M(0x333a44));}});}
+/* Arena urbana: escaleras a los contenedores que no tenían rampa */
+mapStairs(0,15,-9.55,1,3,crateMat,M(0xff2ea6));
+mapStairs(0,-15,9.55,-1,3,crateMat,M(0xff2ea6));
+/* Desierto: escaleras y rampa a los tejados de adobe */
+solids.forEach(s=>{if(s.map===1&&s.hw===4&&s.hd===3)s.top=3.85;});
+mapStairs(1,-16,-7.18,1,3.85,adobe2Mat,M(0xffb347));
+mapRamp(1,16,6.4,-1,3.85);
+/* Nieve: rampa a la muralla de hielo y escaleras al muro lateral */
+mapRamp(2,0,-2.6,1,3.2);
+mapStairs(2,7,13.4,1,3.2,iceMat,M(0x7ee7ff));
+/* Selva: escaleras y rampa a las ruinas laterales */
+mapStairs(3,-19,-13.05,1,2.7,stoneMat,M(0x19ff9b));
+mapRamp(3,19,12.65,-1,2.7);
+/* Laguna: rampa a la isla y escaleras a la cabaña */
+mapRamp(4,3.5,7.1,1,1.1);
+mapStairs(4,-21,-11.8,1,3,crateMat,M(0x00e5ff));
+/* Ciudad: escaleras y rampa a los tejados de las tiendas */
+solids.forEach(s=>{if(s.map===5&&s.hw===4.5&&s.hd===2.5)s.top=4.1;});
+mapStairs(5,-11,-14.68,1,4.1,M(0xb8b0a0),M(0xffd166));
+mapRamp(5,13,13.9,-1,4.1);
+/* Ratatuinxd alcantarillas: escaleras y rampa a los bloques neón */
+solids.forEach(s=>{if(s.map===6&&s.hw===3&&s.hd===3)s.top=(s.x*s.z>0)?4.88:6.88;});
+mapStairs(6,-16,-9.4,1,4.88,M(0x241047),neonPink);
+mapRamp(6,16,8.9,-1,4.88);
+/* Puerto táctico: rampa y escaleras a los contenedores centrales */
+mapRamp(7,2.6,-1.9,1,2.7);
+mapStairs(7,-2.6,3.53,-1,2.7,M(0x70828e),M(0x00c2ff));
+/* Pueblo táctico: escaleras y rampa a los tejados */
+solids.forEach(s=>{if(s.map===8&&s.hw===4&&s.hd===3)s.top=s.x>0?5.4:4.4;});
+mapStairs(8,-23,-4.33,1,4.4,adobe2Mat,M(0xffb347));
+mapRamp(8,24,4.4,-1,5.4,3.8);
+/* Depósito táctico: rampa y escaleras al nivel medio de las estanterías */
+mapRamp(9,2.6,-4.1,1,3.58);
+mapStairs(9,-2.6,5.1,-1,3.58,M(0x66727c),M(0x19ff9b));
 function applyMap(i,quiet){currentMap=clamp(i|0,0,MAPS.length-1);localStorage.setItem('rb_map',currentMap);
  const mp=MAPS[currentMap];
  mapGroups.forEach((g,j)=>g.visible=j===currentMap);urbanOnly.forEach(o=>o.visible=currentMap===0);

@@ -351,6 +351,39 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 #cross.onTarget{transform:translate(-50%,-50%) scale(.76)}
 #cross.onTarget i{background:#ff1f2d;box-shadow:0 0 0 1px #5c0008,0 0 9px #ff1f2d}
 #cross.onTarget:after{background:#ff1f2d;box-shadow:0 0 0 1.5px #fff,0 0 11px #ff1f2d}
+/* ===== 30 dic: portada mas pequena y ordenada (solo lobby) ===== */
+#lobby{padding:16px 14px 26px}
+#lobby .wrap{max-width:520px}
+#lobby h1{font-size:clamp(28px,7.5vw,38px);line-height:1.05}
+#lobby .sub{font-size:clamp(13.5px,3.7vw,15.5px);line-height:1.35;margin:8px 2px 10px}
+.pills{gap:6px;margin:0 0 2px}
+.pills span{padding:5px 10px;font-size:clamp(11px,3vw,12.5px);letter-spacing:.03em}
+.secT{font-size:clamp(16px,4.4vw,19px);margin:16px 0 7px}
+#playerName{height:46px;border-radius:14px;font-size:19px;padding:0 16px}
+#maps{gap:8px}
+#maps button.mapCard{border-radius:15px}
+#maps button.mapCard .thumb{height:34px}
+#maps button.mapCard .meta{padding:8px 11px 9px}
+#maps button.mapCard .mt{font-size:clamp(15px,4.2vw,18px)}
+#maps button.mapCard .md{margin-top:2px;font-size:clamp(12px,3.4vw,13.5px);line-height:1.25}
+#mapsExtra{gap:6px;margin-top:8px}
+#mapsExtra button{padding:6px 10px;font-size:12.5px}
+#mapMsg{font-size:13px;margin:8px 0 0}
+#diff{gap:8px}
+#diff button{border-radius:15px;padding:10px 5px 9px;min-height:74px}
+#diff button .dt{font-size:clamp(15px,4.2vw,18px)}
+#diff button .dd{margin-top:3px;font-size:clamp(11.5px,3.2vw,13px);line-height:1.25}
+#gfx{gap:8px}
+#gfx button{border-radius:15px;padding:11px 9px 10px;min-height:78px}
+#gfx button .gt{font-size:clamp(15px,4.4vw,19px)}
+#gfx button .gd{margin-top:4px;font-size:clamp(11.5px,3.3vw,13.5px);line-height:1.3}
+#play{height:60px;margin:18px 0 0;border-radius:18px;font-size:clamp(26px,7vw,34px);box-shadow:0 6px 0 #3f8f14,0 12px 22px #000a}
+.playCap{font-size:13.5px;margin:10px 0 2px}
+#lobby .card{border-radius:16px;padding:12px;margin:12px 0}
+#lobby .card h3{font-size:16px;margin:0 0 8px}
+#lobby .onlineCard h3{font-size:clamp(16px,4.6vw,19px)}
+@media(max-width:420px){#lobby{padding:14px 12px 24px}#maps{gap:7px}#diff{gap:7px}#gfx{gap:7px}
+ #maps button.mapCard .thumb{height:30px}#playerName{height:44px;font-size:18px}#play{height:56px}}
 </style></head><body>
 <div id="game"></div>
 

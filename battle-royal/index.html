@@ -393,7 +393,10 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
    esquinas inferiores con zona segura, y solo cambia el reparto superior. */
 #vidaBox{left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));width:29vw;max-width:196px;padding:9px 11px}
 #vsBox{top:max(10px,env(safe-area-inset-top));width:40vw;max-width:330px}
-#weapBox{right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:23vw;max-width:176px;padding:9px 11px}
+#weapBox{right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:23vw;max-width:190px;padding:9px 11px}
+#ammoLab{font-size:15px;font-weight:1000;letter-spacing:.18em;color:#ffd166;text-shadow:0 2px 6px #000;margin-top:2px}
+#ammo{font-size:clamp(34px,9.5vw,50px);letter-spacing:.02em;text-shadow:0 3px 8px #000}
+#wName{font-size:clamp(18px,5.4vw,27px)}
 #exitBtn{left:max(10px,env(safe-area-inset-left));top:136px}
 #joy{left:max(14px,env(safe-area-inset-left));bottom:calc(64px + env(safe-area-inset-bottom));width:128px;height:128px;max-width:128px;max-height:128px}
 .btns{right:max(8px,env(safe-area-inset-right));bottom:calc(56px + env(safe-area-inset-bottom));width:210px;height:220px;transform:none}
@@ -573,7 +576,7 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <button class="mapCard m3" data-m="3"><span class="thumb"></span><span class="meta"><span class="mt">🌴 Selva</span><span class="md">Templo entre árboles</span></span></button>
 </div>
 <div id="mapsExtra">
-<button data-m="4">🏝️ Laguna</button><button data-m="5">🏙️ Ciudad</button><button data-m="6">⚡ Ratatuinxd</button><button data-m="7">⚓ Puerto táctico</button><button data-m="8">🏘️ Pueblo táctico</button><button data-m="9">🏭 Depósito táctico</button><button data-m="10">🛍️ Sambil Barquisimeto</button><button data-m="11">🏜️ Polvo 2</button><button data-m="12">🗺️ Mapa L</button>
+<button data-m="4">🏝️ Laguna</button><button data-m="5">🏙️ Ciudad</button><button data-m="6">⚡ Ratatuinxd</button><button data-m="7">⚓ Puerto táctico</button><button data-m="8">🏘️ Pueblo táctico</button><button data-m="9">🏭 Depósito táctico</button><button data-m="10">🛍️ Sambil Barquisimeto</button><button data-m="11">🏜️ Polvo 2</button><button data-m="12">🗺️ Mapa L</button><button data-m="13">🍝 Infierno italiano</button><button data-m="14">☢️ Central nuclear</button>
 </div>
 <p id="mapMsg">Elige mapa: en online manda el mapa de quien crea la sala.</p>
 
@@ -633,7 +636,7 @@ sube por las rampas y escaleras a tejados, contenedores y plataformas · armas: 
 <div id="rivalLine">Rival: <b id="rivalHpT">120</b> ❤️</div>
 <div id="rivalBarW"><div id="rivalBar"></div></div></div>
 <div id="vsBox"><div class="half me"><span id="myName">TÚ</span><span id="myScore">0</span></div><div class="vsMid">VS</div><div class="half op"><span id="opName">MÁQUINA</span><span id="opScore">0</span></div></div>
-<div id="weapBox" class="hudCard"><div id="wName">Rifle</div><div id="ammo">30<small>/30</small></div></div>
+<div id="weapBox" class="hudCard"><div id="wName">Rifle</div><div id="ammoLab">🔫 MUNICIÓN</div><div id="ammo">30<small>/30</small></div></div>
 <div id="msg"></div><button id="exitBtn" title="Salir">✕ Salir</button><button id="fsHud" title="Pantalla completa">⛶</button>
 <div id="weapMenu"><h4>ELIGE ARMA</h4></div>
 <div id="joy"><div id="knob"></div></div>
@@ -989,7 +992,7 @@ scene.children.slice().forEach(o=>{
  urbanOnly.push(o);});
 solids.forEach(s=>{if(s.hw<47&&s.hd<47)s.map=0;}); /* colisión urbana solo en Arena */
 /* ================= mapas elegibles ================= */
-let currentMap=clamp(+(localStorage.getItem('rb_map')||0),0,12); /* mapa guardado en el perfil */
+let currentMap=clamp(+(localStorage.getItem('rb_map')||0),0,14); /* mapa guardado en el perfil */
 const MAPS=[
  {n:'Arena urbana',sign:'BATTLE ROYAL',color:'#ff2ea6',fog:0x3d0f1c,sun:0xff7a52,ground:null,wall:0xffffff,strip:0xff2ea6,sunBall:0xffc46b,fogNear:55,fogFar:150,sunI:2.9},
  {n:'Desierto',sign:'DESIERTO',color:'#ffb347',fog:0xd9a86a,sun:0xffe0ae,ground:'sand',wall:0xd8b083,strip:0xff9a3d,sunBall:0xfff0c0,fogNear:70,fogFar:190,sunI:3.4},
@@ -1003,7 +1006,9 @@ const MAPS=[
  {n:'Depósito táctico',sign:'DEPÓSITO',color:'#19ff9b',fog:0x8a97a3,sun:0xe8f4ff,ground:null,wall:0x77828c,strip:0x19ff9b,sunBall:0xffffff,fogNear:50,fogFar:160,sunI:2.9},
  {n:'Sambil Barquisimeto',sign:'SAMBIL BARQUISIMETO',color:'#ffd166',fog:0xf3e2c7,sun:0xfff0d0,ground:null,wall:0xe8dcc4,strip:0xff2e88,sunBall:0xfff2cc,fogNear:55,fogFar:170,sunI:3.2},
  {n:'Polvo 2',sign:'POLVO 2',color:'#ffb347',fog:0xd9a86a,sun:0xffe0ae,ground:'sand',wall:0xd8b083,strip:0xff9a3d,sunBall:0xfff0c0,fogNear:65,fogFar:185,sunI:3.35},
- {n:'Mapa L',sign:'MAPA L',color:'#19ff9b',fog:0x1c2b3a,sun:0xfff0d0,ground:null,wall:0x3a4a5a,strip:0x19ff9b,sunBall:0xffe9a3,fogNear:55,fogFar:170,sunI:3.1}];
+ {n:'Mapa L',sign:'MAPA L',color:'#19ff9b',fog:0x1c2b3a,sun:0xfff0d0,ground:null,wall:0x3a4a5a,strip:0x19ff9b,sunBall:0xffe9a3,fogNear:55,fogFar:170,sunI:3.1},
+ {n:'Infierno italiano',sign:'INFIERNO ITALIANO',color:'#ff7a3d',fog:0xe8c9a8,sun:0xffe2b8,ground:'sand',wall:0xc98a5e,strip:0xff7a3d,sunBall:0xfff0c0,fogNear:58,fogFar:180,sunI:3.25},
+ {n:'Central nuclear',sign:'CENTRAL NUCLEAR',color:'#ffd60a',fog:0x9fb4c4,sun:0xeaf4ff,ground:null,wall:0x8fa3ad,strip:0xffd60a,sunBall:0xffffff,fogNear:55,fogFar:175,sunI:3.05}];
 const sandTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#c9a35f';g.fillRect(0,0,w,h);
  for(let i=0;i<7000;i++){g.fillStyle='rgba('+(140+Math.random()*110|0)+','+(100+Math.random()*80|0)+',40,'+(Math.random()*.4)+')';
   g.fillRect(Math.random()*w,Math.random()*h,2,2);}
@@ -1566,6 +1571,115 @@ mapStairs(9,-2.6,5.1,-1,3.58,M(0x66727c),M(0x19ff9b));
  mapCrate(L,-8,-8,7,2.8,7,block2);
  mapRamp(L,-8,-1.2,1,2.8,4.2);
  mapBox(L,-8,3.05,-8,7.4,.3,7.4,trim);
+})();
+
+/* ===== DOS MAPAS DE LA GUIA DE STEAM (originales, sin assets de Valve) =====
+   13 Infierno italiano: banana curva, apartamentos, medio, arco y biblioteca.
+   14 Central nuclear: rampa, caseta, ventilacion, cielo, puerta y exterior. */
+function mapSign(map,txt,x,y,z,ry,col,w){const s=new THREE.Mesh(new THREE.PlaneGeometry(w||5,1.25),
+ new THREE.MeshBasicMaterial({map:neonTex(txt,col||'#ffd166'),transparent:true,side:THREE.DoubleSide,toneMapped:false}));
+ s.position.set(x,y,z);s.rotation.y=ry||0;mapGroups[map].add(s);}
+/* --- 13 INFIerno ITALIANO --- */
+(function(){const I=13,cream=M(0xe8d3ae),terra=M(0xb85c38),terra2=M(0x9a4a2e),olive=M(0x6b7a3a);
+ const W=(x,z,w,d,h,mat,y)=>mapCrate(I,x,z,w,h||4.4,d,mat||cream,y||0);
+ /* banana: muro curvo por tramos al oeste, carril entre muro y perimetro */
+ W(-15,19,2,11,4.6,terra);W(-18,9,2,10,4.6,cream);W(-20,-1,2,10,4.6,terra);
+ W(-19,-11,2,9,4.6,cream);W(-16,-19,2,7,4.6,terra);
+ mapBox(I,-23,.04,0,7,.07,52,M(0xc9a878));
+ mapSign(I,'BANANA',-23,5.1,16,0,'#ffb347',5);
+ /* sacos y cajas en la curva de la banana */
+ mapCrate(I,-24,4,3.4,1.25,1.4,olive);mapCrate(I,-24,-8,3.4,1.25,1.4,olive);
+ mapBarrel(I,-26,12,M(0x8a5a24));mapBarrel(I,-26,-14,M(0x8a5a24));
+ /* sitio B noroeste con fuente */
+ W(-23,-25,11,6,1.1,terra2);zoneMark(I,-23,-23,'B',0xff7a18);
+ mapSign(I,'B',-23,5.2,-28.2,0,'#ff7a18',2.6);
+ mapCrate(I,-27,-21,2.4,2.1,2.4,crateMat);mapCrate(I,-19,-21,2.2,1.8,2.2,crateMat);
+ /* medio: muros con paso central */
+ W(-8,8,1.5,16,4.4,cream);W(8,12,1.5,12,4.4,terra);W(-8,-14,1.5,10,4.4,terra);
+ mapSign(I,'MEDIO',0,5.1,4,0,'#ffd166',5);
+ /* caldera / boiler al suroeste del medio */
+ W(-11,20,7,6,3.6,terra2);mapBox(I,-11,3.85,20,7.6,.5,6.6,terra);
+ mapCyl(I,-13,5.2,20,.55,.7,2.6,M(0x6b6f66));mapSign(I,'CALDERA',-11,4.6,16.8,Math.PI,'#ffb347',5);
+ /* apartamentos al este: plataforma elevada con balcon y escaleras */
+ W(21,10,11,14,2.6,cream);mapBox(I,21,2.75,10,11.6,.3,14.6,terra);
+ mapStairs(I,21,19.6,1,2.6,terra,M(0xff7a3d));
+ mapBox(I,15.4,3.6,10,.14,1.2,14,terra2);
+ for(let i=0;i<4;i++){mapBox(I,15.45,4.6,4.5+i*3.6,.1,1.5,1.8,M(0x3a2c18));
+  mapBox(I,21,5.6,4.5+i*3.6,10.6,1.9,.25,cream);}
+ mapBox(I,21,6.75,10,11.4,.45,14.4,terra2);
+ mapSign(I,'APARTAMENTOS',15.2,6.1,10,-Math.PI/2,'#ff7a3d',7);
+ mapCrate(I,24,6,2.4,2.0,2.4,crateMat,2.6);mapBarrel(I,18,14,M(0x6b7a3a));
+ /* arco central-norte hacia A */
+ W(2,-16,1.6,1.6,5.2,terra);W(10,-16,1.6,1.6,5.2,terra);
+ mapBox(I,6,5.55,-16,11,.9,2.2,terra2);solids.push({x:6,z:-16,hw:5.5,hd:1.1,top:6,base:5.1,map:I});
+ mapSign(I,'ARCO',6,6.6,-16,0,'#ffd166',4.4);
+ /* biblioteca noreste y sitio A */
+ W(24,-14,7,9,4.8,cream);mapBox(I,24,5.05,-14,7.7,.5,9.7,terra2);
+ mapBox(I,20.45,1.6,-14,.12,3.2,2.4,M(0x3a2c18));
+ mapSign(I,'BIBLIOTECA',20.3,4.3,-14,-Math.PI/2,'#ffd166',6);
+ W(18,-24,13,7,1.2,terra2);zoneMark(I,18,-23,'A',0x00c2ff);
+ mapSign(I,'A',18,5.2,-28.2,0,'#00c2ff',2.6);
+ mapCrate(I,14,-22,2.5,2.2,2.5,crateMat,1.2);mapCrate(I,22,-25,2.3,2.0,2.3,crateMat,1.2);
+ mapBarrel(I,12,-18,M(0x2456c8));
+ /* iglesia con torre al fondo norte y casas italianas */
+ W(-4,-26,8,6,5.5,cream);mapBox(I,-4,5.8,-26,8.8,.6,6.8,terra2);
+ W(-4,-26,2.6,2.6,10,terra,5.5);mapCone(I,-4,16.6,-26,2.3,3.4,terra2);
+ [[-26,24],[26,24],[0,27]].forEach(([x,z],i)=>{W(x,z,8,6,4.2,i%2?cream:terra);
+  mapBox(I,x,4.5,z,8.8,.55,6.8,terra2);
+  mapBox(I,x,1.2,z-3.04,1.3,2.4,.1,M(0x3a2c18));});
+ /* cipreses */
+ [[-12,-4],[12,-6],[-12,14],[13,20]].forEach(([x,z])=>{mapCyl(I,x,1.1,z,.16,.24,2.2,trunkMat);
+  mapCone(I,x,4.3,z,.85,5.2,M(0x2e5a34));solids.push({x,z,hw:.45,hd:.45,top:4.4,map:I});});
+})();
+/* --- 14 CENTRAL NUCLEAR --- */
+(function(){const N=14,conc=M(0x9aa8b2),conc2=M(0x77828c),yel=M(0xe8b400),blue=M(0x2456c8),dark=M(0x2c343c);
+ const W=(x,z,w,d,h,mat,y)=>mapCrate(N,x,z,w,h||4.6,d,mat||conc,y||0);
+ /* nave principal norte con tejado-cielo */
+ W(0,-19,26,12,5.2,conc);mapBox(N,0,5.45,-19,26.8,.5,12.8,conc2);
+ mapBox(N,0,5.75,-19,27,.12,13,yel);
+ mapSign(N,'CIELO',0,7.0,-25.2,0,'#ffd60a',5);
+ mapStairs(N,-14.5,-19,1,5.2,conc2,yel);
+ mapRamp(N,14.5,-12.5,-1,5.2,4.4);
+ mapCrate(N,-8,-21,2.6,2.2,2.6,crateMat,5.2);mapCrate(N,8,-17,2.4,2.0,2.4,crateMat,5.2);
+ /* sitio A dentro de la nave (plataforma baja al pie) */
+ W(-6,-9,12,5,1.1,conc2);zoneMark(N,-6,-9,'A',0x00c2ff);
+ mapSign(N,'A',-6,5.2,-12.8,0,'#00c2ff',2.6);
+ mapCrate(N,-10,-9,2.4,2.1,2.4,crateMat,1.1);mapBarrel(N,-2,-9,blue);
+ /* caseta central */
+ W(7,-4,7,6,3.8,conc2);mapBox(N,7,4.05,-4,7.7,.5,6.7,dark);
+ mapBox(N,3.45,1.5,-4,.12,3.0,2.2,dark);
+ mapSign(N,'CASETA',3.3,4.5,-4,-Math.PI/2,'#ffd60a',5);
+ /* puerta chirriante oeste */
+ W(-14,-2,1.5,9,4.6,conc);W(-14,8,1.5,5,4.6,conc);
+ mapBox(N,-14,2.0,3.6,.22,4.0,3.4,yel);
+ mapSign(N,'PUERTA',-14,5.2,3.6,Math.PI/2,'#ffd60a',5);
+ /* sala de rampa suroeste: plataforma con rampa */
+ W(-22,16,11,9,2.4,conc2);mapRamp(N,-22,7.4,-1,2.4,4.6);
+ mapSign(N,'RAMPA',-22,4.6,20.8,Math.PI,'#ffd60a',5);
+ mapCrate(N,-25,18,2.4,2.0,2.4,crateMat,2.4);mapBarrel(N,-18,14,yel);
+ /* sitio B abajo, junto a rampa */
+ zoneMark(N,-22,24,'B',0xff7a18);mapSign(N,'B',-22,5.2,28.2,Math.PI,'#ff7a18',2.6);
+ mapCrate(N,-27,24,2.5,2.2,2.5,crateMat);mapCrate(N,-17,25,2.3,1.9,2.3,crateMat);
+ /* ventilacion: tunel cubierto al este */
+ mapBox(N,18,4.1,4,12,.45,5.6,dark);
+ solids.push({x:18,z:4,hw:6,hd:2.8,top:4.35,base:3.9,map:N});
+ W(18,.9,12,.9,4.0,conc2);W(18,7.1,12,.9,4.0,conc2);
+ mapSign(N,'VENTILACIÓN',18,4.9,7.7,0,'#ffd60a',6.4);
+ for(let i=0;i<5;i++)mapBox(N,13.5+i*2.2,4.45,4,1.2,.25,4.6,yel);
+ /* exterior este: silo, torre de refrigeracion y contenedores */
+ mapCyl(N,26,5.5,18,3.2,3.8,11,conc);mapCyl(N,26,11.3,18,3.5,3.5,.6,conc2);
+ solids.push({x:26,z:18,hw:3.6,hd:3.6,top:11,map:N});
+ mapSign(N,'EXTERIOR',26,7.5,14.1,Math.PI,'#ffd60a',6);
+ [[16,20,0xc2184a],[22,26,0x147a8a],[12,26,0xff7a18]].forEach(([x,z,col])=>{
+  mapCrate(N,x,z,7,2.7,3,M(col));
+  for(let dx=-3;dx<=3;dx+=1.5)mapBox(N,x+dx,1.35,z-1.54,.16,2.4,.08,dark);});
+ /* tuberias amarillas y barriles radiactivos */
+ mapCyl(N,-4,4.6,14,.5,.5,26,yel,0,Math.PI/2);
+ mapCyl(N,4,3.4,18,.4,.4,18,conc2,Math.PI/2);
+ [[-8,20],[0,24],[8,14],[-18,-8],[14,-10]].forEach(([x,z])=>mapBarrel(N,x,z,yel));
+ /* muros que separan rutas con pasos */
+ W(-8,6,1.5,12,4.4,conc);W(10,12,1.5,9,4.4,conc2);W(-20,-10,10,1.5,4.4,conc);
+ mapSign(N,'CENTRAL',0,5.4,18,0,'#ffd60a',6);
 })();
 
 /* MENOS ESCONDITES: solo una pantalla estrecha delante de cada spawn

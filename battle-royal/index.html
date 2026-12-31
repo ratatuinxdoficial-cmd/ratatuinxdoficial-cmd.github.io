@@ -2905,7 +2905,7 @@ function setScope(on){scoped=on;$('scopeFx').style.display=on?'block':'none';
  $('bScope').classList.toggle('on',on);
  camera.fov=on?WEAPONS[wi].scopeFov:72;camera.updateProjectionMatrix();}
 function setCrouch(on){crouch=on;$('bCrouch').classList.toggle('on',on);}
-function respawnMe(){if(playing&&!training)WEAPONS.forEach((w,i)=>{if(i<12&&ammoCap(i)!==Infinity)reserveByWeapon[i]=Math.max(reserveByWeapon[i],ammoCap(i));});hp=maxHp();grenades=2;smokes=1;grenadeT=smokeT=0;updateItems();pos.set(coop?(isHost?-4:4):0,0,mySpawnZ);velY=0;yaw=mySpawnZ>0?0:Math.PI;pitch=0;
+function respawnMe(){hp=maxHp(); /* Leon: morir no devuelve municion, se acaba en la partida */grenades=2;smokes=1;grenadeT=smokeT=0;updateItems();pos.set(coop?(isHost?-4:4):0,0,mySpawnZ);velY=0;yaw=mySpawnZ>0?0:Math.PI;pitch=0;
  if(typeof targetYaw!=='undefined'){targetYaw=yaw;targetPitch=0;}setCrouch(false);}
 function respawnOp(){op.hp=op.maxHp;op.dead=false;op.pos.set(coop?(isHost?4:-4):0,0,coop?mySpawnZ:-mySpawnZ);}
 
@@ -3282,9 +3282,21 @@ function updateSlide(dt){ /* corredera de la pistola: atras y vuelta al disparar
  if(slideT>0)slideT=Math.max(0,slideT-dt*7.5);
  const off=slideT>0?Math.sin((1-slideT)*Math.PI)*.105:0;
  for(const part of pistolSlideParts)part.m.position.z=part.z+off;}
+function autoSwitchWeapon(){ /* Leon: al acabarse la municion, cambia de arma solo */
+ if(training||wi>=12||ammoCap(wi)===Infinity)return false;
+ if(ammoByWeapon[wi]>0||reserveByWeapon[wi]>0)return false;
+ let next=-1;
+ for(let k=1;k<=12;k++){const i=(wi+k)%12;
+  if(ammoCap(i)!==Infinity&&ammoByWeapon[i]+reserveByWeapon[i]>0){next=i;break;}}
+ if(next<0)next=4; /* sin balas en ninguna: cuchillo */
+ setWeapon(next);
+ msg('🔫 Sin munición: cambias a '+WEAPONS[next].n);
+ if(ammoByWeapon[next]===0&&reserveByWeapon[next]>0)reload();
+ return true;}
 function reload(){if(wi>=12){msg('💣 Las granadas se recargan solas');return;}if(ammoCap(wi)===Infinity)return;
  if(reloading||ammo>=ammoCap(wi))return;
- if(!training&&reserveByWeapon[wi]<=0){msg('🧰 Sin reserva: recoge munición del suelo');beep(180,.12,'square',.12);return;}
+ if(!training&&reserveByWeapon[wi]<=0){if(ammo<=0&&autoSwitchWeapon())return;
+  msg('🧰 Sin reserva: recoge munición del suelo');beep(180,.12,'square',.12);return;}
  const idx=wi;reloading=true;reloadStart=performance.now();msg('Recargando…');
  setTimeout(()=>{const need=ammoCap(idx)-ammoByWeapon[idx];
   const take=training?need:Math.min(need,reserveByWeapon[idx]);
@@ -3295,7 +3307,8 @@ function reload(){if(wi>=12){msg('💣 Las granadas se recargan solas');return;}
 /* ===== MUNICION EN EL SUELO (Leon): cajas repartidas por todo el mapa.
    Al pasar por encima dan un cargador de reserva a cada arma de fuego
    (maximo 4 cargadores de reserva) y recargan el arma en la mano.
-   Reaparecen a los 12 segundos. En entrenamiento no hacen falta. ===== */
+   Leon: una vez cogidas NO vuelven a aparecer en esa partida; solo
+   vuelven al empezar una partida nueva. En entrenamiento no hacen falta. ===== */
 const AMMO_SPOTS=[[-34,-34],[-17,-24],[-34,-8],[-8,-34],[0,-17],[-24,8],[24,8],[-34,24],[0,24],[24,24],[34,34],[-17,34],[12,34],[34,12]];
 const ammoPickups=[];
 (function(){
@@ -3324,7 +3337,7 @@ function updateAmmoPickups(dt){
  if(ammoPickupMap!==currentMap)resetAmmoPickups();
  const now=performance.now();
  for(const pk of ammoPickups){
-  if(pk.taken){pk.timer-=dt;if(pk.timer<=0){pk.taken=false;pk.g.visible=true;}continue;}
+  if(pk.taken)continue; /* cogida = fuera toda la partida, no reaparece */
   pk.g.position.y=pk.baseY+Math.sin(now*.003+pk.phase)*.09;
   pk.g.rotation.y+=dt*.9;
   if(!playing||training)continue;
@@ -3335,7 +3348,7 @@ function updateAmmoPickups(dt){
    reserveByWeapon[i]=Math.min(ammoCap(i)*4,reserveByWeapon[i]+ammoCap(i));
    if(reserveByWeapon[i]>before)gained=true;});
   if(!gained){if(now>pk.msgCd){pk.msgCd=now+3000;msg('🧰 Reserva llena');}continue;}
-  pk.taken=true;pk.timer=12;pk.g.visible=false;
+  pk.taken=true;pk.g.visible=false;
   beep(880,.09,'square',.14);setTimeout(()=>beep(1320,.12,'square',.14),90);
   msg('🧰 ¡Munición recogida! Reserva +1 cargador');
   updateHud();

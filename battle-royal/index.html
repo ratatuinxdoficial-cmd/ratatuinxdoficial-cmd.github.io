@@ -594,9 +594,11 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <p class="playCap">Contra la máquina, al instante</p>
 <button id="fsBtn">⛶ Pantalla completa</button>
 
-<div class="card onlineCard"><h3>🌐 MULTIJUGADOR ONLINE 1 VS 1</h3><div class="row">
+<div class="card onlineCard"><h3>🌐 MULTIJUGADOR ONLINE</h3>
+<div class="row" id="onlineModes"><button id="modeDuel" type="button">⚔️ 1 VS 1</button><button id="modeCoop" type="button">👥 2 CONTRA BOTS</button></div>
+<p id="modeMsg" style="font-weight:800;margin:8px 0 0"></p><div class="row">
 <button id="create">Crear sala</button><input id="code" maxlength="4" placeholder="CÓDIGO" autocomplete="off"><button id="join">Unirse</button></div>
-<p id="roomMsg">Crea una sala y pasa el código a tu amigo, o escribe su código y únete. Sin registrarse.</p></div>
+<p id="roomMsg">Crea una sala y pasa el código a tu amigo, o escribe su código y únete. Sin registrarse. En «2 contra bots» los dos jugáis en el mismo equipo contra los bots rivales: el número de bots lo marca el tamaño de equipo elegido abajo (mínimo 2) y manda el mapa y la dificultad de quien crea la sala.</p></div>
 
 <div class="card"><h3>👥 Equipos varios contra varios</h3><div class="row" id="teams">
 <button data-t="1">1 VS 1</button><button data-t="2">2 VS 2</button><button data-t="3">3 VS 3</button><button data-t="5">5 VS 5</button>
@@ -2673,14 +2675,17 @@ function buildViewGun(wi){while(view.children.length)view.remove(view.children[0
  view.add(muzzle);}
 /* ================= estado ================= */
 let playing=false,online=false,training=false,isHost=false,conn=null,peer=null;
+let coop=false; /* partida cooperativa activa: 2 jugadores contra bots */
+let coopSel=localStorage.getItem('rb_coop')==='1'; /* modo elegido en el menú */
 let myScore=0,opScore=0,hp=120,wi=1,ammo=30,lastShot=0,scoped=false,crouch=false,reloading=false;
 let ammoByWeapon=[12,30,6,5,Infinity,30,36,10,75,3,Infinity,8,2,1]; /* cada casilla guarda su munición, como Fortnite */
 let pos=new THREE.Vector3(0,0,26),velY=0,yaw=0,pitch=0,onGround=true,keys={},joy={x:0,y:0};
 let mySpawnZ=40;
 let op={pos:new THREE.Vector3(0,0,-26),yaw:0,pitch:0,hp:120,maxHp:120,crouch:false,dead:false,moving:false,vel:new THREE.Vector3(),velY:0,airborne:false,speed:0,strafe:0};
 let teamSize=[1,2,3,5].includes(+(localStorage.getItem('rb_team')||3))?+(localStorage.getItem('rb_team')||3):3;
-const targetScore=()=>teamSize>1?10:5;
-const playerSide=()=>online&&!isHost?1:0;
+const targetScore=()=>(coop||teamSize>1)?10:5;
+const coopBotCount=()=>Math.max(2,teamSize);
+const playerSide=()=>coop?0:(online&&!isHost?1:0);
 const extraBots=[];let nextBotId=1;
 function refreshTeamButtons(){document.querySelectorAll('#teams button').forEach(b=>b.classList.toggle('on',+b.dataset.t===teamSize));}
 document.querySelectorAll('#teams button').forEach(b=>b.onclick=()=>{teamSize=+b.dataset.t;localStorage.setItem('rb_team',teamSize);refreshTeamButtons();saveProfile();});
@@ -2716,7 +2721,9 @@ function collide(p){p.x=clamp(p.x,-44.8,44.8);p.z=clamp(p.z,-44.8,44.8); /* peri
   if(dx<dz)p.x=s.x+Math.sign(p.x-s.x||1)*(s.hw+.45);
   else p.z=s.z+Math.sign(p.z-s.z||1)*(s.hd+.45);}}
 function updateHud(){$('myScore').textContent=myScore;$('opScore').textContent=opScore;
- $('opName').textContent=teamSize>1?'EQUIPO RIVAL':(online?(rivalKind==='police'?'POLICÍA':'RIVAL'):(training?'RIVAL':'MÁQUINA'));$('myName').textContent=teamSize>1?'MI EQUIPO':((nameInput.value||'').trim()||'TÚ').toUpperCase();
+ $('opName').textContent=coop?'🤖 BOTS':(teamSize>1?'EQUIPO RIVAL':(online?(rivalKind==='police'?'POLICÍA':'RIVAL'):(training?'RIVAL':'MÁQUINA')));$('myName').textContent=coop?'👥 NOSOTROS':(teamSize>1?'MI EQUIPO':((nameInput.value||'').trim()||'TÚ').toUpperCase());
+ if($('rivalLine')&&$('rivalLine').firstChild)$('rivalLine').firstChild.textContent=coop?'Compañero: ':'Rival: ';
+ if($('radarOp'))$('radarOp').style.background=coop?'#00c2ff':'';
  $('hpT').textContent=Math.max(0,Math.round(hp));
  $('vidaBar').style.width=clamp(hp/maxHp()*100,0,100)+'%';
  $('vidaBar').style.background=hp<30?'linear-gradient(90deg,#ff2244,#ff7a18)':'linear-gradient(90deg,#19d66b,#a6ff5e)';
@@ -2742,9 +2749,9 @@ function setScope(on){scoped=on;$('scopeFx').style.display=on?'block':'none';
  $('bScope').classList.toggle('on',on);
  camera.fov=on?WEAPONS[wi].scopeFov:72;camera.updateProjectionMatrix();}
 function setCrouch(on){crouch=on;$('bCrouch').classList.toggle('on',on);}
-function respawnMe(){hp=maxHp();grenades=2;smokes=1;grenadeT=smokeT=0;updateItems();pos.set(0,0,mySpawnZ);velY=0;yaw=mySpawnZ>0?0:Math.PI;pitch=0;
+function respawnMe(){hp=maxHp();grenades=2;smokes=1;grenadeT=smokeT=0;updateItems();pos.set(coop?(isHost?-4:4):0,0,mySpawnZ);velY=0;yaw=mySpawnZ>0?0:Math.PI;pitch=0;
  if(typeof targetYaw!=='undefined'){targetYaw=yaw;targetPitch=0;}setCrouch(false);}
-function respawnOp(){op.hp=op.maxHp;op.dead=false;op.pos.set(0,0,-mySpawnZ);}
+function respawnOp(){op.hp=op.maxHp;op.dead=false;op.pos.set(coop?(isHost?4:-4):0,0,coop?mySpawnZ:-mySpawnZ);}
 
 function clearTeamBots(){for(const b of extraBots){scene.remove(b.avatar);if(b.dot)b.dot.remove();}extraBots.length=0;}
 function botSpawnPos(side,index){
@@ -2752,8 +2759,9 @@ function botSpawnPos(side,index){
  const z=(side===playerSide()?mySpawnZ:-mySpawnZ)+(index>1?(side===playerSide()?-2.5:2.5):0);
  return new THREE.Vector3(x,0,z);}
 function setupTeamBots(){
- clearTeamBots();if(training||teamSize<=1)return;
- for(const side of[0,1])for(let i=0;i<teamSize-1;i++){
+ clearTeamBots();if(training||(!coop&&teamSize<=1))return;
+ const sides=coop?[[1,coopBotCount()]]:[[0,teamSize-1],[1,teamSize-1]];
+ for(const [side,count] of sides)for(let i=0;i<count;i++){
   const kind=side===0?'police':'rival',avatar=makeAvatar(kind);scene.add(avatar);attachRealModel(avatar,kind);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.62,.78,28),new THREE.MeshBasicMaterial({color:side===playerSide()?0x00c2ff:0xff3b30,transparent:true,opacity:.9,side:THREE.DoubleSide}));
   ring.rotation.x=-Math.PI/2;ring.position.y=.06;avatar.add(ring);
@@ -2770,7 +2778,7 @@ function teamScorePoint(side,byMe){
  if(myScore>=targetScore()||opScore>=targetScore())endGame();}
 function damageTeamBot(b,d,byMe){
  if(!b||b.dead||!playing)return;
- if(online&&!isHost){if(conn&&conn.open)conn.send({t:'botdmg',id:b.id,d});b.hp=Math.max(1,b.hp-d);return;}
+ if(online&&!isHost){if(conn&&conn.open)conn.send({t:'botdmg',id:b.id,d,byMe:!!byMe});b.hp=Math.max(1,b.hp-d);return;}
  b.hp-=d;const hp3=b.pos.clone();hp3.y+=1.35;spawnBlood(hp3,14,null);
  if(b.hp<=0){b.dead=true;b.respawnT=2.6;b.avatar.visible=false;if(b.dot)b.dot.style.display='none';
   msg(b.side===playerSide()?'💀 Han eliminado a un compañero':'💥 Tu equipo elimina a un rival');
@@ -2780,11 +2788,12 @@ function respawnTeamBot(b){b.hp=120;b.dead=false;b.pos.copy(botSpawnPos(b.side,b
 function nearestBotTarget(b){
  let best=null,bestD=1e9;
  const consider=(obj,p,dead)=>{if(dead)return;const d=b.pos.distanceTo(p);if(d<bestD){bestD=d;best={obj,pos:p};}};
- if(b.side===0){consider('guest',op.pos,op.dead);}else{consider('host',pos,hp<=0);}
+ if(coop){consider('host',pos,hp<=0);consider('guest',op.pos,op.dead);}
+ else if(b.side===0){consider('guest',op.pos,op.dead);}else{consider('host',pos,hp<=0);}
  for(const o of extraBots)if(o.side!==b.side)consider(o,o.pos,o.dead);
  return best;}
 function updateTeamBots(dt){
- if(!playing||training||teamSize<=1)return;
+ if(!playing||training||(!coop&&teamSize<=1))return;
  if(online&&!isHost)return; /* el anfitrión simula y sincroniza los bots */
  const D=DIFF[diff];
  for(const b of extraBots){
@@ -2825,7 +2834,10 @@ function updateTeamBots(dt){
     if(Math.random()<hitP){
      if(target.obj==='host')hurt(D.dmg*.72);
      else if(target.obj==='guest'){op.hp-=D.dmg*.72;if(conn&&conn.open)conn.send({t:'dmg',d:D.dmg*.72});
-      if(op.hp<=0&&!op.dead){op.dead=true;kill(true);}}
+      if(op.hp<=0&&!op.dead){op.dead=true;
+       if(coop){opScore++;msg('💀 Los bots han eliminado a tu compañero');updateHud();
+        if(opScore>=targetScore())endGame();}
+       else kill(true);}}
      else damageTeamBot(target.obj,D.dmg*1.15,false);
     }else{end.x+=(Math.random()-.5)*3;end.y+=(Math.random()-.5)*2;end.z+=(Math.random()-.5)*3;}}}}}
 function renderTeamBots(dt){
@@ -2838,21 +2850,22 @@ function renderTeamBots(dt){
    b.dot.style.top=(50+clamp((dx*sn+dz*cs)/46,-1,1)*42)+'%';}
   if(playing&&!b.dead)animateAvatar(b.avatar,dt,b.speed,b.strafe,b.crouch,b.airborne,b.pitch,true);}}
 function start(onlineMode,trainMode){online=onlineMode;training=!!trainMode;playing=true;myScore=opScore=0;clearCorpses();
+ if(!online)coop=false;
  if(!training){PROFILE.games++;saveProfile();}
- mySpawnZ=(online&&!isHost)?-40:40;
- setRivalKind((online&&!isHost)?'police':'rival');policePreview.visible=false;toggleWeapMenu(false);
+ mySpawnZ=coop?40:((online&&!isHost)?-40:40);
+ setRivalKind((coop||(online&&!isHost))?'police':'rival');policePreview.visible=false;toggleWeapMenu(false);
  op.maxHp=120;ammoByWeapon=WEAPONS.map((w,i)=>ammoCap(i));wi=-1;resetCrates();respawnMe();respawnOp();setupTeamBots();setWeapon(clamp(SET.weapon|0,0,WEAPONS.length-1));
  $('lobby').style.display='none';$('end').style.display='none';$('hud').style.display='block';
- updateHud();msg(training?'🎯 Entrenamiento: prueba armas, el rival no dispara y no mueres. Mapa: '+MAPS[currentMap].n:(online?'🌐 ¡Online! ':'🤖 Contra la máquina ('+DIFF[diff].n+'). ')+'Mapa: '+MAPS[currentMap].n+' · '+(teamSize>1?teamSize+' VS '+teamSize+' · Primero a 10':'Primero a 5')) ;}
+ updateHud();msg(training?'🎯 Entrenamiento: prueba armas, el rival no dispara y no mueres. Mapa: '+MAPS[currentMap].n:coop?('👥 ¡2 contra bots! Los dos en el mismo equipo contra '+coopBotCount()+' bots · Mapa: '+MAPS[currentMap].n+' · Primero a 10'):(online?'🌐 ¡Online! ':'🤖 Contra la máquina ('+DIFF[diff].n+'). ')+'Mapa: '+MAPS[currentMap].n+' · '+(teamSize>1?teamSize+' VS '+teamSize+' · Primero a 10':'Primero a 5')) ;}
 function endGame(){playing=false;setScope(false);
  const win=myScore>=targetScore();if(win){coins+=50;PROFILE.wins++;}else PROFILE.losses++;
  saveShop();saveProfile();
- $('endTitle').textContent=win?'🏆 ¡GANASTE!':'💀 PERDISTE';
+ $('endTitle').textContent=coop?(win?'🏆 ¡GANASTEIS CONTRA LOS BOTS!':'🤖 GANAN LOS BOTS'):(win?'🏆 ¡GANASTE!':'💀 PERDISTE');
  $('endText').textContent='Marcador '+myScore+' — '+opScore+(win?' · +50 🪙':'')+' · Monedas: 🪙 '+coins;
  $('hud').style.display='none';$('end').style.display='flex';}
-$('endBtn').onclick=()=>{clearTeamBots();$('end').style.display='none';$('lobby').style.display='block';setRivalKind('rival');
+$('endBtn').onclick=()=>{coop=false;clearTeamBots();$('end').style.display='none';$('lobby').style.display='block';setRivalKind('rival');
  if(conn){try{conn.close();}catch(e){}conn=null;}if(peer){try{peer.destroy();}catch(e){}peer=null;}};
-$('exitBtn').onclick=()=>{playing=false;clearTeamBots();$('hud').style.display='none';$('lobby').style.display='block';setRivalKind('rival');
+$('exitBtn').onclick=()=>{playing=false;coop=false;clearTeamBots();$('hud').style.display='none';$('lobby').style.display='block';setRivalKind('rival');
  if(conn){try{conn.close();}catch(e){}conn=null;}if(peer){try{peer.destroy();}catch(e){}peer=null;}};
 /* Cuerpo del rival al morir: cae al suelo y queda tendido unos segundos
    donde murió, aunque el rival reaparezca en su sitio. */
@@ -2885,7 +2898,8 @@ function kill(me){ /* me=true: mi equipo elimina al líder rival */
  else{opScore++;PROFILE.deaths++;msg('💀 Te han eliminado');}
  saveShop();saveProfile();updateHud();
  if(!training&&(myScore>=targetScore()||opScore>=targetScore())){endGame();return;}
- if(teamSize>1){if(me)respawnOp();else respawnMe();}
+ if(coop){if(!me)respawnMe();}
+ else if(teamSize>1){if(me)respawnOp();else respawnMe();}
  else{respawnMe();respawnOp();}
  updateHud();}
 function hurt(d){if(!playing||training)return;
@@ -3104,7 +3118,7 @@ function updateCrosshairTarget(now){
    if(t>0&&t<maxRange&&t<hitD){
     const q=eye.clone().add(dir.clone().multiplyScalar(t));
     if(q.distanceTo(c)<part.r)hitD=t;}}};
- if(!op.dead)test(op.pos,op.crouch);
+ if(!coop&&!op.dead)test(op.pos,op.crouch);
  for(const b of extraBots)if(b.side!==playerSide()&&!b.dead)test(b.pos,b.crouch);
  const on=hitD<Infinity&&hitD<obstacleDist(eye,dir);
  if(on!==crossOnTarget){crossOnTarget=on;$('cross').classList.toggle('onTarget',on);}}
@@ -3125,7 +3139,7 @@ function knifeSwing(){const now=performance.now();
  for(const b of extraBots){if(b.side===playerSide()||b.dead)continue;
   const v=b.pos.clone().sub(pos);v.y=0;const d=v.length();
   if(d<(wi===10?3.6:2.7)&&d>0&&dir.dot(v.normalize())>.35&&d<knifeBotD){knifeBot=b;knifeBotD=d;}}
- const hit=(!op.dead&&dist<(wi===10?3.6:2.7)&&facing>.35)||!!knifeBot;
+ const hit=(!coop&&!op.dead&&dist<(wi===10?3.6:2.7)&&facing>.35)||!!knifeBot;
  knifeSound(hit);
  if(hit&&knifeBot&&knifeBotD<dist){damageTeamBot(knifeBot,(wi===10?85:55)*(has('dano')?1.2:1),true);
   $('hitmark').style.opacity=1;setTimeout(()=>$('hitmark').style.opacity=0,150);
@@ -3204,7 +3218,7 @@ function shoot(){if(!playing||reloading)return;
     const rel=c.clone().sub(eye),t=rel.dot(dir);
     if(t>0&&t<maxD){const q=eye.clone().add(dir.clone().multiplyScalar(t));
      if(q.distanceTo(c)<part.r&&t<hitD){hitD=t;hitHead=part.head;hitBot=bot;}}}};
-  if(!op.dead)testTarget(op.pos,op.crouch,null);
+  if(!coop&&!op.dead)testTarget(op.pos,op.crouch,null);
   for(const b of extraBots)if(b.side!==playerSide()&&!b.dead)testTarget(b.pos,b.crouch,b);
   const endD=Math.min(hitD,maxD,90);
   tracer(eye.clone().add(dir.clone().multiplyScalar(1.2)),
@@ -3393,7 +3407,7 @@ function explode(p,owner,base,radius,kind){base=base||95;radius=radius||6.5;
  const dmgAt=(target)=>{const d=p.distanceTo(target);
   return d>radius?0:Math.round(base-(d/radius)*base*.86);};
  if(owner==='me'){
-  const oc=op.pos.clone();oc.y+=1.1;const od=op.dead?0:dmgAt(oc);
+  const oc=op.pos.clone();oc.y+=1.1;const od=(coop||op.dead)?0:dmgAt(oc); /* sin fuego amigo en coop */
   const mc0=pos.clone();mc0.y+=1.1;const md0=dmgAt(mc0);
   if(od>0){op.hp-=od;spawnBlood(oc,24,null);updateHud();
    msg('💣 ¡Explosión! Rival '+Math.max(0,Math.round(op.hp))+' ❤️');
@@ -3687,11 +3701,16 @@ const PEER_OPTS={config:{iceServers:[
  {urls:'stun:stun2.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
 let joinTimer=null;
 function setupConn(c){conn=c;
- conn.on('open',()=>{clearTimeout(joinTimer);conn.send({t:'hello',maxHp:maxHp(),map:currentMap,teamSize});start(true);});
+ conn.on('open',()=>{clearTimeout(joinTimer);coop=coopSel;conn.send({t:'hello',maxHp:maxHp(),map:currentMap,teamSize,coop});start(true);});
  conn.on('data',d=>{
   if(d.t==='hello'){op.maxHp=d.maxHp||120;op.hp=op.maxHp;
    if(!isHost){if(typeof d.map==='number')applyMap(d.map);
-    if([1,2,3,5].includes(d.teamSize)&&d.teamSize!==teamSize){teamSize=d.teamSize;refreshTeamButtons();setupTeamBots();}}
+    const hostCoop=!!d.coop;
+    if([1,2,3,5].includes(d.teamSize))teamSize=d.teamSize;
+    if(hostCoop!==coop||true){coop=hostCoop;mySpawnZ=coop?40:-40;
+     setRivalKind('police');respawnMe();respawnOp();setupTeamBots();
+     if(coop)msg('👥 ¡2 contra bots! Los dos en el mismo equipo contra '+coopBotCount()+' bots · Primero a 10');}
+    refreshTeamButtons();}
    updateHud();}
   if(d.t==='state'){op.pos.set(d.x,d.y,d.z);op.yaw=d.yaw;op.pitch=d.pitch||0;op.crouch=d.crouch;
    op.dead=d.dead;op.moving=d.moving;op.speed=d.speed||0;op.strafe=d.strafe||0;op.airborne=!!d.airborne;
@@ -3700,9 +3719,12 @@ function setupConn(c){conn=c;
    d.bots.forEach((sb,i)=>{const b=extraBots[i];if(!b)return;b.id=sb.id;b.side=sb.side;
     b.pos.set(sb.x,sb.y,sb.z);b.yaw=sb.yaw;b.hp=sb.hp;b.dead=sb.dead;b.speed=sb.speed;b.strafe=sb.strafe;
     b.crouch=sb.crouch;b.airborne=sb.airborne;});
-   if(typeof d.myScore==='number'){myScore=d.opScore;opScore=d.myScore;updateHud();
+   if(typeof d.myScore==='number'){if(coop){myScore=d.myScore;opScore=d.opScore;}else{myScore=d.opScore;opScore=d.myScore;}updateHud();
     if(playing&&(myScore>=targetScore()||opScore>=targetScore()))endGame();}}
-  if(d.t==='botdmg'&&isHost){const b=extraBots.find(x=>x.id===d.id);if(b)damageTeamBot(b,d.d,false);}
+  if(d.t==='botdmg'&&isHost){const b=extraBots.find(x=>x.id===d.id);
+   if(b){const wasDead=b.dead;damageTeamBot(b,d.d,false);
+    if(coop&&d.byMe&&!wasDead&&b.dead&&conn&&conn.open)conn.send({t:'coin',n:10});}}
+  if(d.t==='coin'){coins+=(d.n||10);PROFILE.kills++;saveShop();saveProfile();updateHud();}
   if(d.t==='crate'){const sol=destructCrates.find(x=>x.crate.id===d.id);
    if(sol&&typeof d.hp==='number'&&d.hp<sol.crate.hp)
     damageCrate(sol,sol.crate.hp-d.hp,new THREE.Vector3(sol.x,(sol.base||0)+.9,sol.z),null,true);}
@@ -3711,9 +3733,14 @@ function setupConn(c){conn=c;
   if(d.t==='throw')throwItem(d.kind,true,new THREE.Vector3(d.x,d.y,d.z),
    new THREE.Vector3(d.vx,d.vy,d.vz));
   if(d.t==='rocket')launchRocket(new THREE.Vector3(d.x,d.y,d.z),new THREE.Vector3(d.vx,d.vy,d.vz),true);
-  if(d.t==='died'){op.dead=true;kill(true);}});
+  if(d.t==='died'){const alreadyCounted=op.dead;op.dead=true;
+   if(coop){/* si un bot ya contó la baja del invitado, no duplicar */
+    if(!(isHost&&alreadyCounted))opScore++;
+    msg('💀 Los bots han eliminado a tu compañero');updateHud();
+    if(opScore>=targetScore())endGame();}
+   else kill(true);}});
  conn.on('error',()=>{if(!playing)$('roomMsg').textContent='No se pudo conectar. Revisa el código y prueba otra vez.';});
- conn.on('close',()=>{if(playing)msg('⚠️ Rival desconectado');});}
+ conn.on('close',()=>{if(playing)msg(coop?'⚠️ Tu compañero se ha desconectado':'⚠️ Rival desconectado');});}
 function createRoom(attempt){attempt=attempt||0;
  const code=Array.from({length:4},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
  isHost=true;$('roomMsg').textContent='Creando sala…';
@@ -3723,6 +3750,15 @@ function createRoom(attempt){attempt=attempt||0;
  peer.on('connection',setupConn);
  peer.on('error',e=>{if(e.type==='unavailable-id'&&attempt<3)createRoom(attempt+1);
   else $('roomMsg').textContent='Error al crear la sala ('+e.type+'). Prueba otra vez.';});}
+function refreshModeButtons(){
+ $('modeDuel').classList.toggle('on',!coopSel);
+ $('modeCoop').classList.toggle('on',coopSel);
+ $('modeMsg').textContent=coopSel
+  ?'👥 Tú y tu amigo en el mismo equipo contra los bots. Crea la sala o únete con su código.'
+  :'⚔️ Duelo contra tu amigo (con bots de equipo si eliges 2 VS 2 o más).';}
+$('modeDuel').onclick=()=>{coopSel=false;localStorage.setItem('rb_coop','0');refreshModeButtons();};
+$('modeCoop').onclick=()=>{coopSel=true;localStorage.setItem('rb_coop','1');refreshModeButtons();};
+refreshModeButtons();
 $('create').onclick=()=>{goFullscreen(true);createRoom(0);};
 $('join').onclick=()=>{
  const code=$('code').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -3867,7 +3903,7 @@ function loop(){requestAnimationFrame(loop);const rawDt=clock.getDelta();let dt=
   if(online&&conn&&conn.open){sendT+=dt;
    if(sendT>.066){sendT=0;conn.send({t:'state',x:pos.x,y:pos.y,z:pos.z,yaw:Math.atan2(-Math.sin(yaw),-Math.cos(yaw)),
     crouch,dead:hp<=0,moving,hp,pitch,speed:speedNow,strafe:mx,airborne:!onGround});
-    if(isHost&&teamSize>1)conn.send({t:'bots',myScore,opScore,bots:extraBots.map(b=>({id:b.id,side:b.side,
+    if(isHost&&(teamSize>1||coop))conn.send({t:'bots',myScore,opScore,bots:extraBots.map(b=>({id:b.id,side:b.side,
      x:b.pos.x,y:b.pos.y,z:b.pos.z,yaw:b.yaw,hp:b.hp,dead:b.dead,speed:b.speed,strafe:b.strafe,
      crouch:b.crouch,airborne:b.airborne}))});}}
   {if(!opVis)opVis=op.pos.clone();

@@ -598,14 +598,14 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <button id="fsBtn">⛶ Pantalla completa</button>
 
 <div class="card onlineCard"><h3>🌐 MULTIJUGADOR ONLINE</h3>
-<div class="row" id="onlineModes"><button id="modeDuel" type="button">⚔️ 1 VS 1</button><button id="modeCoop" type="button">👥 2 CONTRA BOTS</button></div>
+<div class="row" id="onlineModes"><button id="modeDuel" type="button">⚔️ 1 VS 1</button><button id="modeCoop" type="button">👥 EQUIPO CONTRA BOTS</button></div>
 <p id="modeMsg" style="font-weight:800;margin:8px 0 0"></p><div class="row">
 <button id="create">Crear sala</button><input id="code" maxlength="4" placeholder="CÓDIGO" autocomplete="off"><button id="join">Unirse</button></div>
 <p id="roomMsg">Crea una sala y pasa el código a tu amigo, o escribe su código y únete. Sin registrarse. En «2 contra bots» los dos jugáis en el mismo equipo contra los bots rivales: el número de bots lo marca el tamaño de equipo elegido abajo (mínimo 2) y manda el mapa y la dificultad de quien crea la sala.</p></div>
 
-<div class="card"><h3>👥 Equipos varios contra varios</h3><div class="row" id="teams">
+<div class="card"><h3>👥 Equipo contra bots</h3><div class="row" id="teams">
 <button data-t="1">1 VS 1</button><button data-t="2">2 VS 2</button><button data-t="3">3 VS 3</button><button data-t="5">5 VS 5</button>
-</div><p style="font-weight:800;margin:10px 0 0">Los huecos los llenan bots de tu equipo y del rival. En online, cada jugador lidera su equipo con bots sincronizados. En equipos gana el primero a 10 eliminaciones.</p></div>
+</div><p style="font-weight:800;margin:10px 0 0">Tu equipo de bots contra los bots rivales: elige 2 VS 2, 3 VS 3 o 5 VS 5 y juega al instante, sin esperar a nadie. En online, cada jugador lidera su equipo con bots sincronizados. En equipos gana el primero a 10 eliminaciones.</p><div class="row"><button id="teamPlay" type="button">▶ EQUIPO CONTRA BOTS</button></div></div>
 
 <div class="card"><h3>🎯 Modo entrenamiento</h3><div class="row"><button id="train">🎯 ENTRENAR</button></div><p style="font-weight:800;margin:10px 0 0">Rival de práctica que se mueve sin disparar, munición infinita y sin morir. Prueba todas las armas y mapas.</p></div>
 
@@ -2916,7 +2916,7 @@ function botSpawnPos(side,index){
  return new THREE.Vector3(x,0,z);}
 function setupTeamBots(){
  clearTeamBots();if(training||(!coop&&teamSize<=1))return;
- const sides=coop?[[1,coopBotCount()]]:[[0,teamSize-1],[1,teamSize-1]];
+ const sides=coop?[[0,Math.max(0,teamSize-2)],[1,coopBotCount()]]:[[0,teamSize-1],[1,teamSize-1]]; /* equipo contra bots: bots companeros rellenan tu equipo (Leon) */
  for(const [side,count] of sides)for(let i=0;i<count;i++){
   const kind=side===0?'police':'rival',avatar=makeAvatar(kind);scene.add(avatar);attachRealModel(avatar,kind);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.62,.78,28),new THREE.MeshBasicMaterial({color:side===playerSide()?0x00c2ff:0xff3b30,transparent:true,opacity:.9,side:THREE.DoubleSide}));
@@ -2944,7 +2944,7 @@ function respawnTeamBot(b){b.hp=120;b.dead=false;b.pos.copy(botSpawnPos(b.side,b
 function nearestBotTarget(b){
  let best=null,bestD=1e9;
  const consider=(obj,p,dead)=>{if(dead)return;const d=b.pos.distanceTo(p);if(d<bestD){bestD=d;best={obj,pos:p};}};
- if(coop){consider('host',pos,hp<=0);consider('guest',op.pos,op.dead);}
+ if(coop){if(b.side===1){consider('host',pos,hp<=0);consider('guest',op.pos,op.dead);}} /* bots companeros solo atacan a bots rivales */
  else if(b.side===0){consider('guest',op.pos,op.dead);}else{consider('host',pos,hp<=0);}
  for(const o of extraBots)if(o.side!==b.side)consider(o,o.pos,o.dead);
  return best;}
@@ -3012,7 +3012,7 @@ function start(onlineMode,trainMode){online=onlineMode;training=!!trainMode;play
  setRivalKind((coop||(online&&!isHost))?'police':'rival');policePreview.visible=false;toggleWeapMenu(false);
  op.maxHp=120;resetAmmo();wi=-1;resetCrates();respawnMe();respawnOp();setupTeamBots();setWeapon(clamp(SET.weapon|0,0,WEAPONS.length-1));
  $('lobby').style.display='none';$('end').style.display='none';$('hud').style.display='block';
- updateHud();msg(training?'🎯 Entrenamiento: prueba armas, el rival no dispara y no mueres. Mapa: '+MAPS[currentMap].n:coop?('👥 ¡2 contra bots! Los dos en el mismo equipo contra '+coopBotCount()+' bots · Mapa: '+MAPS[currentMap].n+' · Primero a 10'):(online?'🌐 ¡Online! ':'🤖 Contra la máquina ('+DIFF[diff].n+'). ')+'Mapa: '+MAPS[currentMap].n+' · '+(teamSize>1?teamSize+' VS '+teamSize+' · Primero a 10':'Primero a 5')) ;}
+ updateHud();msg(training?'🎯 Entrenamiento: prueba armas, el rival no dispara y no mueres. Mapa: '+MAPS[currentMap].n:coop?('👥 ¡Equipo contra bots! Vosotros dos'+(teamSize>2?' y '+(teamSize-2)+' bots compañeros':'')+' contra '+coopBotCount()+' bots · Mapa: '+MAPS[currentMap].n+' · Primero a 10'):(online?'🌐 ¡Online! ':'🤖 Contra la máquina ('+DIFF[diff].n+'). ')+'Mapa: '+MAPS[currentMap].n+' · '+(teamSize>1?teamSize+' VS '+teamSize+' · Primero a 10':'Primero a 5')) ;}
 function endGame(){playing=false;setScope(false);
  const win=myScore>=targetScore();if(win){coins+=50;PROFILE.wins++;}else PROFILE.losses++;
  saveShop();saveProfile();
@@ -3934,7 +3934,7 @@ function setupConn(c){conn=c;
     if([1,2,3,5].includes(d.teamSize))teamSize=d.teamSize;
     if(hostCoop!==coop||true){coop=hostCoop;mySpawnZ=coop?40:-40;
      setRivalKind('police');respawnMe();respawnOp();setupTeamBots();
-     if(coop)msg('👥 ¡2 contra bots! Los dos en el mismo equipo contra '+coopBotCount()+' bots · Primero a 10');}
+     if(coop)msg('👥 ¡Equipo contra bots! Contra '+coopBotCount()+' bots · Primero a 10');}
     refreshTeamButtons();}
    updateHud();}
   if(d.t==='state'){op.pos.set(d.x,d.y,d.z);op.yaw=d.yaw;op.pitch=d.pitch||0;op.crouch=d.crouch;
@@ -3979,7 +3979,7 @@ function refreshModeButtons(){
  $('modeDuel').classList.toggle('on',!coopSel);
  $('modeCoop').classList.toggle('on',coopSel);
  $('modeMsg').textContent=coopSel
-  ?'👥 Tú y tu amigo en el mismo equipo contra los bots. Crea la sala o únete con su código.'
+  ?'👥 Equipo contra bots: tú y tu amigo, con bots compañeros rellenando vuestro equipo, contra los bots rivales. Crea la sala o únete con su código.'
   :'⚔️ Duelo contra tu amigo (con bots de equipo si eliges 2 VS 2 o más).';}
 $('modeDuel').onclick=()=>{coopSel=false;localStorage.setItem('rb_coop','0');refreshModeButtons();};
 $('modeCoop').onclick=()=>{coopSel=true;localStorage.setItem('rb_coop','1');refreshModeButtons();};
@@ -4017,7 +4017,7 @@ $('fsBtn').onclick=()=>goFullscreen(false);
 $('fsHud').addEventListener('pointerdown',e=>{e.stopPropagation();});
 $('fsHud').onclick=e=>{e.stopPropagation();goFullscreen(false);};
 document.addEventListener('fullscreenchange',()=>{fitViewport();setTimeout(fitViewport,80);setTimeout(fitViewport,300);});
-$('play').onclick=()=>{goFullscreen(true);start(false);};$('train').onclick=()=>{goFullscreen(true);start(false,true);};
+$('play').onclick=()=>{goFullscreen(true);start(false);};$('teamPlay').onclick=()=>{if(teamSize<=1){teamSize=3;localStorage.setItem('rb_team',3);refreshTeamButtons();}goFullscreen(true);start(false);};$('train').onclick=()=>{goFullscreen(true);start(false,true);};
 /* ================= bucle ================= */
 buildViewGun(1);
 const clock=new THREE.Clock();let walkT=0,opWalkT=0;

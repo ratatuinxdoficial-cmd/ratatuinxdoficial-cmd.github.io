@@ -565,7 +565,7 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <p class="sub">Policía contra rival: armas, francotirador y rampas para disparar desde arriba. Primero a 5 eliminaciones gana.</p>
 <div class="pills"><span class="p1">🎯 FRANCOTIRADOR</span><span class="p2">▲ RAMPAS</span><span class="p3">🌐 ONLINE POR CÓDIGO</span></div>
 
-<div class="secT">Tu nombre</div>
+<div class="secT">✏️ Tu nombre personalizado · se ve arriba en online</div>
 <input id="playerName" maxlength="16" value="Leon" autocomplete="off">
 
 <div class="secT">Mapa</div>
@@ -2344,9 +2344,28 @@ function makeAvatar(kind){
  gripHand(0,-.10,.52,-.1);
  g.userData={legL,legR,armL,armR,upper,head,gun,grip,blob,kind,seed:Math.random()*20,phase:Math.random()*6,crouchAmt:0,crouchVel:0,lean:0,flinch:0,amp:0,spd:0,airAmt:0,land:0,turn:0,accel:0};
  return g;}
-let rival=makeAvatar('rival'),rivalKind='rival';scene.add(rival);
+/* NOMBRE ARRIBA (Leon): nombre personalizado flotando sobre la cabeza.
+   Cada bot tiene su nombre propio; en online se ve el nombre que cada
+   jugador haya escrito en «Tu nombre personalizado». */
+const BOT_NAMES_RIVAL=['RIVAL · BRAVO','RIVAL · LOBO','RIVAL · TORO','RIVAL · ZORRO','RIVAL · HALCÓN'];
+const BOT_NAMES_MATE=['ALIADO · ÁGUILA','ALIADO · TIGRE','ALIADO · LEÓN','ALIADO · PUMA','ALIADO · LINCE'];
+function nameTagTex(text,color){return canvasTex(512,128,(g,w,h)=>{
+ g.fillStyle='rgba(10,6,25,.74)';g.beginPath();g.roundRect(6,18,w-12,h-36,34);g.fill();
+ g.strokeStyle=color;g.lineWidth=5;g.stroke();
+ let fs=58;g.textAlign='center';g.textBaseline='middle';
+ do{g.font='1000 '+fs+'px Trebuchet MS,sans-serif';fs-=4;}while(g.measureText(text).width>w-56&&fs>20);
+ g.shadowColor=color;g.shadowBlur=16;g.fillStyle='#fff';g.fillText(text,w/2,h/2+2);});}
+function addNameTag(av,text,color){if(!av)return;
+ if(av.userData.nameTag)av.remove(av.userData.nameTag);
+ const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTagTex(text,color),transparent:true,depthWrite:false}));
+ tag.scale.set(2.5,.62,1);tag.position.y=2.32;tag.userData.keepVisible=true;
+ av.add(tag);av.userData.nameTag=tag;av.userData.nameText=text;}
+function myPlayerName(){const el=document.getElementById('playerName');
+ const n=((el&&el.value)||localStorage.getItem('rb_name')||'Leon').trim();
+ return (n||'Leon').slice(0,16).toUpperCase();}
+let rival=makeAvatar('rival'),rivalKind='rival';scene.add(rival);addNameTag(rival,'RIVAL · BRAVO','#ff7a1a');
 let policePreview=makeAvatar('police');scene.add(policePreview); /* menú: policía y rival */
-function setRivalKind(k){if(k===rivalKind)return;rivalKind=k;scene.remove(rival);rival=makeAvatar(k);scene.add(rival);attachRealModel(rival,k);}
+function setRivalKind(k){if(k===rivalKind)return;rivalKind=k;scene.remove(rival);rival=makeAvatar(k);scene.add(rival);addNameTag(rival,'RIVAL · BRAVO','#ff7a1a');attachRealModel(rival,k);}
 /* Modelos libres CC0 (Mint): SWAT policia y fuerzas especiales rival, PBR realista.
    Sustituyen al muneco procedural cuando cargan; si fallan, queda el procedural. */
 const gltfLoader=new GLTFLoader(),modelCache={};
@@ -2453,7 +2472,7 @@ function attachRealModel(av,kind){
   av.userData.glb=holder;
   /* oculta el muneco procedural, deja solo el rifle entre las manos */
   const gun=av.userData.gun;
-  av.children.slice().forEach(ch=>{if(ch!==holder&&ch!==av.userData.upper&&ch!==av.userData.blob)ch.visible=false;});
+  av.children.slice().forEach(ch=>{if(ch!==holder&&ch!==av.userData.upper&&ch!==av.userData.blob&&!ch.userData.keepVisible)ch.visible=false;});
   if(av.userData.upper)av.userData.upper.children.slice().forEach(ch=>{if(ch!==gun&&ch!==av.userData.grip)ch.visible=false;});
    if(av.userData.grip)av.userData.grip.visible=true;
  }).catch(()=>{});}
@@ -2836,7 +2855,7 @@ let ammoByWeapon=[12,30,6,5,Infinity,30,36,10,75,3,Infinity,8,2,1]; /* cargador 
 let reserveByWeapon=[24,60,12,10,Infinity,60,72,20,150,6,Infinity,16,0,0]; /* reserva FINITA: se acaba y hay que recoger municion del suelo (Leon) */
 function resetAmmo(){ammoByWeapon=WEAPONS.map((w,i)=>ammoCap(i));reserveByWeapon=WEAPONS.map((w,i)=>ammoCap(i)===Infinity?Infinity:(i>=12?0:ammoCap(i)*2));if(typeof resetAmmoPickups==='function')resetAmmoPickups();}
 let pos=new THREE.Vector3(0,0,26),velY=0,yaw=0,pitch=0,onGround=true,keys={},joy={x:0,y:0};
-let mySpawnZ=40;
+let mySpawnZ=40;let opNameOnline=''; /* nombre personalizado del otro jugador online */
 let op={pos:new THREE.Vector3(0,0,-26),yaw:0,pitch:0,hp:120,maxHp:120,crouch:false,dead:false,moving:false,vel:new THREE.Vector3(),velY:0,airborne:false,speed:0,strafe:0};
 let teamSize=[1,2,3,5].includes(+(localStorage.getItem('rb_team')||3))?+(localStorage.getItem('rb_team')||3):3;
 const targetScore=()=>(coop||teamSize>1)?10:5;
@@ -2907,12 +2926,24 @@ function setScope(on){scoped=on;$('scopeFx').style.display=on?'block':'none';
 function setCrouch(on){crouch=on;$('bCrouch').classList.toggle('on',on);}
 function respawnMe(){hp=maxHp(); /* Leon: morir no devuelve municion, se acaba en la partida */grenades=2;smokes=1;grenadeT=smokeT=0;updateItems();pos.set(coop?(isHost?-4:4):0,0,mySpawnZ);velY=0;yaw=mySpawnZ>0?0:Math.PI;pitch=0;
  if(typeof targetYaw!=='undefined'){targetYaw=yaw;targetPitch=0;}setCrouch(false);}
-function respawnOp(){op.hp=op.maxHp;op.dead=false;op.pos.set(coop?(isHost?4:-4):0,0,coop?mySpawnZ:-mySpawnZ);}
+let opSpawnSite=0;
+function respawnOp(){op.hp=op.maxHp;op.dead=false;
+ if(coop){op.pos.set(isHost?4:-4,0,mySpawnZ);return;}
+ if(online){op.pos.set(0,0,-mySpawnZ);return;}
+ /* Leon: el bot, al morir, reaparece en OTRO sitio: alterna entre dos
+    sitios distintos (en el Mapa L los dos en la pata vertical). */
+ const xs=currentMap===12?[-24,-8]:[-18,18];
+ op.pos.set(xs[opSpawnSite%2],0,-mySpawnZ);opSpawnSite^=1;
+ collide(op.pos);op.pos.y=groundH(op.pos.x,op.pos.z,0);}
 
 function clearTeamBots(){for(const b of extraBots){scene.remove(b.avatar);if(b.dot)b.dot.remove();}extraBots.length=0;}
-function botSpawnPos(side,index){
- const xs=(currentMap===12&&side===1)?[-22,-15,-8,-1]:[-14,-7,7,14],x=xs[index%xs.length];
- const z=(side===playerSide()?mySpawnZ:-mySpawnZ)+(index>1?(side===playerSide()?-2.5:2.5):0);
+function botSpawnPos(side,index,site){
+ let z=(side===playerSide()?mySpawnZ:-mySpawnZ)+(index>1?(side===playerSide()?-2.5:2.5):0);
+ const xs=(currentMap===12&&z<0)?[-22,-15,-8,-1]:[-14,-7,7,14];let x=xs[index%xs.length];
+ if(site){/* Leon: al morir reaparece en OTRO sitio, alternando entre dos
+    sitios distintos (lado contrario y mas hacia el centro; en el Mapa L
+    el sitio B sigue en la pata vertical, nunca en la manzana). */
+  x=(currentMap===12&&z<0)?x-7:-x;z-=Math.sign(z)*7;}
  return new THREE.Vector3(x,0,z);}
 function setupTeamBots(){
  clearTeamBots();if(training||(!coop&&teamSize<=1))return;
@@ -2923,9 +2954,11 @@ function setupTeamBots(){
   ring.rotation.x=-Math.PI/2;ring.position.y=.06;avatar.add(ring);
   const dot=document.createElement('div');dot.className='radarDot';
   dot.style.background=side===playerSide()?'#00c2ff':'#ff3b30';$('radar').appendChild(dot);
-  const b={id:nextBotId++,side,index:i,avatar,dot,pos:botSpawnPos(side,i),vel:new THREE.Vector3(),
+  const mate=side===playerSide();
+  addNameTag(avatar,mate?BOT_NAMES_MATE[i%BOT_NAMES_MATE.length]:BOT_NAMES_RIVAL[i%BOT_NAMES_RIVAL.length],mate?'#00c2ff':'#ff7a1a');
+  const b={id:nextBotId++,side,index:i,avatar,dot,pos:botSpawnPos(side,i,0),vel:new THREE.Vector3(),
    yaw:side===playerSide()?(mySpawnZ>0?0:Math.PI):(mySpawnZ>0?Math.PI:0),pitch:0,hp:120,dead:false,
-   respawnT:0,shotT:1+Math.random()*1.4,strafeDir:Math.random()<.5?-1:1,strafeT:Math.random()*2,
+   respawnT:0,spawnSite:0,shotT:1+Math.random()*1.4,strafeDir:Math.random()<.5?-1:1,strafeT:Math.random()*2,
    speed:0,strafe:0,crouch:false,airborne:false,velY:0,lane:[-18,18,-9][i%3]};
   b.pos.y=groundH(b.pos.x,b.pos.z,0);extraBots.push(b);}}
 function teamScorePoint(side,byMe){
@@ -2939,8 +2972,12 @@ function damageTeamBot(b,d,byMe){
  if(b.hp<=0){b.dead=true;b.respawnT=2.6;b.avatar.visible=false;if(b.dot)b.dot.style.display='none';
   msg(b.side===playerSide()?'💀 Han eliminado a un compañero':'💥 Tu equipo elimina a un rival');
   teamScorePoint(1-b.side,byMe);}}
-function respawnTeamBot(b){b.hp=120;b.dead=false;b.pos.copy(botSpawnPos(b.side,b.index));
- b.pos.y=groundH(b.pos.x,b.pos.z,0);b.vel.set(0,0,0);b.avatar.visible=true;if(b.dot)b.dot.style.display='block';}
+function respawnTeamBot(b){b.hp=120;b.dead=false;
+ b.spawnSite=b.spawnSite?0:1; /* cada muerte, el otro de los dos sitios */
+ b.pos.copy(botSpawnPos(b.side,b.index,b.spawnSite));collide(b.pos);
+ b.pos.y=groundH(b.pos.x,b.pos.z,0);b.vel.set(0,0,0);
+ b.yaw=b.side===playerSide()?(mySpawnZ>0?0:Math.PI):(mySpawnZ>0?Math.PI:0);
+ b.avatar.visible=true;if(b.dot)b.dot.style.display='block';}
 function nearestBotTarget(b){
  let best=null,bestD=1e9;
  const consider=(obj,p,dead)=>{if(dead)return;const d=b.pos.distanceTo(p);if(d<bestD){bestD=d;best={obj,pos:p};}};
@@ -3009,8 +3046,8 @@ function start(onlineMode,trainMode){online=onlineMode;training=!!trainMode;play
  if(!online)coop=false;
  if(!training){PROFILE.games++;saveProfile();}
  mySpawnZ=coop?40:((online&&!isHost)?-40:40);
- setRivalKind((coop||(online&&!isHost))?'police':'rival');policePreview.visible=false;toggleWeapMenu(false);
- op.maxHp=120;resetAmmo();wi=-1;resetCrates();respawnMe();respawnOp();setupTeamBots();setWeapon(clamp(SET.weapon|0,0,WEAPONS.length-1));
+ setRivalKind((coop||(online&&!isHost))?'police':'rival');policePreview.visible=false;toggleWeapMenu(false);addNameTag(rival,online?(opNameOnline||(coop?'COMPAÑERO':'RIVAL')):(coop?'COMPAÑERO':'RIVAL · BRAVO'),coop?'#00c2ff':'#ff7a1a');
+ op.maxHp=120;resetAmmo();wi=-1;resetCrates();opSpawnSite=0;respawnMe();respawnOp();setupTeamBots();setWeapon(clamp(SET.weapon|0,0,WEAPONS.length-1));
  $('lobby').style.display='none';$('end').style.display='none';$('hud').style.display='block';
  updateHud();msg(training?'🎯 Entrenamiento: prueba armas, el rival no dispara y no mueres. Mapa: '+MAPS[currentMap].n:coop?('👥 ¡Equipo contra bots! Vosotros dos'+(teamSize>2?' y '+(teamSize-2)+' bots compañeros':'')+' contra '+coopBotCount()+' bots · Mapa: '+MAPS[currentMap].n+' · Primero a 10'):(online?'🌐 ¡Online! ':'🤖 Contra la máquina ('+DIFF[diff].n+'). ')+'Mapa: '+MAPS[currentMap].n+' · '+(teamSize>1?teamSize+' VS '+teamSize+' · Primero a 10':'Primero a 5')) ;}
 function endGame(){playing=false;setScope(false);
@@ -3029,7 +3066,7 @@ const corpses=[];
 function dropCorpse(avatar,p,yaw){
  try{
   const m=avatar.clone(true);
-  const junk=[];m.traverse(o=>{if(o.isMesh&&o.geometry&&(o.geometry.type==='RingGeometry'||(o.geometry.type==='PlaneGeometry'&&o.position.y<.1)))junk.push(o);});
+  const junk=[];m.traverse(o=>{if(o.isSprite||(o.isMesh&&o.geometry&&(o.geometry.type==='RingGeometry'||(o.geometry.type==='PlaneGeometry'&&o.position.y<.1))))junk.push(o);});
   junk.forEach(o=>{if(o.parent)o.parent.remove(o);});
   m.position.copy(p);m.position.y=groundH(p.x,p.z,p.y);
   m.rotation.order='YXZ';m.rotation.set(0,yaw,0);m.visible=true;
@@ -3926,7 +3963,7 @@ const PEER_OPTS={config:{iceServers:[
  {urls:'stun:stun2.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
 let joinTimer=null;
 function setupConn(c){conn=c;
- conn.on('open',()=>{clearTimeout(joinTimer);coop=coopSel;conn.send({t:'hello',maxHp:maxHp(),map:currentMap,teamSize,coop});start(true);});
+ conn.on('open',()=>{clearTimeout(joinTimer);coop=coopSel;conn.send({t:'hello',maxHp:maxHp(),map:currentMap,teamSize,coop,name:myPlayerName()});start(true);});
  conn.on('data',d=>{
   if(d.t==='hello'){op.maxHp=d.maxHp||120;op.hp=op.maxHp;
    if(!isHost){if(typeof d.map==='number')applyMap(d.map);
@@ -3936,6 +3973,7 @@ function setupConn(c){conn=c;
      setRivalKind('police');respawnMe();respawnOp();setupTeamBots();
      if(coop)msg('👥 ¡Equipo contra bots! Contra '+coopBotCount()+' bots · Primero a 10');}
     refreshTeamButtons();}
+   if(d.name){opNameOnline=String(d.name).slice(0,16).toUpperCase();addNameTag(rival,opNameOnline,coop?'#00c2ff':'#ff7a1a');}
    updateHud();}
   if(d.t==='state'){op.pos.set(d.x,d.y,d.z);op.yaw=d.yaw;op.pitch=d.pitch||0;op.crouch=d.crouch;
    op.dead=d.dead;op.moving=d.moving;op.speed=d.speed||0;op.strafe=d.strafe||0;op.airborne=!!d.airborne;

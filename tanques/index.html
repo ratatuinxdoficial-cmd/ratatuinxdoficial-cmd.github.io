@@ -21,7 +21,7 @@ header{text-align:center;padding:4px 0 8px}
 canvas{display:block;width:100%;aspect-ratio:1/1;background:#000;border:3px solid #ff2d95;border-radius:14px;box-shadow:0 0 0 3px rgba(25,227,255,.35),0 18px 50px rgba(0,0,0,.55);touch-action:none}
 .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,0,18,.72);border-radius:14px;text-align:center;z-index:5}
 .overlay[hidden]{display:none}
-.panel{max-width:520px;width:100%;background:rgba(16,6,44,.94);border:2px solid #19e3ff;border-radius:20px;padding:20px 18px;box-shadow:0 0 34px rgba(255,45,149,.45)}
+.panel{max-width:520px;width:100%;max-height:100%;overflow-y:auto;background:rgba(16,6,44,.94);border:2px solid #19e3ff;border-radius:20px;padding:20px 18px;box-shadow:0 0 34px rgba(255,45,149,.45)}
 .panel h1{margin:0 0 8px;font-size:clamp(28px,7vw,44px);line-height:1.02}
 .panel p{margin:8px 0;line-height:1.45;opacity:.95}
 .bigbtn{display:inline-block;margin-top:12px;border:0;cursor:pointer;border-radius:999px;padding:15px 30px;font-size:20px;font-weight:1000;color:#fff;background:linear-gradient(90deg,#ff2d95,#ff8a00);box-shadow:0 8px 24px rgba(255,45,149,.45)}
@@ -31,6 +31,11 @@ canvas{display:block;width:100%;aspect-ratio:1/1;background:#000;border:3px soli
 .chip.on{border-color:#ffe45e;background:rgba(255,228,94,.18);color:#ffe45e}
 select{background:#1b0b45;color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:9px 12px;font-weight:900;font-size:15px}
 .keys{font-size:13px;opacity:.85}
+.mp{margin-top:16px;border-top:1px solid rgba(255,255,255,.22);padding-top:14px}
+.mp h2{margin:0 0 4px;font-size:21px}
+.mp input{width:118px;text-transform:uppercase;text-align:center;letter-spacing:.18em;background:#1b0b45;color:#ffe45e;border:2px solid rgba(255,255,255,.4);border-radius:999px;padding:10px 8px;font-weight:1000;font-size:17px}
+#roomMsg{font-weight:800;line-height:1.45}
+#roomMsg b{font-size:28px;letter-spacing:.22em;color:#ffd166}
 .controls{display:flex;justify-content:space-between;align-items:center;gap:14px;width:min(96vw,624px);margin:14px auto 0;user-select:none;-webkit-user-select:none}
 .dpad{display:grid;grid-template-columns:58px 58px 58px;grid-template-rows:58px 58px 58px;gap:5px}
 .dpad button,.fire{border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.10);color:#fff;font-weight:1000;touch-action:none;cursor:pointer}
@@ -79,7 +84,17 @@ a.tool{text-decoration:none}
           <select id="levelSel" aria-label="Elegir nivel"></select>
         </label>
       </div>
-      <button class="bigbtn" id="startBtn" type="button">▶ JUGAR</button>
+      <button class="bigbtn" id="startBtn" type="button">▶ JUGAR SOLO</button>
+      <div class="mp">
+        <h2>👥 2 jugadores online</h2>
+        <p>Defended el Águila juntos, cada uno en su móvil. Quien crea la sala elige nivel y dificultad.</p>
+        <div class="row">
+          <button class="chip" id="createRoom" type="button">🏠 Crear sala</button>
+          <input id="roomCode" maxlength="4" placeholder="CÓDIGO" autocomplete="off" aria-label="Código de sala">
+          <button class="chip" id="joinRoom" type="button">🚪 Unirse</button>
+        </div>
+        <p id="roomMsg">Crea una sala y pasa el código a tu amigo, o escribe su código y únete. Sin registrarse.</p>
+      </div>
       <p class="keys">Móvil: cruceta + botón FUEGO · Ordenador: flechas/WASD + espacio · P pausa</p>
     </div>
   </div>
@@ -111,6 +126,7 @@ a.tool{text-decoration:none}
 </div>
 </div>
 
+<script src="vendor/peerjs.min.js"></script>
 <script>
 "use strict";
 if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
@@ -152,8 +168,8 @@ function mapFor(level){
 /* ---------- Estado ---------- */
 var diff='normal';
 var DIFF={facil:{espeed:.82,efire:1.5,extra:-2,label:'Fácil'},normal:{espeed:1,efire:1,extra:0,label:'Normal'},dificil:{espeed:1.18,efire:.68,extra:3,label:'Difícil'}};
-var grid=[],player=null,enemies=[],bullets=[],particles=[],floaters=[],powerup=null;
-var state='menu',level=1,lives=3,score=0,best=+(store('ratatuin-tanques-best')||0);
+var grid=[],player=null,players=[],enemies=[],bullets=[],particles=[],floaters=[],powerup=null;
+var state='menu',level=1,lives=3,livesArr=[3,3],multiplayer=false,role='solo',peer=null,conn=null,guestInput={dir:null,fire:false},snapTimer=0,inputTimer=0,nextId=1,netEvents=[],lastEnd=null,score=0,best=+(store('ratatuin-tanques-best')||0);
 var unlocked=clamp(+(store('ratatuin-tanques-nivel')||1),1,20);
 var toSpawn=0,spawned=0,spawnTimer=0,freezeTimer=0,shovelTimer=0,shake=0,levelMsg=0,baseAlive=true;
 var keys={},touchDir=null,fireHeld=false,lastTs=0,soundOn=true,audioCtx=null;
@@ -197,17 +213,21 @@ function tanksOverlap(a,b){return a.x<b.x+TANK&&a.x+TANK>b.x&&a.y<b.y+TANK&&a.y+
 function canPlace(t,x,y){
   if(x<0||y<0||x>SIZE-TANK||y>SIZE-TANK)return false;
   if(rectHitsSolid(x,y,TANK,TANK))return false;
-  var all=enemies.concat(player?[player]:[]);
+  var all=enemies.concat(players);
   for(var i=0;i<all.length;i++){var o=all[i];if(o===t||!o.alive)continue;
     if(x<o.x+TANK&&x+TANK>o.x&&y<o.y+TANK&&y+TANK>o.y)return false}
   return true;
 }
 
-function makePlayer(){
-  return {x:8*CELL+2,y:24*CELL+2,dir:'up',alive:true,isPlayer:true,speed:150,power:0,
-    cool:0,shield:3,spawnAnim:.6,track:0,slide:0,slideDir:'up'};
+function makePlayer(idx){
+  idx=idx||0;
+  return {idx:idx,x:(idx===0?8:16)*CELL+2,y:24*CELL+2,dir:'up',alive:true,isPlayer:true,speed:150,power:0,
+    cool:0,shield:3,spawnAnim:.6,track:0,slide:0,slideDir:'up',flash:0};
 }
-function spawnPlayer(){player=makePlayer();burst(player.x+22,player.y+22,'#19e3ff',14)}
+function spawnPlayer(idx){
+  var t=makePlayer(idx);players[idx]=t;if(idx===0)player=t;
+  burst(t.x+22,t.y+22,idx===0?'#ffd23c':'#19e3ff',14);return t;
+}
 function enemyType(n){
   var r=Math.random();
   if(level>=3&&r<.16)return{kind:'blindado',hp:4,speed:62,score:400,color:'#7CFC00'};
@@ -220,11 +240,11 @@ function trySpawnEnemy(){
   spots.sort(function(){return Math.random()-.5});
   for(var i=0;i<spots.length;i++){
     var s=spots[i],probe={x:s.x,y:s.y};
-    var blocked=enemies.concat(player?[player]:[]).some(function(o){return o.alive&&tanksOverlap(probe,o)});
+    var blocked=enemies.concat(players).some(function(o){return o.alive&&tanksOverlap(probe,o)});
     if(blocked)continue;
     var t=enemyType(spawned);
     var carrier=(spawned%5===4);
-    enemies.push({x:s.x,y:s.y,dir:'down',alive:true,isPlayer:false,kind:t.kind,hp:t.hp,maxhp:t.hp,
+    enemies.push({id:nextId++,x:s.x,y:s.y,dir:'down',alive:true,isPlayer:false,kind:t.kind,hp:t.hp,maxhp:t.hp,
       speed:t.speed*DIFF[diff].espeed*(1+Math.min(.35,(level-1)*.02)),score:t.score,color:t.color,
       carrier:carrier,cool:rnd(.6,1.6),aiTimer:rnd(.4,1.4),spawnAnim:.7,track:0,flash:0});
     spawned++;toSpawn--;spawnTimer=0;burst(s.x+22,s.y+22,'#ff2d95',10);
@@ -233,26 +253,28 @@ function trySpawnEnemy(){
   return false;
 }
 
-function startLevel(lv,keepScore){
+function startLevel(lv,keepScore,mp){
   level=lv;buildGrid(lv);
   enemies=[];bullets=[];particles=[];floaters=[];powerup=null;
   freezeTimer=0;shovelTimer=0;shake=0;
-  toSpawn=Math.max(6,10+lv+DIFF[diff].extra);spawned=0;spawnTimer=1.2;
-  if(!keepScore){score=0;lives=3}
-  spawnPlayer();
+  multiplayer=!!mp;toSpawn=Math.max(6,10+lv+DIFF[diff].extra+(multiplayer?6:0));spawned=0;spawnTimer=1.2;
+  if(!keepScore){score=0;lives=3;livesArr=[3,3]}
+  players=[];spawnPlayer(0);if(multiplayer)spawnPlayer(1);
   state='playing';levelMsg=1.6;
   $('overlay').hidden=true;updateHud();beep(523,.12,'square',.05);setTimeout(function(){beep(784,.14,'square',.05)},120);
 }
 function updateHud(){
-  $('hLevel').textContent=level;$('hLives').textContent=Math.max(0,lives);
+  $('hLevel').textContent=level;$('hLives').textContent=multiplayer?('P1 '+Math.max(0,livesArr[0])+' · P2 '+Math.max(0,livesArr[1])):Math.max(0,livesArr[0]);
   $('hEnemies').textContent=toSpawn+enemies.filter(function(e){return e.alive}).length;
   $('hScore').textContent=score;$('hBest').textContent=Math.max(best,score);
 }
 function gameOver(win,title,text){
   state=win?'win':'over';
   if(score>best){best=score;store('ratatuin-tanques-best',best)}
+  lastEnd={title:title,text:text};
   $('ovTitle').textContent=title;$('ovText').innerHTML=text+'<br><b>Puntos: '+score+'</b> · Récord: '+best;
-  $('startBtn').textContent=win?'▶ JUGAR OTRA VEZ':'↻ INTENTARLO OTRA VEZ';
+  $('startBtn').textContent=(role==='guest')?'⏳ ESPERANDO AL ANFITRIÓN':(win?'▶ JUGAR OTRA VEZ':'↻ INTENTARLO OTRA VEZ');
+  $('startBtn').disabled=(role==='guest');
   $('overlay').hidden=false;updateHud();
   beep(win?880:160,.35,'square',.06);
 }
@@ -261,7 +283,7 @@ function levelClear(){
   if(level>=20){gameOver(true,'🏆 ¡Has ganado!','Has defendido el Águila Ratatuin en los <b>20 niveles</b>. ¡Eres el campeón de los tanques, Leon!');return}
   unlocked=Math.max(unlocked,level+1);store('ratatuin-tanques-nivel',unlocked);fillLevels();
   var next=level+1;state='between';levelMsg=2.2;
-  setTimeout(function(){if(state==='between')startLevel(next,true)},1800);
+  setTimeout(function(){if(state==='between'&&role!=='guest')startLevel(next,true,multiplayer)},1800);
   updateHud();beep(784,.15,'square',.05);setTimeout(function(){beep(1046,.2,'square',.05)},150);
 }
 
@@ -316,12 +338,12 @@ function dropPowerup(){
     }
   }
 }
-function applyPowerup(kind){
+function applyPowerup(kind,t){t=t||player;
   var labels={star:'⭐ ¡Cañón mejorado!',shield:'🛡 ¡Escudo!',life:'❤️ ¡Vida extra!',bomb:'💣 ¡BOOM!',clock:'⏰ ¡Enemigos congelados!',shovel:'🧱 ¡Águila protegida con acero!'};
-  score+=500;floaters.push({x:player.x+22,y:player.y-8,text:labels[kind]+' +500',t:1.8,color:'#ffe45e'});
-  if(kind==='star')player.power=Math.min(3,player.power+1);
-  else if(kind==='shield')player.shield=10;
-  else if(kind==='life')lives++;
+  score+=500;floaters.push({x:t.x+22,y:t.y-8,text:labels[kind]+' +500',t:1.8,color:'#ffe45e'});
+  if(kind==='star')t.power=Math.min(3,t.power+1);
+  else if(kind==='shield')t.shield=10;
+  else if(kind==='life')livesArr[t.idx]++;
   else if(kind==='clock')freezeTimer=8;
   else if(kind==='shovel'){shovelTimer=16;setBaseRing('S')}
   else if(kind==='bomb'){
@@ -330,11 +352,15 @@ function applyPowerup(kind){
   }
   beep(988,.16,'square',.05);updateHud();
 }
-function killPlayer(){
-  burst(player.x+22,player.y+22,'#ffd166',34);noiseBurst(.45,.16);shake=Math.max(shake,.4);
-  lives--;updateHud();
-  if(lives<0){player.alive=false;gameOver(false,'💥 Fin de la partida','Te has quedado sin tanques en el nivel <b>'+level+'</b>.');return}
-  spawnPlayer();
+function killPlayer(t){
+  t=t||player;
+  burst(t.x+22,t.y+22,'#ffd166',34);noiseBurst(.45,.16);shake=Math.max(shake,.4);
+  netEvents.push({k:'boom',x:t.x+22,y:t.y+22,c:'#ffd166'});
+  livesArr[t.idx]--;t.alive=false;updateHud();
+  if(livesArr[t.idx]>=0){spawnPlayer(t.idx);return}
+  var queda=players.some(function(pl){return pl.alive});
+  if(!queda)gameOver(false,'💥 Fin de la partida',(multiplayer?'Os habéis quedado sin tanques':'Te has quedado sin tanques')+' en el nivel <b>'+level+'</b>.');
+  else floaters.push({x:t.x+22,y:t.y,text:'P'+(t.idx+1)+' sin vidas',t:2,color:'#ff5e7a'});
 }
 function destroyBase(){
   if(!baseAlive)return;baseAlive=false;
@@ -364,18 +390,17 @@ function playerInputDir(){
   if(keys.ArrowRight||keys.KeyD)return'right';
   return null;
 }
-function updatePlayer(dt){
-  if(!player||!player.alive)return;
-  player.cool=Math.max(0,player.cool-dt);
-  player.shield=Math.max(0,player.shield-dt);
-  player.spawnAnim=Math.max(0,player.spawnAnim-dt);
-  var dir=playerInputDir();
-  var center=cellAt(player.x+22,player.y+22);
-  if(dir){moveTank(player,dir,dt);player.slideDir=dir;player.slide=(center==='I')?.45:0}
-  else if(player.slide>0){player.slide-=dt;moveTank(player,player.slideDir,dt*.7)}
-  if(fireHeld||keys.Space||keys.KeyJ)fire(player);
-  if(powerup&&player.x<powerup.x+48&&player.x+TANK>powerup.x&&player.y<powerup.y+48&&player.y+TANK>powerup.y){
-    var k=powerup.kind;powerup=null;applyPowerup(k);
+function updatePlayer(t,dt,dir,wantFire){
+  if(!t||!t.alive)return;
+  t.cool=Math.max(0,t.cool-dt);
+  t.shield=Math.max(0,t.shield-dt);
+  t.spawnAnim=Math.max(0,t.spawnAnim-dt);
+  var center=cellAt(t.x+22,t.y+22);
+  if(dir&&DIRS[dir]){moveTank(t,dir,dt);t.slideDir=dir;t.slide=(center==='I')?.45:0}
+  else if(t.slide>0){t.slide-=dt;moveTank(t,t.slideDir,dt*.7)}
+  if(wantFire)fire(t);
+  if(powerup&&t.x<powerup.x+48&&t.x+TANK>powerup.x&&t.y<powerup.y+48&&t.y+TANK>powerup.y){
+    var k=powerup.kind;powerup=null;applyPowerup(k,t);
   }
 }
 function updateEnemy(e,dt){
@@ -387,8 +412,12 @@ function updateEnemy(e,dt){
   if(!moved||e.aiTimer<=0){
     e.aiTimer=rnd(.5,1.8);
     /* sesgo hacia la base y hacia el jugador */
-    var tx=(Math.random()<.45)?13*CELL:(player?player.x:13*CELL);
-    var ty=(Math.random()<.45)?25*CELL:(player?player.y:25*CELL);
+    var vivos=players.filter(function(pl){return pl.alive});
+    var objetivo=vivos.length?vivos.sort(function(a,b){
+      return (Math.abs(a.x-e.x)+Math.abs(a.y-e.y))-(Math.abs(b.x-e.x)+Math.abs(b.y-e.y))})[0]:null;
+    var aBase=Math.random()<.45||!objetivo;
+    var tx=aBase?13*CELL:objetivo.x;
+    var ty=aBase?25*CELL:objetivo.y;
     var opts=[];
     if(tx<e.x-10)opts.push('left','left');if(tx>e.x+10)opts.push('right','right');
     if(ty<e.y-10)opts.push('up');if(ty>e.y+10)opts.push('down','down','down');
@@ -434,13 +463,16 @@ function updateBullets(dt){
             dead=true;e.hp--;e.flash=.15;
             if(e.hp<=0){e.alive=false;score+=e.score;burst(e.x+22,e.y+22,'#ffb03a',30);noiseBurst(.3,.13);
               floaters.push({x:e.x+22,y:e.y,text:'+'+e.score,t:1.1,color:'#fff'});
-              if(e.carrier)dropPowerup();updateHud();}
+              if(e.carrier)dropPowerup();netEvents.push({k:'boom',x:e.x+22,y:e.y+22,c:'#ffb03a'});updateHud();}
             else beep(900,.05,'square',.03);
             break}}
-      }else if(player&&player.alive&&player.spawnAnim<=0&&b.x>player.x&&b.x<player.x+TANK&&b.y>player.y&&b.y<player.y+TANK){
-        dead=true;
-        if(player.shield>0){burst(b.x,b.y,'#19e3ff',10);beep(1200,.06,'square',.03)}
-        else killPlayer();
+      }else{
+        for(var q=0;q<players.length;q++){var pl=players[q];
+          if(pl.alive&&pl.spawnAnim<=0&&b.x>pl.x&&b.x<pl.x+TANK&&b.y>pl.y&&b.y<pl.y+TANK){
+            dead=true;
+            if(pl.shield>0){burst(b.x,b.y,'#19e3ff',10);beep(1200,.06,'square',.03)}
+            else killPlayer(pl);
+            break}}
       }
     }
     if(dead)bullets.splice(i,1);
@@ -525,7 +557,7 @@ function drawTank(t,time){
   }
   ctx.save();ctx.translate(cx,cy);ctx.rotate(DIRS[t.dir].a);
   var body,accent;
-  if(t.isPlayer){body=['#ffd23c','#ffb03a','#ff8a00','#ff5e3a'][t.power];accent='#7a3b00'}
+  if(t.isPlayer){body=(t.idx===1?['#19e3ff','#12b5e5','#0e8fd6','#7c5cff']:['#ffd23c','#ffb03a','#ff8a00','#ff5e3a'])[t.power];accent=t.idx===1?'#06384d':'#7a3b00'}
   else if(t.carrier&&Math.floor(time*6)%2===0){body='#ff3355';accent='#5e0018'}
   else if(t.kind==='blindado'){body=['#7CFC00','#ffe45e','#ff9f1a','#ff3355'][clamp(4-t.hp,0,3)];accent='#234d00'}
   else{body=t.color;accent='#26303c'}
@@ -592,7 +624,10 @@ function draw(time){
     }
   }
   enemies.forEach(function(e){drawTank(e,time)});
-  if(player)drawTank(player,time);
+  players.forEach(function(pl){drawTank(pl,time);
+    if(multiplayer&&pl.alive&&pl.spawnAnim<=0){ctx.save();ctx.font='1000 13px system-ui';ctx.textAlign='center';
+      ctx.fillStyle=pl.idx===0?'#ffd23c':'#19e3ff';ctx.shadowColor='#000';ctx.shadowBlur=4;
+      ctx.fillText('P'+(pl.idx+1),pl.x+22,pl.y-4);ctx.restore()}});
   /* árboles por encima: esconden tanques */
   for(var ty=0;ty<ROWS;ty++)for(var tx=0;tx<COLS;tx++)if(grid[ty]&&grid[ty][tx]==='T')drawTree(tx*CELL,ty*CELL);
   bullets.forEach(function(b){
@@ -630,22 +665,31 @@ function frame(ts){
   requestAnimationFrame(frame);
   var dt=Math.min(.033,(ts-lastTs)/1000||.016);lastTs=ts;
   var time=ts/1000;
-  if(state==='playing'){
+  if(role==='guest'){
+    inputTimer-=dt;
+    if(conn&&conn.open&&inputTimer<=0){inputTimer=.05;
+      try{conn.send({t:'input',dir:playerInputDir(),fire:!!(fireHeld||keys.Space||keys.KeyJ)})}catch(e){}}
+    players.concat(enemies).forEach(function(t){
+      if(t.tx!==undefined){var k=Math.min(1,dt*16);t.x+=(t.tx-t.x)*k;t.y+=(t.ty-t.y)*k;t.track+=dt*6}});
+  }
+  if(state==='playing'&&role!=='guest'){
     levelMsg=Math.max(0,levelMsg-dt);shake=Math.max(0,shake-dt*1.4);
     freezeTimer=Math.max(0,freezeTimer-dt);
     if(shovelTimer>0){shovelTimer-=dt;if(shovelTimer<=0&&baseAlive)setBaseRing('B')}
     if(powerup){powerup.t-=dt;if(powerup.t<=0)powerup=null}
-    var maxOn=diff==='facil'?3:(diff==='dificil'?5:4);
+    var maxOn=(diff==='facil'?3:(diff==='dificil'?5:4))+(multiplayer?1:0);
     spawnTimer-=dt;
     if(toSpawn>0&&enemies.filter(function(e){return e.alive}).length<maxOn&&spawnTimer<=0){
       if(trySpawnEnemy()){spawnTimer=Math.max(.7,2.2-level*.07);updateHud()}else spawnTimer=.4;
     }
-    updatePlayer(dt);
+    updatePlayer(players[0],dt,playerInputDir(),fireHeld||keys.Space||keys.KeyJ);
+    if(multiplayer&&players[1])updatePlayer(players[1],dt,guestInput.dir,guestInput.fire);
     enemies.forEach(function(e){if(e.alive)updateEnemy(e,dt)});
     enemies=enemies.filter(function(e){return e.alive});
     updateBullets(dt);
     if(state==='playing'&&toSpawn===0&&enemies.length===0)levelClear();
   }
+  if(role==='host'&&conn&&conn.open){snapTimer-=dt;if(snapTimer<=0){snapTimer=.05;sendSnapshot()}}
   particles=particles.filter(function(p){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.92;p.vy*=.92;return p.t>0});
   floaters=floaters.filter(function(f){f.t-=dt;f.y-=26*dt;return f.t>0});
   draw(time);
@@ -686,6 +730,7 @@ function endSwipe(){swipeStart=null;touchDir=null}
 cv.addEventListener('pointerup',endSwipe);cv.addEventListener('pointercancel',endSwipe);
 
 function togglePause(){
+  if(role==='guest')return;
   if(state==='playing'){state='paused';$('pauseBtn').textContent='▶ Seguir'}
   else if(state==='paused'){state='playing';$('pauseBtn').textContent='⏸ Pausa'}
 }
@@ -702,11 +747,135 @@ document.querySelectorAll('[data-diff]').forEach(function(btn){
     document.querySelectorAll('[data-diff]').forEach(function(b){b.classList.toggle('on',b===btn)});
   });
 });
-function startFromMenu(){startLevel(clamp(+levelSel.value||1,1,20),false)}
+function startFromMenu(){
+  if(role==='guest')return;
+  if(role==='host'&&conn&&conn.open){startLevel(clamp(+levelSel.value||1,1,20),false,true);sendSnapshot();return}
+  if(peer){try{peer.destroy()}catch(e){}peer=null;conn=null;role='solo'}
+  startLevel(clamp(+levelSel.value||1,1,20),false,false);
+}
 $('startBtn').addEventListener('click',startFromMenu);
 
+
+/* ================= 2 jugadores online (PeerJS, código de sala) ================= */
+var PEER_OPTS={config:{iceServers:[
+ {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},
+ {urls:'stun:stun2.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
+var joinTimer=null;
+function serTank(t){return{id:t.id,idx:t.idx,x:Math.round(t.x),y:Math.round(t.y),dir:t.dir,alive:t.alive,
+  isPlayer:t.isPlayer,kind:t.kind,hp:t.hp,maxhp:t.maxhp,color:t.color,carrier:t.carrier,
+  power:t.power||0,shield:t.shield||0,spawnAnim:t.spawnAnim||0,flash:t.flash||0}}
+function sendSnapshot(){
+  if(!conn||!conn.open)return;
+  try{conn.send({t:'snap',state:state,level:level,score:score,livesArr:livesArr,baseAlive:baseAlive,
+    freeze:freezeTimer,levelMsg:levelMsg,lastEnd:lastEnd,
+    grid:grid.map(function(r){return r.join('')}).join(''),
+    players:players.map(serTank),enemies:enemies.map(serTank),
+    bullets:bullets.map(function(b){return{x:Math.round(b.x),y:Math.round(b.y)}}),
+    powerup:powerup,floaters:floaters,events:netEvents,toSpawn:toSpawn})}catch(e){}
+  netEvents=[];
+}
+function mergeTanks(oldList,newList){
+  return newList.map(function(n){
+    var o=oldList.filter(function(x){return (n.id!==undefined&&x.id===n.id)||(n.idx!==undefined&&x.idx===n.idx)})[0];
+    if(o&&o.alive&&n.alive){n.tx=n.x;n.ty=n.y;n.x=o.x;n.y=o.y;n.track=o.track||0}
+    else{n.tx=n.x;n.ty=n.y;n.track=0}
+    n.cool=0;return n;
+  });
+}
+function applySnapshot(d){
+  state=d.state;level=d.level;score=d.score;livesArr=d.livesArr;baseAlive=d.baseAlive;
+  freezeTimer=d.freeze||0;levelMsg=d.levelMsg||0;lastEnd=d.lastEnd;toSpawn=d.toSpawn||0;multiplayer=true;
+  grid=[];for(var y=0;y<ROWS;y++)grid.push(d.grid.substr(y*COLS,COLS).split(''));
+  players=mergeTanks(players,d.players);enemies=mergeTanks(enemies,d.enemies);
+  player=players[1]||players[0];
+  bullets=d.bullets.map(function(b){return{x:b.x,y:b.y,dir:'up',owner:{isPlayer:true},speed:0,power:0}});
+  powerup=d.powerup;floaters=d.floaters||[];
+  (d.events||[]).forEach(function(ev){if(ev.k==='boom'){burst(ev.x,ev.y,ev.c,26);noiseBurst(.25,.1);shake=Math.max(shake,.25)}});
+  if(state==='playing'||state==='paused'||state==='between'){$('overlay').hidden=true}
+  else if((state==='over'||state==='win')&&lastEnd){
+    $('ovTitle').textContent=lastEnd.title;
+    $('ovText').innerHTML=lastEnd.text+'<br><b>Puntos: '+score+'</b>';
+    $('startBtn').textContent='⏳ ESPERANDO AL ANFITRIÓN';$('startBtn').disabled=true;
+    $('overlay').hidden=false;
+  }
+  updateHud();
+}
+function setupConn(c){
+  conn=c;
+  c.on('open',function(){
+    clearTimeout(joinTimer);
+    if(role==='guest'){$('roomMsg').textContent='✅ Conectado. Esperando a que empiece la partida…';
+      try{c.send({t:'hello'})}catch(e){}}
+  });
+  c.on('data',function(d){
+    if(!d)return;
+    if(d.t==='hello'&&role==='host'){
+      guestInput={dir:null,fire:false};
+      startLevel(clamp(+levelSel.value||1,1,20),false,true);sendSnapshot();
+    }
+    else if(d.t==='input'&&role==='host'){
+      guestInput={dir:(d.dir&&DIRS[d.dir])?d.dir:null,fire:!!d.fire};
+    }
+    else if(d.t==='snap'&&role==='guest')applySnapshot(d);
+  });
+  c.on('close',function(){
+    if(role==='host'){
+      if(players[1])players[1].alive=false;
+      floaters.push({x:SIZE/2,y:80,text:'⚠️ Jugador 2 desconectado',t:3,color:'#ff5e7a'});
+      conn=null;role='solo';
+    }else if(role==='guest'){
+      role='solo';conn=null;state='menu';multiplayer=false;
+      $('ovTitle').textContent='⚠️ Desconectado';
+      $('ovText').textContent='Se ha cortado la conexión con el anfitrión.';
+      $('startBtn').textContent='▶ JUGAR SOLO';$('startBtn').disabled=false;
+      $('overlay').hidden=false;
+    }
+  });
+  c.on('error',function(){if(state==='menu')$('roomMsg').textContent='No se pudo conectar. Revisa el código y prueba otra vez.'});
+}
+function createRoom(attempt){
+  attempt=attempt||0;
+  if(typeof Peer==='undefined'){$('roomMsg').textContent='Sin conexión para el online. Revisa internet y prueba otra vez.';return}
+  var code='';var letras='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  for(var i=0;i<4;i++)code+=letras[Math.floor(Math.random()*letras.length)];
+  role='host';$('roomMsg').textContent='Creando sala…';
+  if(peer){try{peer.destroy()}catch(e){}}
+  peer=new Peer('ratatuin-tanques-'+code.toLowerCase(),PEER_OPTS);
+  peer.on('open',function(){
+    $('roomMsg').innerHTML='✅ Sala creada. Tu código es <b>'+code+'</b><br>Pásalo a tu amigo y espera a que se una…';
+  });
+  peer.on('connection',function(c){if(conn&&conn.open){try{c.close()}catch(e){}return}setupConn(c)});
+  peer.on('error',function(e){
+    if(e.type==='unavailable-id'&&attempt<3)createRoom(attempt+1);
+    else if((e.type==='network'||e.type==='server-error')&&attempt<2){
+      $('roomMsg').textContent='Conectando otra vez…';setTimeout(function(){createRoom(attempt+1)},2000)}
+    else{$('roomMsg').textContent='Error al crear la sala ('+e.type+'). Revisa internet y prueba otra vez.';role='solo'}
+  });
+}
+function joinRoom(){
+  if(typeof Peer==='undefined'){$('roomMsg').textContent='Sin conexión para el online. Revisa internet y prueba otra vez.';return}
+  var code=$('roomCode').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+  if(code.length<4){$('roomMsg').textContent='Escribe el código de 4 letras de tu amigo.';return}
+  role='guest';$('roomMsg').textContent='Conectando con la sala '+code.toUpperCase()+'…';
+  if(peer){try{peer.destroy()}catch(e){}}
+  peer=new Peer(PEER_OPTS);
+  clearTimeout(joinTimer);
+  joinTimer=setTimeout(function(){
+    if(state==='menu')$('roomMsg').textContent='No se conectó. Revisa el código y que tu amigo tenga la sala creada.';
+  },15000);
+  peer.on('open',function(){setupConn(peer.connect('ratatuin-tanques-'+code,{reliable:true}))});
+  peer.on('error',function(e){
+    clearTimeout(joinTimer);role='solo';
+    $('roomMsg').textContent=e.type==='peer-unavailable'
+      ?'Esa sala no existe. Revisa el código o pide a tu amigo que cree la sala otra vez.'
+      :'No se pudo conectar. Revisa el código y que tu amigo tenga la sala creada.';
+  });
+}
+$('createRoom').addEventListener('click',function(){createRoom(0)});
+$('joinRoom').addEventListener('click',joinRoom);
+
 /* portada de fondo en el menú */
-buildGrid(1);player=makePlayer();player.shield=0;
+buildGrid(1);players=[];player=spawnPlayer(0);player.shield=0;players.push(makePlayer(1));players[1].shield=0;
 enemies=[{x:2,y:2,dir:'down',alive:true,kind:'normal',hp:1,maxhp:1,color:'#9aa3ad',carrier:false,spawnAnim:0,track:0,flash:0},
 {x:22*CELL+2,y:2,dir:'down',alive:true,kind:'rapido',hp:1,maxhp:1,color:'#4db2ff',carrier:true,spawnAnim:0,track:0,flash:0}];
 updateHud();$('hEnemies').textContent='0';

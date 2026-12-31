@@ -573,7 +573,7 @@ input{font-size:21px;font-weight:900;text-transform:uppercase;width:150px;paddin
 <button class="mapCard m3" data-m="3"><span class="thumb"></span><span class="meta"><span class="mt">🌴 Selva</span><span class="md">Templo entre árboles</span></span></button>
 </div>
 <div id="mapsExtra">
-<button data-m="4">🏝️ Laguna</button><button data-m="5">🏙️ Ciudad</button><button data-m="6">⚡ Ratatuinxd</button><button data-m="7">⚓ Puerto táctico</button><button data-m="8">🏘️ Pueblo táctico</button><button data-m="9">🏭 Depósito táctico</button><button data-m="10">🛍️ Sambil Barquisimeto</button><button data-m="11">🏜️ Polvo 2</button>
+<button data-m="4">🏝️ Laguna</button><button data-m="5">🏙️ Ciudad</button><button data-m="6">⚡ Ratatuinxd</button><button data-m="7">⚓ Puerto táctico</button><button data-m="8">🏘️ Pueblo táctico</button><button data-m="9">🏭 Depósito táctico</button><button data-m="10">🛍️ Sambil Barquisimeto</button><button data-m="11">🏜️ Polvo 2</button><button data-m="12">🗺️ Mapa L</button>
 </div>
 <p id="mapMsg">Elige mapa: en online manda el mapa de quien crea la sala.</p>
 
@@ -989,7 +989,7 @@ scene.children.slice().forEach(o=>{
  urbanOnly.push(o);});
 solids.forEach(s=>{if(s.hw<47&&s.hd<47)s.map=0;}); /* colisión urbana solo en Arena */
 /* ================= mapas elegibles ================= */
-let currentMap=clamp(+(localStorage.getItem('rb_map')||0),0,11); /* mapa guardado en el perfil */
+let currentMap=clamp(+(localStorage.getItem('rb_map')||0),0,12); /* mapa guardado en el perfil */
 const MAPS=[
  {n:'Arena urbana',sign:'BATTLE ROYAL',color:'#ff2ea6',fog:0x3d0f1c,sun:0xff7a52,ground:null,wall:0xffffff,strip:0xff2ea6,sunBall:0xffc46b,fogNear:55,fogFar:150,sunI:2.9},
  {n:'Desierto',sign:'DESIERTO',color:'#ffb347',fog:0xd9a86a,sun:0xffe0ae,ground:'sand',wall:0xd8b083,strip:0xff9a3d,sunBall:0xfff0c0,fogNear:70,fogFar:190,sunI:3.4},
@@ -1002,7 +1002,8 @@ const MAPS=[
  {n:'Pueblo táctico',sign:'PUEBLO TÁCTICO',color:'#ffb347',fog:0xd8c2a0,sun:0xffe6b8,ground:'sand',wall:0xd8b083,strip:0xff9a3d,sunBall:0xfff0c0,fogNear:60,fogFar:180,sunI:3.25},
  {n:'Depósito táctico',sign:'DEPÓSITO',color:'#19ff9b',fog:0x8a97a3,sun:0xe8f4ff,ground:null,wall:0x77828c,strip:0x19ff9b,sunBall:0xffffff,fogNear:50,fogFar:160,sunI:2.9},
  {n:'Sambil Barquisimeto',sign:'SAMBIL BARQUISIMETO',color:'#ffd166',fog:0xf3e2c7,sun:0xfff0d0,ground:null,wall:0xe8dcc4,strip:0xff2e88,sunBall:0xfff2cc,fogNear:55,fogFar:170,sunI:3.2},
- {n:'Polvo 2',sign:'POLVO 2',color:'#ffb347',fog:0xd9a86a,sun:0xffe0ae,ground:'sand',wall:0xd8b083,strip:0xff9a3d,sunBall:0xfff0c0,fogNear:65,fogFar:185,sunI:3.35}];
+ {n:'Polvo 2',sign:'POLVO 2',color:'#ffb347',fog:0xd9a86a,sun:0xffe0ae,ground:'sand',wall:0xd8b083,strip:0xff9a3d,sunBall:0xfff0c0,fogNear:65,fogFar:185,sunI:3.35},
+ {n:'Mapa L',sign:'MAPA L',color:'#19ff9b',fog:0x1c2b3a,sun:0xfff0d0,ground:null,wall:0x3a4a5a,strip:0x19ff9b,sunBall:0xffe9a3,fogNear:55,fogFar:170,sunI:3.1}];
 const sandTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#c9a35f';g.fillRect(0,0,w,h);
  for(let i=0;i<7000;i++){g.fillStyle='rgba('+(140+Math.random()*110|0)+','+(100+Math.random()*80|0)+',40,'+(Math.random()*.4)+')';
   g.fillRect(Math.random()*w,Math.random()*h,2,2);}
@@ -1526,6 +1527,45 @@ mapStairs(9,-2.6,5.1,-1,3.58,M(0x66727c),M(0x19ff9b));
    mapSph(P,x+Math.cos(a)*1.45,4.75,z+Math.sin(a)*1.45,1.25,leafMat,1.25,.28,.55);}
   solids.push({x,z,hw:.45,hd:.45,top:4.4,map:P});});
  [[-5,17],[5,17],[-5,-14],[5,-14]].forEach(([x,z])=>mapBarrel(P,x,z,M(0x8a5a24)));
+})();
+
+
+/* ===== MAPA L (no rectangular): la zona jugable tiene forma de L.
+   El cuadrante superior derecho está ocupado por una manzana de
+   edificios sólida e inaccesible; se juega por la pata vertical
+   (izquierda) y la pata horizontal (abajo), unidas en el codo. ===== */
+(function(){const L=12;
+ const blockMat=M(0x46586a),block2=M(0x37485c),trim=M(0x19ff9b),win=M(0xffd166);
+ /* manzana que recorta el cuadrante: x>4, z<-4 (antes de escalar) */
+ mapCrate(L,18.5,-18.5,29,7,29,blockMat);
+ mapBox(L,18.5,7.25,-18.5,29.6,.5,29.6,block2);
+ /* edificios sobre la manzana, visibles desde las dos patas */
+ mapCrate(L,12,-13,9,4.5,9,block2,7.5);mapBox(L,12,12.2,-13,9.6,.4,9.6,trim);
+ mapCrate(L,24,-22,10,6,10,blockMat,7.5);mapBox(L,24,13.7,-22,10.6,.4,10.6,M(0xff2ea6));
+ mapCrate(L,25,-9,7,3,7,block2,7.5);
+ /* ventanas encendidas en las caras que miran a las patas de la L */
+ for(let i=0;i<6;i++)for(let j=0;j<3;j++){
+  mapBox(L,3.93,1.6+j*2,-27+i*4.4,.12,1.1,2.2,(i+j)%3?win:M(0x22303e));
+  mapBox(L,7+i*4.4,1.6+j*2,-3.93,2.2,1.1,.12,(i+j)%2?win:M(0x22303e));}
+ /* filo neón marcando la esquina interior de la L */
+ mapBox(L,3.9,7.05,-18.5,.25,.35,29.4,trim);
+ mapBox(L,18.5,7.05,-3.9,29.4,.35,.25,trim);
+ mapCyl(L,4,3.5,-4,.28,.28,7,trim);
+ /* suelo marcado en L: franjas guía por las dos patas */
+ mapBox(L,-14,.04,0,7,.07,58,M(0x2c3a48));
+ mapBox(L,0,.04,14,58,.07,7,M(0x2c3a48));
+ for(let i=-24;i<=24;i+=6){mapBox(L,-14,.09,i,.35,.03,2.4,trim);
+  mapBox(L,i,.09,14,2.4,.03,.35,trim);}
+ /* cobertura en las patas y en el codo */
+ mapCrate(L,-16,-16,6,2.6,2,block2);mapCrate(L,-16,4,2,2.6,7,block2);
+ mapCrate(L,14,16,7,2.6,2,block2);mapCrate(L,-4,20,2,2.6,6,blockMat);
+ mapCrate(L,20,6,5,2.2,2,blockMat);mapCrate(L,-22,-6,4,3.4,4,blockMat);
+ mapBarrel(L,-10,-22,M(0x19a66b));mapBarrel(L,10,22,M(0x19a66b));
+ mapBarrel(L,-20,14,M(0xc2184a));mapBarrel(L,24,12,M(0xc2184a));
+ /* plataforma del codo con rampa: mirador sobre las dos patas */
+ mapCrate(L,-8,-8,7,2.8,7,block2);
+ mapRamp(L,-8,-1.2,1,2.8,4.2);
+ mapBox(L,-8,3.05,-8,7.4,.3,7.4,trim);
 })();
 
 /* MENOS ESCONDITES: solo una pantalla estrecha delante de cada spawn
@@ -2755,7 +2795,7 @@ function respawnOp(){op.hp=op.maxHp;op.dead=false;op.pos.set(coop?(isHost?4:-4):
 
 function clearTeamBots(){for(const b of extraBots){scene.remove(b.avatar);if(b.dot)b.dot.remove();}extraBots.length=0;}
 function botSpawnPos(side,index){
- const xs=[-14,-7,7,14],x=xs[index%xs.length];
+ const xs=(currentMap===12&&side===1)?[-22,-15,-8,-1]:[-14,-7,7,14],x=xs[index%xs.length];
  const z=(side===playerSide()?mySpawnZ:-mySpawnZ)+(index>1?(side===playerSide()?-2.5:2.5):0);
  return new THREE.Vector3(x,0,z);}
 function setupTeamBots(){

@@ -2589,10 +2589,10 @@ function makeAvatar(kind){
   m.position.copy(A).addScaledVector(d,.5);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
   m.castShadow=true;grip.add(m);return m;}
- limb([.27,.52,0],[.38,.27,-.05],.090,sleeve);
- limb([.38,.27,-.05],[.17,.30,.21],.070,sleeve);
- limb([-.27,.52,0],[-.38,.27,-.05],.090,sleeve);
- limb([-.38,.27,-.05],[.15,.39,.54],.070,sleeve);
+ limb([.27,.52,0],[.38,.27,-.05],.076,sleeve);
+ limb([.38,.27,-.05],[.17,.30,.21],.056,sleeve);
+ limb([-.27,.52,0],[-.38,.27,-.05],.076,sleeve);
+ limb([-.38,.27,-.05],[.15,.39,.54],.056,sleeve);
  sph(grip,.082,padM,.38,.27,-.05);sph(grip,.082,padM,-.38,.27,-.05);
  sph(grip,.076,seam,.24,.30,.10,1,.7,1);sph(grip,.076,seam,-.02,.36,.38,1,.7,1);
  sph(grip,.092,sleeve,.27,.52,0);sph(grip,.092,sleeve,-.27,.52,0);
@@ -2726,7 +2726,7 @@ function attachRealModel(av,kind){
          vec3 graded=mix(vec3(lum),diffuseColor.rgb,1.16);
          graded=pow(max(graded,vec3(0.0)),vec3(0.78))*1.16;
          graded=(graded-0.5)*1.08+0.5;
-         graded=mix(graded,graded*uTint,0.16);
+         graded=mix(graded,graded*uTint,0.07);
          float fb=smoothstep(0.04,0.12,abs(vLocal.z));
          float chestBand=(smoothstep(0.395,0.445,vLocal.y)*(1.0-smoothstep(0.50,0.55,vLocal.y)))
           *(1.0-smoothstep(0.26,0.32,abs(vLocal.x)))*fb;
@@ -2735,10 +2735,10 @@ function attachRealModel(av,kind){
          float helmBand=(smoothstep(0.765,0.805,vLocal.y)*(1.0-smoothstep(0.845,0.885,vLocal.y)))
           *(1.0-smoothstep(0.24,0.31,abs(vLocal.x)));
          float accentMask=max(chestBand*0.75,max(shinBand*0.65,helmBand*0.50));
-         diffuseColor.rgb=mix(clamp(graded,0.0,1.25),uAccent,accentMask*0.58);}`)
+         diffuseColor.rgb=mix(clamp(graded,0.0,1.25),uAccent,accentMask*0.58);`)
        .replace('#include <opaque_fragment>',`
         {float fres=pow(1.0-max(dot(normalize(normal),normalize(vViewPosition)),0.0),3.0);
-         outgoingLight+=uAccent*fres*0.20+uAccent2*fres*fres*0.08;
+         outgoingLight+=uAccent*fres*0.07+uAccent2*fres*fres*0.03;
          outgoingLight*=1.04+0.05*max(normal.y,0.0);}
         #include <opaque_fragment>`);};
      o.material.customProgramCacheKey=()=>'mobile-avatar-'+kind;}}});

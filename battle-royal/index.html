@@ -1156,16 +1156,16 @@ function mapContainer(map,x,z,w,h,d,ci2,y){
  solids.push({x,z,hw:w/2,hd:d/2,top:(y||0)+h,base:(y||0),map});
  return m;}
 
-/* Cajón de madera estilo táctico clásico, 100% original por código:
+/* Cajón de madera clara estilo táctico clásico (captura Leon, v44), 100% original por código:
    tablones horizontales con vetas y nudos, listones perimetrales y
    diagonales con clavos, cantos gastados y suciedad en la base. */
 const crateTex=canvasTex(512,512,(g,w,h)=>{
  let seed=1234567;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
  const plankH=h/5;
- for(let p=0;p<5;p++){const y=p*plankH,tone=.86+rnd()*.28;
-  g.fillStyle='rgb('+(150*tone|0)+','+(104*tone|0)+','+(58*tone|0)+')';g.fillRect(0,y,w,plankH);
+ for(let p=0;p<5;p++){const y=p*plankH,tone=.9+rnd()*.18;
+  g.fillStyle='rgb('+(208*tone|0)+','+(162*tone|0)+','+(102*tone|0)+')';g.fillRect(0,y,w,plankH);
   for(let i=0;i<26;i++){const gy=y+4+rnd()*(plankH-8);
-   g.strokeStyle='rgba('+(rnd()<.6?'88,54,24':'196,146,88')+','+(.16+rnd()*.3)+')';
+   g.strokeStyle='rgba('+(rnd()<.6?'128,86,42':'242,210,158')+','+(.18+rnd()*.3)+')';
    g.lineWidth=.8+rnd()*2.2;g.beginPath();g.moveTo(-6,gy);
    g.bezierCurveTo(w*.3,gy+(rnd()-.5)*9,w*.7,gy+(rnd()-.5)*9,w+6,gy+(rnd()-.5)*6);g.stroke();}
   for(let k=0;k<2;k++){if(rnd()<.45)continue;const kx=40+rnd()*(w-80),ky=y+plankH*(.3+rnd()*.4);
@@ -1176,10 +1176,10 @@ const crateTex=canvasTex(512,512,(g,w,h)=>{
   g.fillStyle='rgba(24,12,4,.88)';g.fillRect(0,y+plankH-4,w,4);}
  const batten=(x,y,bw,bh,ang)=>{g.save();g.translate(x,y);g.rotate(ang||0);
   const grad=g.createLinearGradient(0,-bh/2,0,bh/2);
-  grad.addColorStop(0,'#a97a42');grad.addColorStop(.5,'#8a5f30');grad.addColorStop(1,'#6d4822');
+  grad.addColorStop(0,'#d8ae6e');grad.addColorStop(.5,'#c29455');grad.addColorStop(1,'#a1763e');
   g.fillStyle=grad;g.fillRect(-bw/2,-bh/2,bw,bh);
   for(let i=0;i<14;i++){const gy=-bh/2+4+rnd()*(bh-8);
-   g.strokeStyle='rgba(66,40,16,'+(.2+rnd()*.3)+')';g.lineWidth=1+rnd()*1.6;
+   g.strokeStyle='rgba(116,76,34,'+(.2+rnd()*.3)+')';g.lineWidth=1+rnd()*1.6;
    g.beginPath();g.moveTo(-bw/2,gy);g.bezierCurveTo(-bw/6,gy+(rnd()-.5)*5,bw/6,gy+(rnd()-.5)*5,bw/2,gy);g.stroke();}
   g.strokeStyle='rgba(20,10,3,.8)';g.lineWidth=3;g.strokeRect(-bw/2,-bh/2,bw,bh);
   g.fillStyle='rgba(255,230,180,.20)';g.fillRect(-bw/2,-bh/2,bw,3);g.restore();};
@@ -1196,10 +1196,20 @@ const crateTex=canvasTex(512,512,(g,w,h)=>{
  [30,w/2,w-30].forEach(x=>{nail(x,30);nail(x,h-30);});
  [h/4,h/2,3*h/4].forEach(y=>{nail(30,y);nail(w-30,y);});
  nail(w/2,h/2);
+ g.save();g.translate(118,158);g.rotate(-.05);
+ g.strokeStyle='rgba(96,62,30,.38)';g.lineWidth=5;
+ g.beginPath();g.arc(0,0,44,0,7);g.stroke();
+ g.fillStyle='rgba(96,62,30,.34)';g.font='bold 34px Arial';g.textAlign='center';
+ g.fillText('RXD',0,12);g.restore();
+ g.save();g.translate(392,368);g.rotate(.04);
+ g.strokeStyle='rgba(96,62,30,.3)';g.lineWidth=4;
+ g.beginPath();g.arc(0,0,34,0,7);g.stroke();
+ g.fillStyle='rgba(96,62,30,.3)';g.font='bold 25px Arial';g.textAlign='center';
+ g.fillText('44',0,9);g.restore();
  for(let i=0;i<2400;i++){g.fillStyle='rgba('+(rnd()<.5?'30,18,8':'232,196,140')+','+(rnd()*.16)+')';
   g.fillRect(rnd()*w,rnd()*h,1+rnd()*3,1+rnd()*2);}
  const dirt=g.createLinearGradient(0,h*.72,0,h);
- dirt.addColorStop(0,'rgba(38,24,10,0)');dirt.addColorStop(1,'rgba(38,24,10,.42)');
+ dirt.addColorStop(0,'rgba(38,24,10,0)');dirt.addColorStop(1,'rgba(64,42,18,.26)');
  g.fillStyle=dirt;g.fillRect(0,h*.72,w,h*.28);
  g.strokeStyle='rgba(18,9,3,.9)';g.lineWidth=6;g.strokeRect(3,3,w-6,h-6);});
 const crateMat=std({map:crateTex,bumpMap:crateTex,bumpScale:.5,roughness:.82,metalness:.02,envMapIntensity:.75});
@@ -4548,6 +4558,56 @@ function loop(){requestAnimationFrame(loop);const rawDt=clock.getDelta();let dt=
   const s=52+rnd()*64;sp.scale.set(s,s*.34,1);
   sp.userData.v=.55+rnd()*.9;clouds.add(sp);cloudList.push(sp);}
  scene.add(clouds);
+ /* --- v44: nubes suaves blancas como la captura de Leon --- */
+ const softTex=canvasTex(512,256,(g,w,h)=>{g.clearRect(0,0,w,h);
+  for(let i=0;i<90;i++){const cx=w/2+(rnd()-.5)*w*.72,
+   cy=h*.58-Math.abs(rnd()-.5)*h*.5+(rnd()-.5)*26,r=22+rnd()*58;
+   const gr=g.createRadialGradient(cx,cy,0,cx,cy,r);
+   gr.addColorStop(0,'rgba(255,255,255,.34)');gr.addColorStop(.65,'rgba(248,251,255,.16)');
+   gr.addColorStop(1,'rgba(248,251,255,0)');g.fillStyle=gr;
+   g.beginPath();g.arc(cx,cy,r,0,7);g.fill();}
+  const base=g.createLinearGradient(0,h*.45,0,h*.82);
+  base.addColorStop(0,'rgba(255,255,255,0)');base.addColorStop(.55,'rgba(255,255,255,.20)');
+  base.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=base;g.fillRect(0,h*.45,w,h*.37);});
+ const softClouds=new THREE.Group();const softList=[];
+ for(let i=0;i<14;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({
+   map:softTex,transparent:true,opacity:.5+rnd()*.32,depthWrite:false,fog:false}));
+  sp.position.set((rnd()-.5)*330,36+rnd()*30,(rnd()-.5)*330);
+  const sc=74+rnd()*66;sp.scale.set(sc,sc*.3,1);
+  sp.userData.v=.3+rnd()*.55;softClouds.add(sp);softList.push(sp);}
+ scene.add(softClouds);
+ /* --- v44: pájaros volando en bandadas, aleteo, cruzan el cielo --- */
+ const birdMat=new THREE.MeshBasicMaterial({color:0xf6faff,side:THREE.DoubleSide,
+  transparent:true,opacity:.94,fog:false});
+ const birdMat2=new THREE.MeshBasicMaterial({color:0xdfe9f4,side:THREE.DoubleSide,
+  transparent:true,opacity:.9,fog:false});
+ function wingGeo(sign){const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array([
+   .34,0,0,-.42,0,0,-.12,0,sign*1.25,.34,0,0,-.12,0,sign*1.25,.18,0,sign*.62]),3));
+  geo.computeVertexNormals();return geo;}
+ const wingR=wingGeo(1),wingL=wingGeo(-1);
+ const bodyGeo=new THREE.ConeGeometry(.17,1.05,7);bodyGeo.rotateZ(-Math.PI/2);
+ const tailGeo=new THREE.BufferGeometry();
+ tailGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array([
+  -.42,0,0,-.95,0,.3,-.95,0,-.3]),3));tailGeo.computeVertexNormals();
+ const birdsGroup=new THREE.Group();const birdList=[];const flocks=[];
+ for(let f=0;f<3;f++){const flock=new THREE.Group();
+  flock.position.set(-170+f*115,38+f*7,-95+f*62);
+  flock.userData={v:7.5+f*1.6,phase:rnd()*20,baseY:38+f*7,baseZ:-95+f*62};
+  for(let i=0;i<9;i++){const bird=new THREE.Group();
+   const row=Math.ceil(i/2),side=i===0?0:(i%2?1:-1);
+   bird.position.set(-row*3.4,(rnd()-.5)*1.1,side*row*3.1);
+   const mat=(i+f)%3?birdMat:birdMat2;
+   const body=new THREE.Mesh(bodyGeo,mat);body.scale.set(1,.72,.72);bird.add(body);
+   const tail=new THREE.Mesh(tailGeo,mat);bird.add(tail);
+   const wr=new THREE.Group(),wl=new THREE.Group();
+   wr.add(new THREE.Mesh(wingR,mat));wl.add(new THREE.Mesh(wingL,mat));
+   bird.add(wr);bird.add(wl);
+   const sc=1.35+rnd()*.75;bird.scale.set(sc,sc,sc);
+   bird.userData={wr,wl,ph:rnd()*6.28,flap:7.5+rnd()*3.2,baseY:bird.position.y};
+   flock.add(bird);birdList.push(bird);}
+  birdsGroup.add(flock);flocks.push(flock);}
+ scene.add(birdsGroup);
  /* --- 7) Partículas GPU: polvo/chispas animados en el vertex shader --- */
  const PN=900,pPos=new Float32Array(PN*3),pSeed=new Float32Array(PN);
  for(let i=0;i<PN;i++){pPos[i*3]=(rnd()-.5)*92;pPos[i*3+1]=.2+rnd()*11;
@@ -4610,6 +4670,8 @@ function loop(){requestAnimationFrame(loop);const rawDt=clock.getDelta();let dt=
    rocks.count=cine?170:60;grass.count=cine?240:80;grass.visible=cine;
    cloudList.forEach((sp,i)=>{sp.visible=cine||i<9;
     sp.material.opacity=(cine?.5:.3)*(0.7+((i*37)%10)/22);});
+   softList.forEach((sp,i)=>{sp.visible=cine||i<5;});
+   birdList.forEach((b,i)=>{b.visible=cine||i<12;});
    pGeo.setDrawRange(0,cine?PN:280);pMat.uniforms.uAmt.value=cine?.55:.3;
    scatterMat.uniforms.uAmt.value=cine?.5:.3;
    waterMats.forEach(m=>m.uniforms.uAmt.value=cine?1:.55);
@@ -4621,6 +4683,19 @@ function loop(){requestAnimationFrame(loop);const rawDt=clock.getDelta();let dt=
   scatterMat.uniforms.uColor.value.copy(scene.fog.color).lerp(new THREE.Color(0xff9a52),.45);
   cloudList.forEach(sp=>{if(!sp.visible)return;
    sp.position.x+=sp.userData.v*dt;if(sp.position.x>175)sp.position.x=-175;});
+  const exterior=![6,10].includes(currentMap); /* Ratatuinxd neón y Sambil interior sin pájaros */
+  softClouds.visible=exterior;birdsGroup.visible=exterior;
+  if(exterior){softList.forEach(sp=>{if(!sp.visible)return;
+    sp.position.x+=sp.userData.v*dt;if(sp.position.x>190)sp.position.x=-190;});
+   flocks.forEach(fl=>{fl.position.x+=fl.userData.v*dt;
+    fl.position.y=fl.userData.baseY+Math.sin(t*.45+fl.userData.phase)*2.2;
+    fl.position.z=fl.userData.baseZ+Math.sin(t*.16+fl.userData.phase)*14;
+    if(fl.position.x>205){fl.position.x=-205;
+     fl.userData.baseY=34+rnd()*22;fl.userData.baseZ=-120+rnd()*190;}});
+   birdList.forEach(b=>{if(!b.visible)return;
+    const flap=Math.sin(t*b.userData.flap+b.userData.ph)*.78;
+    b.userData.wr.rotation.x=-flap;b.userData.wl.rotation.x=flap;
+    b.position.y=b.userData.baseY+Math.sin(t*2.1+b.userData.ph)*.32;});}
   let target=0;
   if(cine&&playing&&dt>0){
    const dy=Math.abs(Math.atan2(Math.sin(yaw-prevYawB),Math.cos(yaw-prevYawB)))/dt;

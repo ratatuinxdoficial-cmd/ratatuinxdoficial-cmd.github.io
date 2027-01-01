@@ -1856,6 +1856,97 @@ function mapSign(map,txt,x,y,z,ry,col,w){const s=new THREE.Mesh(new THREE.PlaneG
  mapSign(N,'CENTRAL',0,5.4,18,0,'#ffd60a',6);
 })();
 
+
+/* ===== v45: RAMPAS CON DESNIVEL en algunos mapas (Leon) =====
+   Rampas inclinadas de distintas alturas, longitudes y ángulos, en
+   eje Z y en eje X, que suben a plataformas, contenedores y tejados
+   y bajan a otra zona: desniveles caminables subiendo y bajando.
+   Sólidas (colisión y disparos por rampSurf), con barandillas y
+   textura de madera clara o chapa metálica según el mapa. Van
+   pegadas a laterales/contenedores para no cerrar carriles, spawns
+   ni cajas de munición; los bots pueden subirlas o rodearlas. */
+const rampMetalMat=std({map:canvasTex(256,256,(g,w,h)=>{
+ g.fillStyle='#5b6670';g.fillRect(0,0,w,h);
+ for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=32){
+  g.fillStyle='rgba(255,255,255,.20)';g.fillRect(x+4,y+14,20,5);
+  g.fillStyle='rgba(0,0,0,.30)';g.fillRect(x+4,y+20,20,4);}
+ g.fillStyle='#ffd166';g.fillRect(0,0,14,h);g.fillRect(w-14,0,14,h);
+ g.fillStyle='rgba(30,30,34,.85)';for(let y=8;y<h;y+=32){g.fillRect(2,y,10,12);g.fillRect(w-12,y,10,12);}
+ for(let i=0;i<260;i++){g.fillStyle='rgba(20,22,26,'+(Math.random()*.3)+')';
+  g.fillRect(Math.random()*w,Math.random()*h,3,2);}},1,2),
+ bumpScale:.3,roughness:.55,metalness:.5,envMapIntensity:1.0,side:THREE.DoubleSide});
+function slopeRamp(map,x,z,axis,dir,top,len,w,mat){
+ /* axis 'z'|'x' · dir 1: lo alto hacia -axis · dir -1: hacia +axis */
+ const hw=w/2,l=len/2,h=top;
+ const g=new THREE.BufferGeometry();
+ const v=new Float32Array([
+  -hw,0,l,  hw,0,l,  hw,h,-l,   -hw,0,l,  hw,h,-l,  -hw,h,-l,
+  -hw,0,l,  -hw,h,-l, -hw,0,-l,
+   hw,0,l,   hw,0,-l,  hw,h,-l,
+  -hw,0,-l, -hw,h,-l,  hw,h,-l,  -hw,0,-l,  hw,h,-l,   hw,0,-l]);
+ const uv=new Float32Array([0,0,1,0,1,1, 0,0,1,1,0,1, 0,0,0,1,0,1,
+  1,0,1,1,1,1, 0,0,0,1,1,1, 0,0,1,1,1,0]);
+ g.setAttribute('position',new THREE.BufferAttribute(v,3));
+ g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.computeVertexNormals();
+ const grp=new THREE.Group();grp.position.set(x,0,z);
+ grp.rotation.y=axis==='z'?(dir>0?0:Math.PI):(dir>0?Math.PI/2:-Math.PI/2);
+ const m=new THREE.Mesh(g,mat||rampMetalMat);
+ m.castShadow=m.receiveShadow=true;grp.add(m);
+ /* barandillas inclinadas + postes siguiendo la pendiente */
+ const ang=Math.atan2(h,len),railLen=Math.hypot(len,h);
+ [-1,1].forEach(sd=>{
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(.13,.13,railLen),M(0xffd166));
+  rail.position.set(sd*(hw+.06),h/2+.55,0);rail.rotation.x=ang;
+  rail.castShadow=true;grp.add(rail);
+  for(let i=0;i<=3;i++){const t=i/3,pz=l-t*len,py=h*t+.55;
+   const post=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,py,8),M(0x333a44));
+   post.position.set(sd*(hw+.06),py/2,pz);grp.add(post);}});
+ mapGroups[map].add(grp);
+ solids.push(axis==='x'
+  ?{x,z,hw:l,hd:hw,top:h,rampDir:dir,rampAxis:'x',map}
+  :{x,z,hw,hd:l,top:h,rampDir:dir,rampAxis:'z',map});}
+function desnivelPlatform(map,x,z,w,d,top,mat,trim){
+ mapCrate(map,x,z,w,top,d,mat);
+ mapBox(map,x,top+.07,z,w+.35,.14,d+.35,trim||M(0xffd166));}
+/* PUERTO (7): dos plataformas laterales a media altura con rampa de
+   subida y de bajada (desnivel entre carriles) + rampas cortas y
+   empinadas a los contenedores laterales. */
+desnivelPlatform(7,-19,3.4,6,4,1.35,crateMat,M(0x00c2ff));
+slopeRamp(7,-19,7.2,'z',1,1.35,3.6,3.4,crateMat);
+slopeRamp(7,-19,-0.4,'z',-1,1.35,3.6,3.4,crateMat);
+desnivelPlatform(7,19,-3.4,6,4,1.35,crateMat,M(0x00c2ff));
+slopeRamp(7,19,-7.2,'z',-1,1.35,3.6,3.4,crateMat);
+slopeRamp(7,19,0.4,'z',1,1.35,3.6,3.4,crateMat);
+slopeRamp(7,-24,15,'x',-1,2.7,3,3.2,rampMetalMat);
+slopeRamp(7,24,-15,'x',1,2.7,3,3.2,rampMetalMat);
+/* DEPÓSITO (9): rampas metálicas largas y suaves a los contenedores
+   de los muelles laterales y a los de las esquinas. */
+slopeRamp(9,-22,0,'x',1,2.7,5,3.4,rampMetalMat);
+slopeRamp(9,22,0,'x',-1,2.7,5,3.4,rampMetalMat);
+slopeRamp(9,-26,-15,'z',1,2.7,5,4,rampMetalMat);
+slopeRamp(9,26,15,'z',-1,2.7,5,4,rampMetalMat);
+/* CIUDAD (5): rampas largas a los tejados de las dos tiendas que no
+   tenían subida + rampas a los contenedores de obra de las calles. */
+slopeRamp(5,14,-15,'z',1,4.1,7,3.4,crateMat);
+slopeRamp(5,-14,15,'z',-1,4.1,7,3.4,crateMat);
+slopeRamp(5,-21,12,'x',-1,2.7,5,3,rampMetalMat);
+slopeRamp(5,21,-12,'x',1,2.7,5,3,rampMetalMat);
+/* MAPA L (12): rampa al bloque alto de la pata vertical, rampa a la
+   cobertura de la pata horizontal, rampa a la cobertura baja del
+   codo y plataforma con desnivel al este con subida y bajada. */
+slopeRamp(12,-16.5,-6,'x',1,3.4,7,3.4,crateMat);
+slopeRamp(12,-20,4,'x',-1,2.6,6,3,crateMat);
+slopeRamp(12,14,12.7,'z',-1,2.6,4.6,3.6,rampMetalMat);
+desnivelPlatform(12,21.5,20,6,5,1.4,crateMat,M(0x19ff9b));
+slopeRamp(12,16.5,20,'x',-1,1.4,4,3.2,crateMat);
+slopeRamp(12,21.5,25,'z',1,1.4,5,3,crateMat);
+/* CENTRAL NUCLEAR (14): rampa larga al tejado de la caseta, rampas a
+   los contenedores del exterior y bajada suave desde el sitio A. */
+slopeRamp(14,0,-4,'x',-1,3.8,7,3.4,rampMetalMat);
+slopeRamp(14,14.5,16,'z',-1,2.7,5,3,rampMetalMat);
+slopeRamp(14,22,-8,'x',-1,2.7,7,3.4,rampMetalMat);
+slopeRamp(14,2,-9,'x',1,1.1,4,3,crateMat);
+
 /* MENOS ESCONDITES: solo una pantalla estrecha delante de cada spawn
    (rival no visible al aparecer) y cobertura baja en el centro.
    Laterales, centro y resto del mapa abiertos para avanzar sin bloqueos. */
@@ -2222,13 +2313,13 @@ function makeAvatar(kind){
   new THREE.Mesh(new THREE.TorusGeometry(r,t,10,28,arc||Math.PI*2),mat),x,y,z,rx,ry,rz);
  /* piernas articuladas desde la cadera, con botas y cordones */
  function leg(side){
-  const hip=new THREE.Group();hip.position.set(side*.21,.98,0);g.add(hip);
+  const hip=new THREE.Group();hip.position.set(side*.20,.98,0);g.add(hip);
   const pants=police?MAT.navy:MAT.camo;
-  cyl(hip,.175,.145,.50,pants,0,-.24,0,0,0,0,1,.82);
+  cyl(hip,.165,.132,.50,pants,0,-.24,0,0,0,0,1,.82);
   sph(hip,.145,pants,0,-.50,.015,1,.9,.9);
   box(hip,.26,.28,.09,MAT.black,0,-.50,.14,-.08);                  /* rodillera */
   const knee=new THREE.Group();knee.position.set(0,-.50,0);hip.add(knee);
-  cyl(knee,.135,.11,.43,pants,0,-.22,0,0,0,0,1,.84);
+  cyl(knee,.128,.102,.43,pants,0,-.22,0,0,0,0,1,.84);
   {box(hip,.09,.24,.26,pants,side*.165,-.30,0);                    /* bolsillo cargo */
    box(hip,.10,.07,.27,police?MAT.navyPlain:MAT.olive,side*.17,-.17,0);}
   const boot=new THREE.Group();boot.position.set(0,-.40,.03);knee.add(boot);
@@ -2240,9 +2331,9 @@ function makeAvatar(kind){
  const legL=leg(-1),legR=leg(1);
  /* pelvis, cinturón y torso con chaleco táctico */
  sph(upper,.40,police?MAT.navy:MAT.camo,0,.03,0,1.08,.62,.70);
- cyl(upper,.45,.40,1.02,police?MAT.navy:MAT.camo,0,.48,0,0,0,0,1.0,.60);
- sph(upper,.30,police?MAT.navy:MAT.camo,-.43,.88,0,1,.72,.78);
- sph(upper,.30,police?MAT.navy:MAT.camo,.43,.88,0,1,.72,.78);
+ cyl(upper,.43,.365,1.02,police?MAT.navy:MAT.camo,0,.48,0,0,0,0,1.0,.58);
+ sph(upper,.27,police?MAT.navy:MAT.camo,-.41,.88,0,1,.72,.78);
+ sph(upper,.27,police?MAT.navy:MAT.camo,.41,.88,0,1,.72,.78);
  const vestMats=[MAT.black,MAT.black,MAT.black,MAT.black,
   police?MAT.policeVest:MAT.rivalVest,police?MAT.policeVest:MAT.rivalVest];
  const vest=new THREE.Mesh(new THREE.BoxGeometry(.84,.88,.16),vestMats);
@@ -2275,13 +2366,13 @@ function makeAvatar(kind){
  }
  /* brazos articulados agarrando el rifle, como en Counter-Strike */
  function arm(side,aim){
-  const sh=new THREE.Group();sh.position.set(side*.56,.82,0);upper.add(sh);
+  const sh=new THREE.Group();sh.position.set(side*.52,.82,0);upper.add(sh);
   sph(sh,.175,police?MAT.navy:MAT.camo,0,0,0,1,.9,.9);
-  cyl(sh,.145,.13,.50,police?MAT.navy:MAT.camo,0,-.25,0,0,0,0,1,.86);
+  cyl(sh,.136,.118,.50,police?MAT.navy:MAT.camo,0,-.25,0,0,0,0,1,.86);
   box(sh,.04,.18,.20,police?MAT.navyPlain:MAT.olive,side*.15,-.18,0); /* parche */
   const el=new THREE.Group();el.position.set(0,-.50,0);sh.add(el);
   sph(el,.13,police?MAT.navy:MAT.camo,0,0,0);
-  cyl(el,.12,.105,.46,police?MAT.navy:MAT.camo,0,-.22,0,0,0,0,1,.86);
+  cyl(el,.112,.096,.46,police?MAT.navy:MAT.camo,0,-.22,0,0,0,0,1,.86);
   const hand=new THREE.Group();hand.position.set(0,-.50,.02);el.add(hand);
   sph(hand,.14,MAT.black,0,0,0,.9,1.05,1);
   for(let i=0;i<4;i++)cyl(hand,.028,.024,.16,MAT.black,
@@ -2320,7 +2411,7 @@ function makeAvatar(kind){
   box(gun,.08,.30,.13,MAT.gun2,0,-.34,.16,.48);
  }
  /* cabeza */
- const head=new THREE.Group();head.position.set(0,1.26,0);head.scale.set(.82,.86,.82);upper.add(head);
+ const head=new THREE.Group();head.position.set(0,1.26,0);head.scale.set(.78,.84,.78);upper.add(head);
  cyl(head,.15,.18,.28,MAT.knit,0,-.28,0);                          /* cuello cubierto */
  const helmetMat=MAT.helmetPolice,lensMat=police?MAT.lensPolice:MAT.lensRival;
  if(police){
@@ -2498,10 +2589,12 @@ function makeAvatar(kind){
   m.position.copy(A).addScaledVector(d,.5);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
   m.castShadow=true;grip.add(m);return m;}
- limb([.27,.52,0],[.36,.30,-.02],.088,sleeve);
- limb([.36,.30,-.02],[.17,.30,.21],.072,sleeve);
- limb([-.27,.52,0],[-.36,.30,-.02],.088,sleeve);
- limb([-.36,.30,-.02],[.15,.39,.54],.072,sleeve);
+ limb([.27,.52,0],[.38,.27,-.05],.090,sleeve);
+ limb([.38,.27,-.05],[.17,.30,.21],.070,sleeve);
+ limb([-.27,.52,0],[-.38,.27,-.05],.090,sleeve);
+ limb([-.38,.27,-.05],[.15,.39,.54],.070,sleeve);
+ sph(grip,.082,padM,.38,.27,-.05);sph(grip,.082,padM,-.38,.27,-.05);
+ sph(grip,.076,seam,.24,.30,.10,1,.7,1);sph(grip,.076,seam,-.02,.36,.38,1,.7,1);
  sph(grip,.092,sleeve,.27,.52,0);sph(grip,.092,sleeve,-.27,.52,0);
  sph(grip,.078,sleeve,.36,.30,-.02);sph(grip,.078,sleeve,-.36,.30,-.02);
  sph(grip,.088,teamAccent,.36,.30,-.02,1,.52,1);sph(grip,.088,teamAccent,-.36,.30,-.02,1,.52,1);
@@ -2567,8 +2660,8 @@ function attachRealModel(av,kind){
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;
    if(o.material){o.material=o.material.clone();
     /* acabado battle-royale móvil original: color vivo, tela mate y brillo controlado */
-    o.material.roughness=.74;o.material.metalness=.03;o.material.envMapIntensity=.92;
-    if(o.material.normalScale)o.material.normalScale.set(1.06,1.06);
+    o.material.roughness=.80;o.material.metalness=.02;o.material.envMapIntensity=.90;
+    if(o.material.normalScale)o.material.normalScale.set(1.16,1.16);
     if(o.material.emissive)o.material.emissive.copy(accent).multiplyScalar(.035);
     if(o.material.map)o.material.map.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());
      o.material.onBeforeCompile=sh=>{Object.assign(sh.uniforms,legU);
@@ -2583,8 +2676,8 @@ function attachRealModel(av,kind){
          float toePulse=pow(max(0.0,-cos(p+0.25)),2.0);
          float sideBlend=smoothstep(0.015,0.09,abs(position.x));
          float legMask=(1.0-smoothstep(-0.04,0.16,position.y))*sideBlend;
-         float hipA=(swing*0.56*uStride*uAmp*(side<0.0?1.02:0.98)-uCrouch*0.66+uAir*(side<0.0?0.34:-0.20)-uLand*0.20+uLean*side*0.045)*legMask;
-         float kneeA=((0.055+0.88*swingPulse+0.13*loadPulse)*uAmp+uCrouch*0.98+uAir*(side<0.0?0.52:0.30)+uLand*0.42)*legMask;
+         float hipA=(swing*0.62*uStride*uAmp*(side<0.0?1.02:0.98)-uCrouch*0.66+uAir*(side<0.0?0.34:-0.20)-uLand*0.20+uLean*side*0.045)*legMask;
+         float kneeA=((0.055+0.98*swingPulse+0.15*loadPulse)*uAmp+uCrouch*0.98+uAir*(side<0.0?0.52:0.30)+uLand*0.42)*legMask;
          float ankA=(-(hipA+kneeA*0.68)*0.52+toePulse*0.30*uAmp-loadPulse*0.10*uAmp)*legMask;
          vec3 q=transformed;
          float lower=(1.0-smoothstep(-0.88,-0.38,q.y))*legMask;
@@ -2599,19 +2692,19 @@ function attachRealModel(av,kind){
          {float dy=q.y-0.02,dz=q.z,ca=cos(hipA),sa=sin(hipA);
           q.y=0.02+dy*ca-dz*sa;q.z=dy*sa+dz*ca;}
          float torso=smoothstep(0.02,0.62,position.y);
-         float twist=(0.050*sin(uPhase-0.35)*uAmp+0.018*sin(uTime*0.7)*(1.0-uAmp))*torso;
+         float twist=(0.088*sin(uPhase-0.35)*uAmp+0.018*sin(uTime*0.7)*(1.0-uAmp))*torso;
          float tc=cos(twist),ts=sin(twist);
          vec2 xz=mat2(tc,-ts,ts,tc)*q.xz;q.x=xz.x;q.z=xz.y;
-         float pelvisRoll=0.045*sin(uPhase-0.25)*uAmp+0.012*sin(uTime*0.43)*(1.0-uAmp);
+         float pelvisRoll=0.068*sin(uPhase-0.25)*uAmp+0.012*sin(uTime*0.43)*(1.0-uAmp);
          float prMask=1.0-smoothstep(0.05,0.45,abs(position.y-0.02));
          {float ca=cos(pelvisRoll*prMask),sa=sin(pelvisRoll*prMask);
           vec2 xy=mat2(ca,-sa,sa,ca)*q.xy;q.x=xy.x;q.y=xy.y;}
-         float shoulderRoll=-0.055*sin(uPhase-0.30)*uAmp+0.010*sin(uTime*0.37+1.3)*(1.0-uAmp);
+         float shoulderRoll=-0.088*sin(uPhase-0.30)*uAmp+0.010*sin(uTime*0.37+1.3)*(1.0-uAmp);
          float shMask=smoothstep(0.38,0.62,position.y);
          {float ca=cos(shoulderRoll*shMask),sa=sin(shoulderRoll*shMask);
           vec2 xy=mat2(ca,-sa,sa,ca)*vec2(q.x,q.y-0.55);q.x=xy.x;q.y=xy.y+0.55;}
          float headMask=smoothstep(0.66,0.80,position.y);
-         q.x+=(0.012*sin(uTime*0.31+0.8)+0.008*sin(uPhase*2.0-0.4)*uAmp)*headMask*(1.0-uAmp*0.4);
+         q.x+=(0.010*sin(uTime*0.31+0.8)+0.004*sin(uPhase*2.0-0.4)*uAmp)*headMask*(1.0-uAmp*0.55);
          q.y+=(0.010*sin(uPhase*2.0-0.6)*uAmp+0.004*sin(uTime*1.55)*(1.0-uAmp))*headMask;
          float chest=smoothstep(0.18,0.55,position.y)*(1.0-smoothstep(0.68,0.92,position.y));
          float breath=1.0+0.010*sin(uTime*1.55)*(1.0-uAmp)*chest;
@@ -2622,7 +2715,14 @@ function attachRealModel(av,kind){
        .replace('#include <clipping_planes_fragment>',
         'if(abs(vLocal.x)>0.30&&vLocal.y<0.60&&vLocal.y>-0.20)discard;\n#include <clipping_planes_fragment>')
        .replace('#include <map_fragment>',`#include <map_fragment>
-        {float lum=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
+         float weave=0.965+0.035*sin(vLocal.x*230.0)*sin(vLocal.y*230.0);
+         float seamX=1.0-smoothstep(0.0,0.014,abs(abs(vLocal.x)-0.185));
+         float seamY=max(1.0-smoothstep(0.0,0.012,abs(vLocal.y-0.14)),
+          max(1.0-smoothstep(0.0,0.012,abs(vLocal.y-0.36)),
+              1.0-smoothstep(0.0,0.012,abs(vLocal.y+0.30))));
+         float dirt=smoothstep(0.05,-0.85,vLocal.y)*0.13;
+         diffuseColor.rgb*=weave*(1.0-max(seamX,seamY)*0.16)*(1.0-dirt);
+         float lum=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
          vec3 graded=mix(vec3(lum),diffuseColor.rgb,1.16);
          graded=pow(max(graded,vec3(0.0)),vec3(0.78))*1.16;
          graded=(graded-0.5)*1.08+0.5;
@@ -2720,19 +2820,21 @@ function animateAvatar(av,dt,speed,strafe,crouching,airborne,aimPitch,running){
  u.armLagV=((u.armLagV||0)+((bob-(u.armLag||0))*70-(u.armLagV||0)*11)*dt);
  u.armLag=(u.armLag||0)+u.armLagV*dt;
  const bobLag=u.armLag,swayLag=sway*.7+(u.armLag||0)*.35;
- u.armL.rotation.x=-1.08+bobLag-cr*.15+air*.24+land*.08+breath*.012;
- u.armR.rotation.x=-1.02-bobLag*.7-cr*.11+air*.18+land*.06+u.flinch*.32-breath*.009;
+ u.armL.rotation.x=-1.08+bobLag-.075*amp*Math.sin(u.phase-.55)-cr*.15+air*.24+land*.08+breath*.012;
+ u.armR.rotation.x=-1.02-bobLag*.7+.075*amp*Math.sin(u.phase-.55)-cr*.11+air*.18+land*.06+u.flinch*.32-breath*.009;
  u.armL.rotation.z=.52-u.lean*.075+swayLag;u.armR.rotation.z=-.20-u.lean*.075+swayLag*.85;
- if(u.armL.userData.elbow)u.armL.userData.elbow.rotation.x=-.30-Math.abs(s)*.16*amp;
- if(u.armR.userData.elbow)u.armR.userData.elbow.rotation.x=-.44+u.flinch*.28;
+ if(u.armL.userData.elbow)u.armL.userData.elbow.rotation.x=-.30-Math.abs(s)*.20*amp-.06*amp*Math.max(0,Math.sin(u.phase-.55));
+ if(u.armR.userData.elbow)u.armR.userData.elbow.rotation.x=-.44-.06*amp*Math.max(0,-Math.sin(u.phase-.55))+u.flinch*.28;
  if(u.gun){u.gun.position.set(.17+.009*amp*Math.sin(u.phase-.7)+weightShift*.006,
    .42+Math.sin(u.phase*2-.85)*.014*amp-cr*.035-land*.018+breath*.004,
    .34+.010*amp*Math.sin(u.phase*2-.9));
   u.gun.rotation.x=-.03+clamp(-(aimPitch||0),-.55,.55)*.72+u.flinch*.26+Math.sin(u.phase*2-.85)*.018*amp;
   u.gun.rotation.y=-.035+sway*.35-u.turn*.018;
   u.gun.rotation.z=sway-u.lean*.045;}
- if(u.grip){u.grip.position.set(u.upper.position.x*.35,Math.sin(u.phase*2-.85)*.010*amp-cr*.025-land*.012,0);
-  u.grip.rotation.z=sway*.55-u.lean*.03;u.grip.rotation.x=bob*.22+land*.05;}
+ if(u.grip){u.grip.position.set(u.upper.position.x*.35+.012*amp*Math.sin(u.phase-.6),
+   Math.sin(u.phase*2-.85)*.012*amp-cr*.025-land*.012,0);
+  u.grip.rotation.z=sway*.55-u.lean*.03;u.grip.rotation.x=bob*.22+land*.05;
+  u.grip.rotation.y=-.075*amp*Math.sin(u.phase-.35)-u.turn*.02;}
  if(u.blob){const bs=1+amp*.10+cr*.10-air*.22+land*.12;
   u.blob.scale.set(bs,bs,1);u.blob.material.opacity=.46-air*.20+land*.08;
   u.blob.position.x=u.upper.position.x*.45;}
@@ -2741,8 +2843,8 @@ function animateAvatar(av,dt,speed,strafe,crouching,airborne,aimPitch,running){
    -cr*.155-supportDrop+air*.055-land*.070+breath*.007,
    .016*amp*Math.sin(u.phase*2-.7)-clamp(u.accel,-4,4)*.005);
   u.glb.rotation.x=cr*.10+amp*(running?.125:.075)+clamp(u.accel,-5,5)*.016+air*.11+land*.09+u.flinch*.18;
-  u.glb.rotation.z=-u.lean*.095+.040*amp*Math.sin(u.phase-.25)-u.turn*.032+weightShift*.016;
-  u.glb.rotation.y=.055*amp*Math.sin(u.phase-.30)+weightShift*.020;
+  u.glb.rotation.z=-u.lean*.105+.058*amp*Math.sin(u.phase-.25)-u.turn*.042+weightShift*.016;
+  u.glb.rotation.y=.085*amp*Math.sin(u.phase-.30)+weightShift*.020;
   u.glb.scale.set(1+land*.018+breath*.004,1-cr*.035-land*.030,1+land*.018+breath*.004);
   if(u.legU){u.legU.uPhase.value=u.phase;u.legU.uAmp.value=amp;
    u.legU.uCrouch.value=cr;u.legU.uAir.value=air;u.legU.uLean.value=u.lean;
@@ -3053,17 +3155,17 @@ function showHeadshot(){ /* franco a la cabeza: muerte súbita y lo dice */
   speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
 function groundH(x,z,refY){let h=0;const feet=(refY===undefined?0:refY);for(const s of solids){if(s.map!==undefined&&s.map!==currentMap)continue;if(s.crate&&s.crate.dead)continue;
  if(Math.abs(x-s.x)<=s.hw&&Math.abs(z-s.z)<=s.hd){
-  let cand;if(s.rampDir){const t=s.rampDir>0?(s.z+s.hd-z)/(2*s.hd):(z-(s.z-s.hd))/(2*s.hd);
-   cand=clamp(t,0,1)*s.top;}
+  let cand;if(s.rampDir)cand=rampSurf(s,x,z);
   else cand=s.top;
   if(cand<=feet+.62)h=Math.max(h,cand);}}return h;} /* solo suelo alcanzable: bajo el balcon manda el suelo */
-function rampSurf(s,z){const t=s.rampDir>0?(s.z+s.hd-z)/(2*s.hd):(z-(s.z-s.hd))/(2*s.hd);
- return clamp(t,0,1)*s.top;}
+function rampSurf(s,x,z){const ax=s.rampAxis==='x',c=ax?s.x:s.z,hd=ax?s.hw:s.hd,v=ax?x:z;
+ const t=s.rampDir>0?(c+hd-v)/(2*hd):(v-(c-hd))/(2*hd);
+ return (s.rampBase||0)+clamp(t,0,1)*(s.top-(s.rampBase||0));}
 function collide(p){p.x=clamp(p.x,-44.8,44.8);p.z=clamp(p.z,-44.8,44.8); /* perimetro real +-46: se puede avanzar por TODO el mapa */
  for(const s of solids){if(s.map!==undefined&&s.map!==currentMap)continue;if(s.crate&&s.crate.dead)continue;
   if(Math.abs(p.x-s.x)>=s.hw+.45||Math.abs(p.z-s.z)>=s.hd+.45)continue;
   if(s.rampDir){ /* rampa sólida: solo se entra subiendo por la pendiente o desde arriba */
-   if(p.y>=rampSurf(s,clamp(p.z,s.z-s.hd,s.z+s.hd))-.62)continue;
+   if(p.y>=rampSurf(s,clamp(p.x,s.x-s.hw,s.x+s.hw),clamp(p.z,s.z-s.hd,s.z+s.hd))-.62)continue;
   }else if(p.y>=s.top-.55)continue;
    if(s.base&&p.y+1.7<=s.base)continue; /* elevado: pasar por debajo sin bloqueo */
   const dx=(s.hw+.45)-Math.abs(p.x-s.x),dz=(s.hd+.45)-Math.abs(p.z-s.z);
@@ -3424,12 +3526,12 @@ function rayBoxDist(o,dir,s){ /* distancia a la caja sólida o Infinity */
  return tmin>0?tmin:Infinity;}
 function rayRampDist(o,dir,s){ /* rayo contra el volumen sólido bajo la pendiente */
  let tmin=0,tmax=Infinity;
- const lo=[s.x-s.hw,0,s.z-s.hd],hi=[s.x+s.hw,s.top,s.z+s.hd],oo=[o.x,o.y,o.z],dd=[dir.x,dir.y,dir.z];
+ const lo=[s.x-s.hw,s.rampBase||0,s.z-s.hd],hi=[s.x+s.hw,s.top,s.z+s.hd],oo=[o.x,o.y,o.z],dd=[dir.x,dir.y,dir.z];
  for(let i=0;i<3;i++){if(Math.abs(dd[i])<1e-8){if(oo[i]<lo[i]||oo[i]>hi[i])return Infinity;}
   else{let t1=(lo[i]-oo[i])/dd[i],t2=(hi[i]-oo[i])/dd[i];if(t1>t2)[t1,t2]=[t2,t1];
    tmin=Math.max(tmin,t1);tmax=Math.min(tmax,t2);if(tmin>tmax)return Infinity;}}
- for(let t=Math.max(tmin,.01);t<=tmax;t+=.04){const y=o.y+dir.y*t,z=o.z+dir.z*t;
-  if(y>=0&&y<=rampSurf(s,z))return t;}
+ for(let t=Math.max(tmin,.01);t<=tmax;t+=.04){const y=o.y+dir.y*t;
+  if(y>=(s.rampBase||0)&&y<=rampSurf(s,o.x+dir.x*t,o.z+dir.z*t))return t;}
  return Infinity;}
 function obstacleDist(o,dir){let d=120;for(const s of solids){if(s.map!==undefined&&s.map!==currentMap)continue;if(s.crate&&s.crate.dead)continue;
  d=Math.min(d,s.rampDir?rayRampDist(o,dir,s):rayBoxDist(o,dir,s));}return d;}

@@ -2296,10 +2296,33 @@ const blobTex=canvasTex(256,256,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/
  gr.addColorStop(0,'rgba(0,0,0,.62)');gr.addColorStop(.55,'rgba(0,0,0,.34)');gr.addColorStop(1,'rgba(0,0,0,0)');
  g.fillStyle=gr;g.fillRect(0,0,w,h);});
 const blobMat=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,opacity:.46});
-function makeAvatar(kind){
+/* ===== v47: equipos estilo Counter, original por codigo (sin assets de Valve) =====
+   Policia/aliados: casco+gafas arriba, pasamontanas negro, chaleco negro,
+   uniforme azul (base) y variantes gris/verde/azul-gris por bot.
+   Rivales (siempre «RIVAL»): oliva oscuro (principal) y variantes
+   arena/naranja/camuflaje/blanco con boina por bot. */
+const SKINS={
+ police:[
+  {uni:0x2456a6,legs:0x214e96,helm:0x1e4a8a,vest:0x14181f,head:0,camo:0},
+  {uni:0x5d707c,legs:0x52646e,helm:0x46525a,vest:0x161a1e,head:0,camo:0},
+  {uni:0x5f7444,legs:0x54683c,helm:0x4a5c38,vest:0x181c16,head:0,camo:0},
+  {uni:0x3a5c84,legs:0x345276,helm:0xb39a68,vest:0x14181f,head:0,camo:0}],
+ rival:[
+  {uni:0x4a7030,legs:0x42652c,helm:0x3a5c28,vest:0x121418,head:0,camo:0},
+  {uni:0xb8a67e,legs:0xa8946c,helm:0x1c1c1e,vest:0x3a332a,head:1,camo:0},
+  {uni:0xc65a1e,legs:0xa88a5e,helm:0xd8d2c4,vest:0x2a2d2a,head:2,camo:0},
+  {uni:0x8a7a4a,legs:0x7d6c40,helm:0x3a2a1c,vest:0x2e2a22,head:3,camo:1},
+  {uni:0xd8dde2,legs:0xc9ced4,helm:0x2c2f33,vest:0x3c4046,head:4,camo:1}]};
+function skinOf(kind,variant){const a=SKINS[kind]||SKINS.rival;
+ return a[Math.abs(variant|0)%a.length];}
+function makeAvatar(kind,variant){
  const police=kind==='police',g=new THREE.Group(),upper=new THREE.Group();
  upper.position.y=1.0;g.add(upper);
- const teamAccent=police?MAT.accentPolice:MAT.accentRival;
+ const skin=skinOf(kind,variant);
+ const uniMat=std({color:skin.uni,roughness:.9}),legMat=std({color:skin.legs,roughness:.9});
+ const helmMat2=std({color:skin.helm,roughness:.55,metalness:.12});
+ const vestMat2=std({color:skin.vest,roughness:.88});
+ const teamAccent=std({color:skin.helm,roughness:.6});
  const blob=new THREE.Mesh(new THREE.PlaneGeometry(1.18,1.18),blobMat.clone());
  blob.rotation.x=-Math.PI/2;blob.position.y=.025;blob.renderOrder=2;g.add(blob);
  const add=(p,m,x,y,z,rx,ry,rz,sx,sy,sz)=>{m.position.set(x,y,z);
@@ -2314,14 +2337,14 @@ function makeAvatar(kind){
  /* piernas articuladas desde la cadera, con botas y cordones */
  function leg(side){
   const hip=new THREE.Group();hip.position.set(side*.20,.98,0);g.add(hip);
-  const pants=police?MAT.navy:MAT.camo;
+  const pants=legMat;
   cyl(hip,.165,.132,.50,pants,0,-.24,0,0,0,0,1,.82);
   sph(hip,.145,pants,0,-.50,.015,1,.9,.9);
   box(hip,.26,.28,.09,MAT.black,0,-.50,.14,-.08);                  /* rodillera */
   const knee=new THREE.Group();knee.position.set(0,-.50,0);hip.add(knee);
   cyl(knee,.128,.102,.43,pants,0,-.22,0,0,0,0,1,.84);
   {box(hip,.09,.24,.26,pants,side*.165,-.30,0);                    /* bolsillo cargo */
-   box(hip,.10,.07,.27,police?MAT.navyPlain:MAT.olive,side*.17,-.17,0);}
+   box(hip,.10,.07,.27,vestMat2,side*.17,-.17,0);}
   const boot=new THREE.Group();boot.position.set(0,-.40,.03);knee.add(boot);
   box(boot,.31,.11,.62,MAT.black,0,-.025,.10);
   box(boot,.29,.20,.48,MAT.leather,0,.08,.03);
@@ -2330,12 +2353,12 @@ function makeAvatar(kind){
   hip.userData={knee,boot};return hip;}
  const legL=leg(-1),legR=leg(1);
  /* pelvis, cinturón y torso con chaleco táctico */
- sph(upper,.40,police?MAT.navy:MAT.camo,0,.03,0,1.08,.62,.70);
- cyl(upper,.43,.365,1.02,police?MAT.navy:MAT.camo,0,.48,0,0,0,0,1.0,.58);
- sph(upper,.27,police?MAT.navy:MAT.camo,-.41,.88,0,1,.72,.78);
- sph(upper,.27,police?MAT.navy:MAT.camo,.41,.88,0,1,.72,.78);
+ sph(upper,.40,uniMat,0,.03,0,1.08,.62,.70);
+ cyl(upper,.43,.365,1.02,uniMat,0,.48,0,0,0,0,1.0,.58);
+ sph(upper,.27,uniMat,-.41,.88,0,1,.72,.78);
+ sph(upper,.27,uniMat,.41,.88,0,1,.72,.78);
  const vestMats=[MAT.black,MAT.black,MAT.black,MAT.black,
-  police?MAT.policeVest:MAT.rivalVest,police?MAT.policeVest:MAT.rivalVest];
+  vestMat2,vestMat2];
  const vest=new THREE.Mesh(new THREE.BoxGeometry(.84,.88,.16),vestMats);
  add(upper,vest,0,.48,.30);
  const vestBack=new THREE.Mesh(new THREE.BoxGeometry(.84,.88,.14),vestMats);
@@ -2343,12 +2366,12 @@ function makeAvatar(kind){
  box(upper,.14,.78,.52,MAT.black,-.44,.50,0);box(upper,.14,.78,.52,MAT.black,.44,.50,0);
  /* bolsillos MOLLE con solapa y botón */
  for(let r=0;r<2;r++)for(let c=-1;c<=1;c++){
-  box(upper,.24,.25,.10,police?MAT.navyPlain:MAT.olive,c*.28,.28-r*.30,.43);
+  box(upper,.24,.25,.10,vestMat2,c*.28,.28-r*.30,.43);
   box(upper,.25,.07,.11,MAT.black,c*.28,.40-r*.30,.44);
   sph(upper,.025,MAT.silver,c*.28,.36-r*.30,.50);}
  box(upper,.88,.16,.58,MAT.black,0,-.02,0);                       /* cinturón */
  box(upper,.18,.12,.05,MAT.silver,0,-.02,.34);
- for(const sx of[-1,1])box(upper,.20,.26,.16,police?MAT.navyPlain:MAT.olive,sx*.43,-.08,.18);
+ for(const sx of[-1,1])box(upper,.20,.26,.16,vestMat2,sx*.43,-.08,.18);
  if(police){
   cyl(upper,.085,.085,.035,MAT.gold,-.30,.78,.42,Math.PI/2);     /* placa */
   sph(upper,.045,MAT.gold,-.30,.78,.45,1,1,.45);
@@ -2362,17 +2385,19 @@ function makeAvatar(kind){
   box(upper,.58,.18,.26,MAT.black,0,.82,-.53);
   for(const sx of[-1,1]){cyl(upper,.075,.075,.24,MAT.olive,sx*.34,.72,.43); /* granadas en el chaleco */
    cyl(upper,.035,.035,.07,MAT.silver,sx*.34,.87,.43);}
-  box(upper,.16,1.0,.06,MAT.brown,0,.48,.45,0,0,.62);            /* correa cruzada */
+  box(upper,.16,1.0,.06,MAT.black,0,.48,.45,0,0,.62);            /* correa cruzada */
+  box(upper,.20,.30,.12,MAT.black,.43,.78,.34);                  /* radio */
+  cyl(upper,.012,.012,.48,MAT.black,.49,1.12,.34,0,0,-.08);      /* antena */
  }
  /* brazos articulados agarrando el rifle, como en Counter-Strike */
  function arm(side,aim){
   const sh=new THREE.Group();sh.position.set(side*.52,.82,0);upper.add(sh);
-  sph(sh,.175,police?MAT.navy:MAT.camo,0,0,0,1,.9,.9);
-  cyl(sh,.136,.118,.50,police?MAT.navy:MAT.camo,0,-.25,0,0,0,0,1,.86);
-  box(sh,.04,.18,.20,police?MAT.navyPlain:MAT.olive,side*.15,-.18,0); /* parche */
+  sph(sh,.175,uniMat,0,0,0,1,.9,.9);
+  cyl(sh,.136,.118,.50,uniMat,0,-.25,0,0,0,0,1,.86);
+  box(sh,.04,.18,.20,vestMat2,side*.15,-.18,0); /* parche */
   const el=new THREE.Group();el.position.set(0,-.50,0);sh.add(el);
-  sph(el,.13,police?MAT.navy:MAT.camo,0,0,0);
-  cyl(el,.112,.096,.46,police?MAT.navy:MAT.camo,0,-.22,0,0,0,0,1,.86);
+  sph(el,.13,uniMat,0,0,0);
+  cyl(el,.112,.096,.46,uniMat,0,-.22,0,0,0,0,1,.86);
   const hand=new THREE.Group();hand.position.set(0,-.50,.02);el.add(hand);
   sph(hand,.14,MAT.black,0,0,0,.9,1.05,1);
   for(let i=0;i<4;i++)cyl(hand,.028,.024,.16,MAT.black,
@@ -2410,41 +2435,44 @@ function makeAvatar(kind){
   box(gun,.12,.15,.46,MAT.brown,0,.01,.58);box(gun,.11,.18,.40,MAT.brown,0,-.03,-.58,.10);
   box(gun,.08,.30,.13,MAT.gun2,0,-.34,.16,.48);
  }
- /* cabeza */
+ /* cabeza v47: pasamontanas negro (solo ojos) + casco/gafas, boina, capucha o cinta segun variante */
  const head=new THREE.Group();head.position.set(0,1.26,0);head.scale.set(.78,.84,.78);upper.add(head);
  cyl(head,.15,.18,.28,MAT.knit,0,-.28,0);                          /* cuello cubierto */
- const helmetMat=MAT.helmetPolice,lensMat=police?MAT.lensPolice:MAT.lensRival;
- if(police){
-  /* policía clásico: casco, gafas oscuras y pasamontañas negro */
-  sph(head,.39,MAT.knit,0,0,0,.92,1.06,.98);
-  sph(head,.30,MAT.knit,0,-.20,.10,.82,.72,.78);
-  sph(head,.44,helmetMat,0,.18,-.07,.98,.90,1.0);                 /* casco */
-  sph(head,.40,helmetMat,0,.31,-.04,.96,.62,.98);
-  cyl(head,.455,.465,.11,helmetMat,0,.25,-.02,0,0,0,1,.96);       /* borde */
-  box(head,.34,.07,.20,helmetMat,0,.30,.34,-.18);                 /* visera corta */
+ const maskM=std({color:0x0b0c0e,roughness:.95});
+ sph(head,.39,maskM,0,0,0,.92,1.06,.98);                           /* pasamontanas negro */
+ sph(head,.32,maskM,0,-.30,.13,.94,.76,.76);
+ cyl(head,.30,.36,.30,maskM,0,-.52,-.02,0,0,0,1,.88);
+ sph(head,.26,MAT.skin,0,.10,.28,.95,.30,.55);                     /* franja de ojos */
+ for(const sx of[-1,1]){
+  sph(head,.052,MAT.white,sx*.13,.10,.43,1.25,.72,.5);
+  sph(head,.028,MAT.eye,sx*.13,.10,.465,1,1,.5);
+  box(head,.15,.035,.03,MAT.hair,sx*.13,.185,.45,0,0,sx*-.12);}
+ if(skin.head===0){ /* casco con gafas encima */
+  sph(head,.44,helmMat2,0,.20,-.07,.98,.90,1.0);
+  sph(head,.40,helmMat2,0,.33,-.04,.96,.62,.98);
+  cyl(head,.455,.465,.11,helmMat2,0,.27,-.02,0,0,0,1,.96);
+  box(head,.34,.07,.20,helmMat2,0,.32,.34,-.18);
   for(const sx of[-1,1]){
-   sph(head,.20,helmetMat,sx*.37,-.04,-.02,.52,1.05,.95);        /* orejeras */
-   box(head,.07,.30,.16,MAT.black,sx*.39,-.26,.10,0,0,sx*.10);   /* correa */
-   box(head,.16,.07,.30,MAT.black,sx*.38,.10,.12);}              /* cinta gafas */
-  sph(head,.31,MAT.black,0,.07,.30,1.18,.46,.48);                 /* montura */
-  sph(head,.28,lensMat,0,.07,.35,1.14,.38,.42);                   /* lente ahumada */
-  box(head,.20,.026,.03,MAT.white,-.12,.14,.47,0,0,-.28);
-  sph(head,.32,MAT.knit,0,-.30,.13,.94,.76,.76);                  /* pasamontañas */
-  cyl(head,.30,.36,.30,MAT.knit,0,-.52,-.02,0,0,0,1,.88);
- }else{
-  /* rival clásico: pasamontañas negro, solo se ven los ojos */
-  sph(head,.40,MAT.knit,0,0,0,.94,1.08,1.0);
-  sph(head,.31,MAT.knit,0,-.22,.10,.84,.74,.80);
-  sph(head,.30,MAT.skin,0,.08,.24,1.02,.34,.62);                  /* franja de ojos */
+   sph(head,.20,helmMat2,sx*.37,-.02,-.02,.52,1.05,.95);
+   box(head,.07,.30,.16,MAT.black,sx*.39,-.26,.10,0,0,sx*.10);}
+  box(head,.52,.09,.06,MAT.black,0,.46,.30,-.25);                 /* cinta de gafas */
   for(const sx of[-1,1]){
-   sph(head,.052,MAT.white,sx*.13,.08,.42,1.25,.72,.5);
-   sph(head,.028,MAT.eye,sx*.13,.08,.455,1,1,.5);
-   box(head,.15,.035,.03,MAT.hair,sx*.13,.165,.44,0,0,sx*-.12);} /* cejas */
-  sph(head,.34,MAT.knit,0,-.32,.12,.96,.78,.78);
-  cyl(head,.31,.38,.34,MAT.knit,0,-.54,-.02,0,0,0,1,.88);         /* cuello del pasamontañas */
-  box(head,.10,.34,.04,MAT.olive,-.30,-.18,-.36,.15,0,.16);
-  box(head,.10,.26,.04,MAT.olive,-.15,-.22,-.40,.10,0,-.12);
- }
+   box(head,.24,.17,.09,MAT.black,sx*.145,.44,.36,-.25);
+   box(head,.20,.12,.03,MAT.lensPolice,sx*.145,.44,.41,-.25);}    /* lentes arriba */
+ }else if(skin.head===4){ /* boina + gafas de sol */
+  sph(head,.42,helmMat2,.05,.34,-.02,1.05,.42,1.05);
+  cyl(head,.40,.42,.07,helmMat2,0,.26,0,0,0,.06,1,.95);
+  sph(head,.31,MAT.black,0,.10,.32,1.16,.42,.46);
+  sph(head,.28,MAT.lensPolice,0,.10,.37,1.12,.34,.40);
+ }else if(skin.head===2){ /* capucha clara + gafas */
+  sph(head,.45,helmMat2,0,.16,-.10,.98,1.0,1.0);
+  sph(head,.31,MAT.black,0,.10,.32,1.16,.42,.46);
+  sph(head,.28,MAT.lensPolice,0,.10,.37,1.12,.34,.40);
+ }else if(skin.head===3){ /* cinta roja */
+  sph(head,.40,MAT.hair,0,.16,-.05,.94,.85,.98);
+  torus(head,.385,.055,std({color:0xb4232c,roughness:.8}),0,.22,0,Math.PI/2.15,0,0);
+  box(head,.09,.34,.04,std({color:0xb4232c,roughness:.8}),-.34,-.08,-.22,.15,0,.18);
+ } /* head 1: solo pasamontanas negro */
  /* detalle táctico extra: raíles, micrófono, placas y correas */
  box(upper,.86,.10,.05,MAT.black,0,.86,.40);box(upper,.86,.10,.05,MAT.black,0,.12,.40);
  for(const sx of[-1,1]){box(upper,.07,.62,.05,MAT.black,sx*.40,.50,.40);
@@ -2456,26 +2484,20 @@ function makeAvatar(kind){
  for(let i=0;i<4;i++)box(upper,.20,.035,.03,MAT.black,-.30+i*.20,-.02,.36);
  /* equipo clasico Counter-Strike: hombreras, coderas, pouches, cuchillo y funda */
  for(const sx of[-1,1]){
-  box(upper,.34,.16,.42,police?MAT.navyPlain:MAT.olive,sx*.52,.96,0,0,0,sx*-.12); /* hombrera */
+  box(upper,.34,.16,.42,vestMat2,sx*.52,.96,0,0,0,sx*-.12); /* hombrera */
   box(upper,.22,.30,.10,MAT.black,sx*.30,-.02,.38);                              /* pouch cinturon */
   box(upper,.16,.22,.08,police?MAT.black:MAT.brown,sx*.52,-.18,.22,0,0,sx*.08);  /* funda/pouch lateral */
  }
  box(upper,.10,.34,.06,MAT.brown,-.50,-.28,.30,.18,0,.22);                       /* vaina cuchillo */
  box(upper,.05,.20,.03,MAT.silver,-.55,-.48,.34,.18,0,.22);                      /* hoja asomando */
  box(upper,.62,.14,.08,MAT.black,0,.78,.43);                                     /* pecho rig superior */
- for(let i=-1;i<=1;i++)box(upper,.16,.20,.09,police?MAT.navyPlain:MAT.olive,i*.20,.66,.45);
- if(police){
-  box(head,.44,.06,.10,MAT.black,0,.40,.34,-.12);                                /* gafas sobre casco */
-  box(upper,.20,.12,.04,MAT.silver,.30,.80,.44);                                 /* parche CT */
- }else{
-  torus(head,.40,.045,MAT.olive,0,.18,0,Math.PI/2.25,0,0);                       /* cinta pasamontanas */
-  box(upper,.20,.12,.04,MAT.brown,.30,.80,.44);
- }
+ for(let i=-1;i<=1;i++)box(upper,.16,.20,.09,vestMat2,i*.20,.66,.45);
+ box(upper,.20,.12,.04,police?MAT.silver:MAT.black,.30,.80,.44);                  /* parche */
   /* ===== capa de detalle CS2: equipo y silueta modernos ===== */
-  const fabric=police?MAT.navy:MAT.camo, accent=police?MAT.navyPlain:MAT.olive;
-  const carrier=std({color:police?0x242c36:0x665437,roughness:.84});
-  const webbing=std({color:police?0x11161d:0x40351f,roughness:.92});
-  const glove=std({color:police?0x1b2027:0x4b3a25,roughness:.78});
+  const fabric=uniMat, accent=vestMat2;
+  const carrier=std({color:skin.vest,roughness:.84});
+  const webbing=std({color:0x111318,roughness:.92});
+  const glove=std({color:0x15171b,roughness:.78});
   box(upper,.72,.72,.075,carrier,0,.49,.465,-.025);
   box(upper,.58,.10,.085,webbing,0,.88,.475);
   for(const sx of[-1,1]){
@@ -2485,33 +2507,23 @@ function makeAvatar(kind){
    box(upper,.20,.035,.10,webbing,sx*.29,.285,.52);
    cyl(upper,.018,.018,.16,MAT.silver,sx*.38,.63,.515,0,0,sx*.12);
    sph(upper,.145,webbing,sx*.63,.30,.30,1,.82,1);
-   cyl(upper,.105,.09,.34,police?fabric:MAT.skin,sx*.55,.18,.43,1.05,0,sx*-.18);
+   cyl(upper,.105,.09,.34,fabric,sx*.55,.18,.43,1.05,0,sx*-.18);
    box(upper,.19,.16,.07,glove,sx*.43,.10,.58,-.25,0,sx*.15);
-   box(upper,.24,.34,.10,webbing,sx*.34,-.48,.25,-.03,0,sx*.04);
+   box(upper,.24,.34,.10,legMat,sx*.34,-.48,.25,-.03,0,sx*.04);
    box(upper,.30,.055,.30,webbing,sx*.22,-.34,.02);
    box(upper,.30,.055,.30,webbing,sx*.22,-.70,.02);
-   box(upper,.24,.38,.075,accent,sx*.22,-1.02,.20,-.06);
+   box(upper,.24,.38,.075,MAT.black,sx*.22,-1.02,.20,-.06); /* rodillera negra */
   }
   box(upper,.34,.20,.07,accent,0,.72,.525);
   cyl(upper,.035,.035,.30,std({color:0xb4232c,roughness:.7}),-.43,.72,.48,0,0,.18);
   box(upper,.18,.10,.035,police?MAT.silver:MAT.brown,.27,.82,.535);
   cyl(upper,.010,.010,.52,MAT.black,-.49,1.08,-.18,.28,0,.22);
-  if(police){
-   torus(head,.405,.035,webbing,0,.31,-.02,Math.PI/2.08,0,0);
+  if(skin.head===0){
+   torus(head,.405,.035,webbing,0,.33,-.02,Math.PI/2.08,0,0);
    for(const sx of[-1,1]){
-    box(head,.055,.20,.34,webbing,sx*.43,.25,-.02);
-    sph(head,.13,webbing,sx*.43,-.03,-.02,.55,1,.9);
-    cyl(head,.035,.035,.035,MAT.silver,sx*.47,-.03,-.02,0,0,Math.PI/2);
+    box(head,.055,.20,.34,webbing,sx*.43,.27,-.02);
+    sph(head,.13,webbing,sx*.43,-.01,-.02,.55,1,.9);
    }
-   box(head,.20,.07,.18,webbing,0,.47,.28,-.12);
-   sph(head,.30,std({color:0x2b3d4d,roughness:.18,metalness:.25}),0,.10,.405,1.08,.34,.28);
-   box(head,.34,.035,.035,MAT.black,0,.22,.43);
-  }else{
-   for(let i=0;i<3;i++)torus(head,.39-i*.018,.045,i%2?MAT.olive:MAT.camo,0,.20-i*.13,-.01,Math.PI/2.12,0,(i-1)*.08);
-   box(head,.16,.52,.05,MAT.camo,-.34,-.28,-.25,.12,0,.18);
-   box(head,.13,.42,.05,MAT.olive,.30,-.24,-.30,.08,0,-.14);
-   sph(head,.25,MAT.skin,0,-.02,.34,1.0,.52,.42);
-   box(head,.30,.16,.05,MAT.knit,0,-.24,.40,-.08);
   }
   gun.position.set(.30,.66,.55);gun.rotation.y=-.035;
   box(gun,.13,.18,.30,webbing,0,-.03,-.62,.10);
@@ -2519,7 +2531,7 @@ function makeAvatar(kind){
 
  /* ===== capa de detalle fino: costuras, correas, bolsillos y equipo ===== */
  const seam=std({color:police?0x0d1420:0x3d301c,roughness:.95});
- const padM=std({color:police?0x1c2634:0x5c4c2e,roughness:.9});
+ const padM=std({color:0x15181d,roughness:.9});
  const redM=std({color:0xc1272d,roughness:.65}), tanM=std({color:0xb59a67,roughness:.9});
  for(const sx of[-1,1]){
   /* hombrera segmentada + coderas + antebrazo */
@@ -2527,16 +2539,14 @@ function makeAvatar(kind){
   sph(upper,.16,padM,sx*.68,.34,.34,1,.95,1);
   for(let i=0;i<3;i++)box(upper,.20,.028,.05,seam,sx*.60,.24-i*.10,.50,-.5,0,sx*.2);
   /* guante: nudillos y dedos segmentados */
-  for(let f=0;f<4;f++){sph(upper,.038,glove,sx*.43+(f-1.5)*.055,.16,.64);
-   cyl(upper,.026,.022,.11,glove,sx*.43+(f-1.5)*.055,.08,.66,.9,0,(f-1.5)*.1);}
   /* muslera con pistola / pouch + correas */
-  box(upper,.26,.40,.13,webbing,sx*.40,-.52,.30,-.04,0,sx*.05);
+  box(upper,.26,.40,.13,legMat,sx*.40,-.52,.30,-.04,0,sx*.05);
   box(upper,.10,.22,.08,MAT.gun,sx*.40,-.34,.39,.25);
   box(upper,.34,.05,.34,seam,sx*.22,-.52,.02);
   /* rodillera con correas y espinillera */
   box(upper,.27,.30,.06,padM,sx*.22,-1.00,.27,-.06);
   for(let i=0;i<3;i++)box(upper,.28,.035,.065,seam,sx*.22,-.90-i*.11,.285,-.06);
-  box(upper,.24,.42,.055,padM,sx*.22,-1.38,.22,-.03);
+  box(upper,.24,.42,.055,legMat,sx*.22,-1.38,.22,-.03);
   /* bota: puntera, talon, tobillo y suela */
   box(upper,.32,.07,.66,MAT.black,sx*.22,-1.86,.16);
   sph(upper,.16,MAT.leather,sx*.22,-1.78,.42,1,.6,1.1);
@@ -2550,9 +2560,8 @@ function makeAvatar(kind){
  for(let r=0;r<4;r++)for(let c=0;c<5;c++)box(upper,.10,.028,.03,seam,-.28+c*.14,.78-r*.17,.545);
  box(upper,.035,.66,.03,seam,0,.48,.55);
  for(const sx of[-1,1]){box(upper,.13,.30,.06,MAT.gun2,sx*.20,.30,.55,.10);
-  box(upper,.15,.05,.07,webbing,sx*.20,.46,.55);
-  cyl(upper,.022,.022,.20,std({color:sx<0?0x39ff88:0xffaa00,emissive:sx<0?0x0a5522:0x553300,roughness:.4}),sx*.42,.62,.50,0,0,sx*.25);}
- box(upper,.24,.24,.08,redM,-.34,.02,.42);box(upper,.16,.05,.09,MAT.white,-.34,.02,.47);box(upper,.05,.16,.09,MAT.white,-.34,.02,.47);
+  box(upper,.15,.05,.07,webbing,sx*.20,.46,.55);}
+ box(upper,.24,.24,.08,vestMat2,-.34,.02,.42);
  torus(upper,.07,.016,MAT.silver,.46,.02,.42,0,.4,0);              /* mosqueton */
  box(upper,.07,.95,.035,webbing,-.18,.55,.56,0,0,.55);            /* correa del rifle */
  for(let i=0;i<6;i++)box(upper,.09,.14,.04,seam,-.36+i*.145,-.10,.37); /* trabillas cinturon */
@@ -2565,16 +2574,9 @@ function makeAvatar(kind){
  for(let i=0;i<3;i++)torus(head,.34-i*.02,.028,seam,0,-.38-i*.11,.02,Math.PI/2.15,0,(i-1)*.06);
  for(const sx of[-1,1]){box(head,.05,.22,.05,webbing,sx*.40,-.18,.22,0,0,sx*.12);
   box(head,.09,.07,.04,MAT.silver,sx*.40,-.30,.24);
-  sph(head,.07,police?MAT.knit:MAT.skin,sx*.36,-.05,.18,.6,1,.8);} /* orejas/laterales */
- if(police){
-  for(let i=0;i<5;i++)box(head,.05,.035,.16,seam,-.16+i*.08,.56,-.05,-.3); /* ventilacion casco */
-  box(head,.30,.045,.05,MAT.black,0,.30,.44);                              /* puente gafas */
-  sph(head,.09,MAT.skin,0,-.16,.40,.8,.7,.6);                              /* nariz/boca visible */
- }else{
-  sph(head,.10,MAT.skin,0,-.08,.43,.75,1,.7);                              /* nariz */
-  sph(head,.20,MAT.hair,0,-.30,.34,1.05,.65,.55);                          /* barba */
-  box(head,.16,.035,.03,MAT.mouth,0,-.24,.47);
-  for(let i=0;i<4;i++)box(head,.05,.30,.03,seam,-.18+i*.12,.34,-.34,.2,0,(i-1.5)*.1); /* pliegues shemagh */
+  sph(head,.07,MAT.knit,sx*.36,-.05,.18,.6,1,.8);} /* orejas/laterales */
+ if(skin.head===0){
+  for(let i=0;i<5;i++)box(head,.05,.035,.16,seam,-.16+i*.08,.58,-.05,-.3); /* ventilacion casco */
  }
  /* rifle: correa, cargadores, tornillos y mira */
  for(let i=0;i<6;i++)sph(gun,.018,MAT.silver,(i%2?.075:-.075),.06,.42+i*.13);
@@ -2583,7 +2585,7 @@ function makeAvatar(kind){
  sph(gun,.045,MAT.black,0,.30,.30,1,1,.6);
  /* brazos con manos agarrando el arma: hombro->codo->mano en empunadura y guardamanos */
  const grip=new THREE.Group();grip.visible=false;upper.add(grip);
- const sleeve=police?MAT.navy:MAT.camo;
+ const sleeve=uniMat;
  function limb(a,b,r,mat){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),
   d=B.clone().sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(r*.88,r,d.length(),16),mat);
   m.position.copy(A).addScaledVector(d,.5);
@@ -2609,7 +2611,7 @@ function makeAvatar(kind){
   th.position.set(-.065,.01,.02);th.rotation.set(.5,0,.8);h.add(th);return h;}
  gripHand(0,-.30,-.30,.15);
  gripHand(0,-.10,.52,-.1);
- g.userData={legL,legR,armL,armR,upper,head,gun,grip,blob,kind,seed:Math.random()*20,phase:Math.random()*6,crouchAmt:0,crouchVel:0,lean:0,flinch:0,amp:0,spd:0,airAmt:0,land:0,turn:0,accel:0};
+ g.userData={legL,legR,armL,armR,upper,head,gun,grip,blob,kind,variant:variant|0,seed:Math.random()*20,phase:Math.random()*6,crouchAmt:0,crouchVel:0,lean:0,flinch:0,amp:0,spd:0,airAmt:0,land:0,turn:0,accel:0};
  return g;}
 /* NOMBRE ARRIBA (Leon): nombre personalizado flotando sobre la cabeza.
    Cada bot tiene su nombre propio; en online se ve el nombre que cada
@@ -2632,7 +2634,7 @@ function myPlayerName(){const el=document.getElementById('playerName');
  return (n||'Leon').slice(0,16).toUpperCase();}
 let rival=makeAvatar('rival'),rivalKind='rival';scene.add(rival);addNameTag(rival,'RIVAL · BRAVO','#ff7a1a');
 let policePreview=makeAvatar('police');scene.add(policePreview); /* menú: policía y rival */
-function setRivalKind(k){if(k===rivalKind)return;rivalKind=k;scene.remove(rival);rival=makeAvatar(k);scene.add(rival);addNameTag(rival,'RIVAL · BRAVO','#ff7a1a');attachRealModel(rival,k);}
+function setRivalKind(k){if(k===rivalKind)return;rivalKind=k;scene.remove(rival);rival=makeAvatar(k,0);scene.add(rival);addNameTag(rival,'RIVAL · BRAVO','#ff7a1a');attachRealModel(rival,k,0);}
 /* Modelos libres CC0 (Mint): SWAT policia y fuerzas especiales rival, PBR realista.
    Sustituyen al muneco procedural cuando cargan; si fallan, queda el procedural. */
 const gltfLoader=new GLTFLoader(),modelCache={};
@@ -2642,25 +2644,28 @@ function loadModel(kind){
   for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
   return new Promise((res,rej)=>gltfLoader.parse(buf.buffer,'',g=>res(g.scene),rej));});
  return modelCache[kind];}
-function attachRealModel(av,kind){
+function attachRealModel(av,kind,variant){
  loadModel(kind).then(src=>{
   const model=src.clone(true);
   const bb=new THREE.Box3().setFromObject(model),size=new THREE.Vector3(),ctr=new THREE.Vector3();
   bb.getSize(size);bb.getCenter(ctr);
   const sc=1.86/(size.y||1.9);model.scale.setScalar(sc);
   model.position.set(-ctr.x*sc,-bb.min.y*sc,-ctr.z*sc);
-  const police=kind==='police';
+  const police=kind==='police',skin=skinOf(kind,variant);
   const accent=new THREE.Color(police?0x25bfff:0xff7a1a);
   const accent2=new THREE.Color(police?0x7ee7ff:0xffd166);
-  const tint=new THREE.Vector3(police?.80:1.20,police?1.02:.95,police?1.24:.76);
+  const tint=new THREE.Vector3(1,1,1);
   const legU={uPhase:{value:0},uAmp:{value:0},uCrouch:{value:0},uAir:{value:0},
    uLean:{value:0},uTurn:{value:0},uLand:{value:0},uStride:{value:1},uTime:{value:0},
-   uAccent:{value:accent},uAccent2:{value:accent2},uTint:{value:tint}};
+   uAccent:{value:accent},uAccent2:{value:accent2},uTint:{value:tint},
+   uUni:{value:new THREE.Color(skin.uni)},uLegs:{value:new THREE.Color(skin.legs)},
+   uHelm:{value:new THREE.Color(skin.helm)},uVest:{value:new THREE.Color(skin.vest)},
+   uHeadMode:{value:skin.head},uCamo:{value:skin.camo}};
   av.userData.legU=legU;
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;
    if(o.material){o.material=o.material.clone();
     /* acabado battle-royale móvil original: color vivo, tela mate y brillo controlado */
-    o.material.roughness=.80;o.material.metalness=.02;o.material.envMapIntensity=.90;
+    o.material.roughness=.94;o.material.metalness=.02;o.material.envMapIntensity=.32;
     if(o.material.normalScale)o.material.normalScale.set(1.16,1.16);
     if(o.material.emissive)o.material.emissive.copy(accent).multiplyScalar(.035);
     if(o.material.map)o.material.map.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());
@@ -2711,7 +2716,7 @@ function attachRealModel(av,kind){
          q.x*=breath;q.z*=breath;
          q.x+=(0.018*sin(uPhase-0.5)*uAmp+0.010*sin(uTime*0.43)*(1.0-uAmp))*torso;
          transformed=mix(transformed,q,max(legMask,torso));}`);
-      sh.fragmentShader=('uniform vec3 uAccent,uAccent2,uTint;varying vec3 vLocal;\n'+sh.fragmentShader)
+      sh.fragmentShader=('uniform vec3 uAccent,uAccent2,uTint,uUni,uLegs,uHelm,uVest;uniform float uHeadMode,uCamo;varying vec3 vLocal;\n'+sh.fragmentShader)
        .replace('#include <clipping_planes_fragment>',
         'if(abs(vLocal.x)>0.30&&vLocal.y<0.60&&vLocal.y>-0.20)discard;\n#include <clipping_planes_fragment>')
        .replace('#include <map_fragment>',`#include <map_fragment>
@@ -2723,34 +2728,97 @@ function attachRealModel(av,kind){
          float dirt=smoothstep(0.05,-0.85,vLocal.y)*0.13;
          diffuseColor.rgb*=weave*(1.0-max(seamX,seamY)*0.16)*(1.0-dirt);
          float lum=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
-         vec3 graded=mix(vec3(lum),diffuseColor.rgb,1.16);
-         graded=pow(max(graded,vec3(0.0)),vec3(0.78))*1.16;
-         graded=(graded-0.5)*1.08+0.5;
-         graded=mix(graded,graded*uTint,0.07);
-         float fb=smoothstep(0.04,0.12,abs(vLocal.z));
-         float chestBand=(smoothstep(0.395,0.445,vLocal.y)*(1.0-smoothstep(0.50,0.55,vLocal.y)))
-          *(1.0-smoothstep(0.26,0.32,abs(vLocal.x)))*fb;
-         float shinBand=(smoothstep(-0.695,-0.655,vLocal.y)*(1.0-smoothstep(-0.615,-0.575,vLocal.y)))
-          *smoothstep(0.03,0.07,abs(vLocal.x))*(1.0-smoothstep(0.24,0.30,abs(vLocal.x)));
-         float helmBand=(smoothstep(0.765,0.805,vLocal.y)*(1.0-smoothstep(0.845,0.885,vLocal.y)))
-          *(1.0-smoothstep(0.24,0.31,abs(vLocal.x)));
-         float accentMask=max(chestBand*0.75,max(shinBand*0.65,helmBand*0.50));
-         diffuseColor.rgb=mix(clamp(graded,0.0,1.25),uAccent,accentMask*0.58);`)
+         float det=0.72+0.85*lum;
+         vec3 uniC=uUni*det*1.35,legC=uLegs*det*1.6,vestC=uVest*det*1.15,helmC=uHelm*det*1.2;
+         float camoN=sin(vLocal.x*34.0+sin(vLocal.y*29.0)*2.4)*sin(vLocal.y*41.0+sin(vLocal.z*33.0)*2.2);
+         if(uCamo>0.5){float cm=smoothstep(0.05,0.6,camoN);
+          uniC=mix(uniC,uniC*0.52+vec3(0.05,0.045,0.02),cm);
+          legC=mix(legC,legC*0.55+vec3(0.04,0.04,0.02),smoothstep(0.0,0.6,-camoN));}
+         vec3 col=mix(legC,uniC,smoothstep(-0.03,0.07,vLocal.y));
+         /* botas negras */
+         col=mix(vec3(0.03,0.03,0.035)*det+0.01,col,smoothstep(-0.72,-0.56,vLocal.y));
+         /* rodilleras negras delante */
+         float knee=step(0.02,vLocal.z)*step(-0.56,vLocal.y)*step(vLocal.y,-0.30)
+          *step(0.03,abs(vLocal.x))*step(abs(vLocal.x),0.26);
+         col=mix(col,vec3(0.10,0.10,0.11)*det+0.02,knee*0.92);
+         /* cinturon negro */
+         float belt=step(-0.04,vLocal.y)*step(vLocal.y,0.05)*step(abs(vLocal.x),0.29);
+         col=mix(col,vec3(0.05)*det,belt*0.9);
+         /* chaleco tactico negro con bolsillos MOLLE delante y detras */
+         float vest=step(0.04,vLocal.y)*step(vLocal.y,0.62)*step(abs(vLocal.x),0.27)*step(0.035,abs(vLocal.z));
+         col=mix(col,vestC,vest*0.96);
+         vec2 pg=vec2((vLocal.x+0.23)/0.115,(vLocal.y-0.06)/0.125);
+         vec2 pf=fract(pg);
+         float pocket=step(0.09,vLocal.z)*step(0.06,vLocal.y)*step(vLocal.y,0.44)
+          *step(abs(vLocal.x),0.23)*step(0.10,pf.x)*step(pf.x,0.90)*step(0.12,pf.y)*step(pf.y,0.88);
+         col=mix(col,vec3(0.055,0.06,0.065)*det+0.02,pocket*0.9);
+         float flap=pocket*step(0.74,pf.y);
+         col=mix(col,vec3(0.03)*det,flap*0.8);
+         /* guantes negros */
+         float gloveM=step(0.23,abs(vLocal.x))*step(vLocal.y,0.36)*step(0.0,vLocal.y)*step(0.03,vLocal.z);
+         col=mix(col,vec3(0.04)*det+0.01,gloveM*0.9);
+         /* cabeza: pasamontanas negro, solo franja de ojos */
+         float headM=max(step(0.60,vLocal.y),step(0.50,vLocal.y)*step(abs(vLocal.x),0.17)*step(0.0,vLocal.z));
+         col=mix(col,vec3(0.018,0.018,0.02)*det+0.006,headM*0.97);
+         float eyeStrip=step(0.67,vLocal.y)*step(vLocal.y,0.725)*step(0.04,vLocal.z)*step(abs(vLocal.x),0.09);
+         col=mix(col,vec3(0.48,0.33,0.24)*det,eyeStrip*0.95);
+         float eyes=eyeStrip*step(abs(abs(vLocal.x)-0.047),0.017)*step(0.68,vLocal.y)*step(vLocal.y,0.715);
+         col=mix(col,vec3(0.02),eyes);
+         /* casco / boina / capucha / cinta segun variante */
+         float topM=step(0.75,vLocal.y);
+         col=mix(col,helmC,topM*0.96);
+         if(uHeadMode>2.5&&uHeadMode<3.5){ /* cinta roja */
+          float band=step(0.725,vLocal.y)*step(vLocal.y,0.79);
+          col=mix(col,vec3(0.55,0.08,0.09)*det,band*0.95);}
+         if(uHeadMode<0.5){ /* gafas encima del casco, delante */
+          float gog=step(0.775,vLocal.y)*step(vLocal.y,0.855)*step(0.035,vLocal.z)*step(abs(vLocal.x),0.135);
+          col=mix(col,vec3(0.02,0.03,0.05)*det+0.02,gog*0.96);
+          float gogHi=gog*step(0.83,vLocal.y);
+          col=mix(col,vec3(0.35,0.45,0.55),gogHi*0.55);
+          float strap=step(0.79,vLocal.y)*step(vLocal.y,0.835)*step(0.135,abs(vLocal.x));
+          col=mix(col,vec3(0.03)*det,strap*0.9);}
+         if(uHeadMode>1.5&&(uHeadMode<2.5||uHeadMode>3.5)){ /* gafas de sol */
+          float sun=step(0.66,vLocal.y)*step(vLocal.y,0.73)*step(0.04,vLocal.z)*step(abs(vLocal.x),0.115);
+          col=mix(col,vec3(0.015,0.02,0.03)*det+0.015,sun*0.97);}
+         diffuseColor.rgb=clamp(col,0.0,1.25);`)
        .replace('#include <opaque_fragment>',`
         {float fres=pow(1.0-max(dot(normalize(normal),normalize(vViewPosition)),0.0),3.0);
-         outgoingLight+=uAccent*fres*0.07+uAccent2*fres*fres*0.03;
+         outgoingLight+=uAccent*fres*0.025+uAccent2*fres*fres*0.01;
          outgoingLight*=1.04+0.05*max(normal.y,0.0);}
         #include <opaque_fragment>`);};
-     o.material.customProgramCacheKey=()=>'mobile-avatar-'+kind;}}});
+     o.material.customProgramCacheKey=()=>'mobile-avatar-v47-'+kind+'-'+(variant|0);}}});
   const holder=new THREE.Group();holder.add(model);av.add(holder);
   av.userData.glb=holder;
+  /* equipo v47 por codigo sobre el modelo: radio con antena en el hombro,
+     gafas sobre el casco / boina / cinta, funda en el muslo */
+  const gear=new THREE.Group();av.add(gear);av.userData.gear=gear;
+  const gBlack=std({color:0x111318,roughness:.7}),gHelm=std({color:skin.helm,roughness:.55,metalness:.1});
+  const gAdd=(m,x,y,z,rx,ry,rz)=>{m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);
+   m.castShadow=true;gear.add(m);return m;};
+  gAdd(new THREE.Mesh(new THREE.BoxGeometry(.11,.17,.07),gBlack),.27,1.42,.17);
+  gAdd(new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.42,8),gBlack),.30,1.72,.15,0,0,-.07);
+  gAdd(new THREE.Mesh(new THREE.SphereGeometry(.016,10,8),gBlack),.315,1.93,.15);
+  gAdd(new THREE.Mesh(new THREE.BoxGeometry(.09,.22,.13),gBlack),.26,.82,.06);
+  if(skin.head===0){
+   for(const sx of[-1,1]){
+    gAdd(new THREE.Mesh(new THREE.BoxGeometry(.105,.075,.045),gBlack),sx*.062,1.80,.135,-.28);
+    const lens=gAdd(new THREE.Mesh(new THREE.BoxGeometry(.09,.055,.02),
+     std({color:0x1a2c3d,roughness:.15,metalness:.4})),sx*.062,1.80,.16,-.28);}
+   gAdd(new THREE.Mesh(new THREE.BoxGeometry(.24,.035,.03),gBlack),0,1.845,.115,-.28);
+  }else if(skin.head===4){
+   const beret=gAdd(new THREE.Mesh(new THREE.SphereGeometry(.155,20,12),gHelm),.03,1.845,0,0,0,.10);
+   beret.scale.set(1.1,.38,1.1);
+  }else if(skin.head===3){
+   gAdd(new THREE.Mesh(new THREE.TorusGeometry(.135,.028,10,24),
+    std({color:0xb4232c,roughness:.8})),0,1.735,0,Math.PI/2.12,0,0);
+  }
   /* oculta el muneco procedural, deja solo el rifle entre las manos */
   const gun=av.userData.gun;
-  av.children.slice().forEach(ch=>{if(ch!==holder&&ch!==av.userData.upper&&ch!==av.userData.blob&&!ch.userData.keepVisible)ch.visible=false;});
+  av.children.slice().forEach(ch=>{if(ch!==holder&&ch!==gear&&ch!==av.userData.upper&&ch!==av.userData.blob&&!ch.userData.keepVisible)ch.visible=false;});
   if(av.userData.upper)av.userData.upper.children.slice().forEach(ch=>{if(ch!==gun&&ch!==av.userData.grip)ch.visible=false;});
    if(av.userData.grip)av.userData.grip.visible=true;
  }).catch(()=>{});}
-attachRealModel(rival,'rival');attachRealModel(policePreview,'police');
+attachRealModel(rival,'rival',0);attachRealModel(policePreview,'police',0);
 /* Animación procedural estilo Counter-Strike: zancada, balanceo, inclinación,
    agachado con rodillas flexionadas, salto/caída y arma siempre encarada. */
 function animateAvatar(av,dt,speed,strafe,crouching,airborne,aimPitch,running){
@@ -2846,6 +2914,7 @@ function animateAvatar(av,dt,speed,strafe,crouching,airborne,aimPitch,running){
   u.glb.rotation.z=-u.lean*.105+.058*amp*Math.sin(u.phase-.25)-u.turn*.042+weightShift*.016;
   u.glb.rotation.y=.085*amp*Math.sin(u.phase-.30)+weightShift*.020;
   u.glb.scale.set(1+land*.018+breath*.004,1-cr*.035-land*.030,1+land*.018+breath*.004);
+  if(u.gear){u.gear.position.copy(u.glb.position);u.gear.rotation.copy(u.glb.rotation);}
   if(u.legU){u.legU.uPhase.value=u.phase;u.legU.uAmp.value=amp;
    u.legU.uCrouch.value=cr;u.legU.uAir.value=air;u.legU.uLean.value=u.lean;
    u.legU.uTurn.value=clamp(u.turn,-2,2);u.legU.uLand.value=land;
@@ -3225,7 +3294,7 @@ function setupTeamBots(){
  clearTeamBots();if(training||(!coop&&teamSize<=1))return;
  const sides=coop?[[0,Math.max(0,teamSize-2)],[1,coopBotCount()]]:[[0,teamSize-1],[1,teamSize-1]]; /* equipo contra bots: bots companeros rellenan tu equipo (Leon) */
  for(const [side,count] of sides)for(let i=0;i<count;i++){
-  const kind=side===0?'police':'rival',avatar=makeAvatar(kind);scene.add(avatar);attachRealModel(avatar,kind);
+  const kind=side===0?'police':'rival',avatar=makeAvatar(kind,i);scene.add(avatar);attachRealModel(avatar,kind,i);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.62,.78,28),new THREE.MeshBasicMaterial({color:side===playerSide()?0x00c2ff:0xff3b30,transparent:true,opacity:.9,side:THREE.DoubleSide}));
   ring.rotation.x=-Math.PI/2;ring.position.y=.06;avatar.add(ring);
   const dot=document.createElement('div');dot.className='radarDot';
@@ -4482,6 +4551,32 @@ function loop(){requestAnimationFrame(loop);const rawDt=clock.getDelta();let dt=
   lastOpHp=op.hp;
   animateAvatar(rival,dt,op.speed||0,op.strafe||0,op.crouch,op.airborne,op.pitch||0,true);
   updateCrosshairTarget(now);
+ }else if(location.search.includes('foto=')){
+  /* foto v47: verificacion visual de munecos (?foto=front|run|side|equipos) */
+  document.querySelectorAll('#lobby,#loading,#hud').forEach(e=>e.style.display='none');
+  view.visible=false;
+  const mode=(location.search.match(/foto=(\w+)/)||[])[1]||'front';
+  if(mode==='equipos'){
+   if(!window.__fotoTeam){window.__fotoTeam=[];
+    for(let i=0;i<4;i++){const a=makeAvatar('police',i);scene.add(a);attachRealModel(a,'police',i);
+     addNameTag(a,BOT_NAMES_MATE[i],'#00c2ff');window.__fotoTeam.push(a);}
+    for(let i=0;i<5;i++){const a=makeAvatar('rival',i);scene.add(a);attachRealModel(a,'rival',i);
+     addNameTag(a,BOT_NAMES_RIVAL[i],'#ff7a1a');window.__fotoTeam.push(a);}}
+   rival.visible=false;policePreview.visible=false;
+   window.__fotoTeam.forEach((a,i)=>{
+    a.position.set(13+(i-4)*1.3,0,34);
+    a.position.y=groundH(a.position.x,a.position.z);a.rotation.y=0;a.visible=true;
+    animateAvatar(a,dt,5,0,false,false,0,true);});
+   camera.position.set(13,1.9,43.2);camera.lookAt(13,0.95,34);
+  }else{
+   const run=mode==='run'||mode==='side',side=mode==='side';
+   camera.position.set(side?16.6:12,1.45,side?34:38.6);camera.lookAt(12,0.95,34);
+   rival.position.set(13.05,0,34);rival.position.y=groundH(13.05,34);rival.rotation.y=0;rival.visible=true;
+   policePreview.position.set(10.95,0,side?29.2:34);policePreview.position.y=groundH(10.95,policePreview.position.z);
+   policePreview.rotation.y=0;policePreview.visible=true;
+   animateAvatar(rival,dt,run?5:0,0,false,false,0,run);
+   animateAvatar(policePreview,dt,run?5:0,0,false,false,0,run);
+  }
  }else{
   /* vista de la arena tras el menú */
   const t=now*.00008;

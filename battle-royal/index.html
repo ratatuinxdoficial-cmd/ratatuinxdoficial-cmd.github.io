@@ -2164,8 +2164,36 @@ const cableMat=new THREE.LineBasicMaterial({color:0x14101e,transparent:true,opac
   pts.push(new THREE.Vector3(x1+(x2-x1)*t,5.25-Math.sin(t*Math.PI)*.85,z1+(z2-z1)*t));}
  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),cableMat));});
 /* detalle por mapa: cactus, pinos nevados y palmeras */
+/* v54 impostores (reel melenitasdev): props lejanos = billboard con silueta,
+   cerca = modelo 3D completo. Mismo aspecto, muchos menos triangulos. */
+const impostors=[];
+function impostorTex(map){return canvasTex(256,384,(g,w,h)=>{g.clearRect(0,0,w,h);
+ if(map===2){g.fillStyle='#5a3d22';g.fillRect(118,300,20,84);
+  for(let i=0;i<3;i++){g.fillStyle='#1e4d33';g.beginPath();
+   g.moveTo(128,20+i*78);g.lineTo(38+i*22,190+i*62);g.lineTo(218-i*22,190+i*62);g.closePath();g.fill();
+   g.fillStyle='rgba(244,248,252,.9)';g.beginPath();
+   g.moveTo(128,20+i*78);g.lineTo(96+i*10,86+i*70);g.lineTo(160-i*10,86+i*70);g.closePath();g.fill();}}
+ else if(map===1){g.fillStyle='#2e6b3a';
+  g.beginPath();g.roundRect(104,40,48,344,24);g.fill();
+  g.beginPath();g.roundRect(38,150,34,130,17);g.fill();g.fillRect(38,246,80,34);
+  g.beginPath();g.roundRect(184,120,34,140,17);g.fill();g.fillRect(138,226,80,34);}
+ else{g.strokeStyle='#6b4a22';g.lineWidth=20;g.beginPath();
+  g.moveTo(108,384);g.quadraticCurveTo(128,220,158,96);g.stroke();
+  g.strokeStyle='#2e8b3a';g.lineWidth=15;g.lineCap='round';
+  for(let i=0;i<7;i++){const a=Math.PI*(.08+i*.14);
+   g.beginPath();g.moveTo(158,96);
+   g.quadraticCurveTo(158+Math.cos(a)*86,96-Math.sin(a)*86,158+Math.cos(a)*128,150-Math.sin(a)*70);g.stroke();}}});}
 function mapProp(map,obj,x,z,s,ry){obj.position.set(x,0,z);obj.scale.setScalar(s||1);obj.rotation.y=ry||0;
- obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});mapGroups[map].add(obj);}
+ obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:impostorTex(map),transparent:true,alphaTest:.08}));
+ spr.scale.set(3.4,5.1,1);spr.position.y=2.55;spr.visible=false;obj.add(spr);
+ impostors.push({obj,spr,detail:obj.children.filter(c=>c!==spr)});
+ mapGroups[map].add(obj);}
+let impostorTick=0;
+function updateImpostors(){if((impostorTick++%24)!==0)return;
+ for(const im of impostors){const d=camera.position.distanceTo(im.obj.position);
+  const far=d>34;im.spr.visible=far;
+  for(const c of im.detail)c.visible=!far;}}
 const cactusMat=std({color:0x2e6b3a,roughness:.85});
 function cactus(){const g=new THREE.Group();
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.34,.42,3.4,12),cactusMat);trunk.position.y=1.7;g.add(trunk);
@@ -4775,7 +4803,7 @@ function loop(){requestAnimationFrame(loop);const rawDt=clock.getDelta();let dt=
  }
  if(window.__reelFog)__reelFog.rotation.y=now*.000006;if(window.__reelParticles){__reelParticles.rotation.y=now*.000011;__reelParticles.position.y=Math.sin(now*.00035)*.22;}
  if(window.__realism8)__realism8(now,dt);
- renderer.render(scene,camera);}
+ updateImpostors();renderer.render(scene,camera);}
 /* ===== GRÁFICOS REEL Dhbw-VsA_Iv: solo render/materiales/atmósfera =====
    ruido procedural + sombras suaves + partículas + reflejos + niebla
    volumétrica + resplandor + mapeo tonal. Sin tocar juego/HUD/controles. */

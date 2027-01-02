@@ -2793,10 +2793,15 @@ function attachRealModel(av,kind,variant){
   av.userData.legU=legU;
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;
    if(o.material){o.material=o.material.clone();
-    /* acabado battle-royale móvil original: color vivo, tela mate y brillo controlado */
-    o.material.roughness=.82;o.material.metalness=.05;o.material.envMapIntensity=.62;
-    if(o.material.normalScale)o.material.normalScale.set(1.65,1.65);
-    if(o.material.emissive)o.material.emissive.copy(accent).multiplyScalar(.035);
+    /* v51: textura fotografica PBR ORIGINAL del modelo CC0, sin recolorear.
+       Solo tinte suave por variante para distinguir equipos/bots. */
+    o.material.roughness=.78;o.material.metalness=.04;o.material.envMapIntensity=.75;
+    if(o.material.normalScale)o.material.normalScale.set(1,1);
+    if(o.material.emissive)o.material.emissive.setRGB(0,0,0);
+    {const T=police?[[.42,.62,1.65],[.45,.58,.85],[.5,.78,.55],[.62,.78,1.15]]
+                   :[[1,1,1],[1.12,1.02,.78],[1.18,.72,.5],[.95,.9,.68],[1.25,1.25,1.28]];
+     const t=T[Math.abs(variant|0)%T.length];
+     if(o.material.color)o.material.color.setRGB(t[0],t[1],t[2]);}
     if(o.material.map)o.material.map.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());
      o.material.onBeforeCompile=sh=>{Object.assign(sh.uniforms,legU);
       sh.vertexShader=('uniform float uPhase,uAmp,uCrouch,uAir,uLean,uTurn,uLand,uStride,uTime;varying vec3 vLocal;\n'+sh.vertexShader).replace(
@@ -2849,238 +2854,17 @@ function attachRealModel(av,kind,variant){
          float breath=1.0+0.010*sin(uTime*1.55)*(1.0-uAmp)*chest;
          q.x*=breath;q.z*=breath;
          q.x+=(0.018*sin(uPhase-0.5)*uAmp+0.010*sin(uTime*0.43)*(1.0-uAmp))*torso;
-         transformed=mix(transformed,q,max(legMask,torso));}`);
-      sh.fragmentShader=('uniform vec3 uAccent,uAccent2,uTint,uUni,uLegs,uHelm,uVest;uniform float uHeadMode,uCamo;varying vec3 vLocal;\n'+sh.fragmentShader)
-       .replace('#include <clipping_planes_fragment>',
-        '#include <clipping_planes_fragment>')
-       .replace('#include <map_fragment>',`#include <map_fragment>
-         /* v50 tela verdadera: tejido fino + ripstop + grano de fibra */
-         vec3 an=abs(normalize(vNormal));
-         vec2 fuv=an.x>an.z?vec2(vLocal.z,vLocal.y):vec2(vLocal.x,vLocal.y);
-         float weave=0.90+0.10*sin(fuv.x*620.0)*sin(fuv.y*620.0);
-         vec2 rip=abs(fract(fuv/0.034)-0.5);
-         float ripstop=smoothstep(0.40,0.5,max(rip.x,rip.y));
-         float grain=fract(sin(dot(floor(fuv*260.0),vec2(127.1,311.7)))*43758.5453);
-         weave*=1.0-ripstop*0.13;
-         weave*=0.92+0.16*grain;
-         float seamX=1.0-smoothstep(0.0,0.014,abs(abs(vLocal.x)-0.185));
-         float seamY=max(1.0-smoothstep(0.0,0.012,abs(vLocal.y-0.14)),
-          max(1.0-smoothstep(0.0,0.012,abs(vLocal.y-0.36)),
-              1.0-smoothstep(0.0,0.012,abs(vLocal.y+0.30))));
-         float dirt=smoothstep(0.05,-0.85,vLocal.y)*0.13;
-         diffuseColor.rgb*=weave*(1.0-max(seamX,seamY)*0.16)*(1.0-dirt);
-         /* v48: pliegues de tela, desgaste y detalle de la textura original */
-         float fold=sin(vLocal.y*46.0+sin(vLocal.x*31.0)*2.6)*sin(vLocal.x*38.0+vLocal.z*24.0);
-         float fold2=sin((vLocal.x+vLocal.y)*72.0)*sin(vLocal.z*64.0-vLocal.y*30.0);
-         float wrinkle=0.84+0.16*fold+0.07*fold2;
-         float wear=smoothstep(0.55,0.95,sin(vLocal.x*91.0)*sin(vLocal.y*83.0+1.7))*0.10;
-         vec3 texDetail=diffuseColor.rgb;
-         float lum=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
-         float det=(0.50+1.30*lum)*wrinkle*weave+wear;
-         vec3 uniC=uUni*det*1.18,legC=uLegs*det*1.28,vestC=uVest*det*1.02,helmC=uHelm*det*1.1;
-         float camoN=sin(vLocal.x*34.0+sin(vLocal.y*29.0)*2.4)*sin(vLocal.y*41.0+sin(vLocal.z*33.0)*2.2);
-         if(uCamo>0.5){float cm=smoothstep(0.05,0.6,camoN);
-          uniC=mix(uniC,uniC*0.52+vec3(0.05,0.045,0.02),cm);
-          legC=mix(legC,legC*0.55+vec3(0.04,0.04,0.02),smoothstep(0.0,0.6,-camoN));}
-         vec3 col=mix(legC,uniC,smoothstep(-0.03,0.07,vLocal.y));
-         /* botas negras */
-         col=mix(vec3(0.03,0.03,0.035)*det+0.01,col,smoothstep(-0.72,-0.56,vLocal.y));
-         /* rodilleras negras delante */
-         float knee=step(0.02,vLocal.z)*step(-0.56,vLocal.y)*step(vLocal.y,-0.30)
-          *step(0.03,abs(vLocal.x))*step(abs(vLocal.x),0.26);
-         col=mix(col,vec3(0.10,0.10,0.11)*det+0.02,knee*0.92);
-         float kneeSeg=knee*step(0.80,fract((vLocal.y+0.56)/0.085));
-         col=mix(col,vec3(0.24)*det,kneeSeg*0.6);
-         float laces=step(0.05,vLocal.z)*step(vLocal.y,-0.72)*step(-0.92,vLocal.y)
-          *step(0.03,abs(vLocal.x))*step(abs(vLocal.x),0.20)*step(0.72,fract((-vLocal.y)/0.055));
-         col=mix(col,vec3(0.30)*det,laces*0.65);
-         /* cinturon negro */
-         float belt=step(-0.04,vLocal.y)*step(vLocal.y,0.05)*step(abs(vLocal.x),0.29);
-         col=mix(col,vec3(0.05)*det,belt*0.9);
-         /* chaleco tactico negro con bolsillos MOLLE delante y detras */
-         float vest=step(0.04,vLocal.y)*step(vLocal.y,0.62)*step(abs(vLocal.x),0.27)*step(0.035,abs(vLocal.z));
-         col=mix(col,vestC,vest*0.96);
-         vec2 pg=vec2((vLocal.x+0.23)/0.115,(vLocal.y-0.06)/0.125);
-         vec2 pf=fract(pg);
-         float pocket=step(0.09,vLocal.z)*step(0.06,vLocal.y)*step(vLocal.y,0.44)
-          *step(abs(vLocal.x),0.23)*step(0.10,pf.x)*step(pf.x,0.90)*step(0.12,pf.y)*step(pf.y,0.88);
-         col=mix(col,vec3(0.055,0.06,0.065)*det+0.02,pocket*0.9);
-         float flap=pocket*step(0.74,pf.y);
-         col=mix(col,vec3(0.03)*det,flap*0.8);
-         float stitch=pocket*(step(pf.x,0.16)+step(0.84,pf.x)+step(pf.y,0.18)+step(0.82,pf.y));
-         col=mix(col,vec3(0.16,0.15,0.13)*det,min(stitch,1.0)*0.55);
-         float molle=step(0.04,vLocal.z)*step(abs(vLocal.x),0.25)*step(0.05,vLocal.y)*step(vLocal.y,0.60)
-          *step(0.86,fract(vLocal.y/0.062));
-         col=mix(col,vec3(0.20)*det,molle*0.5);
-         /* guantes negros */
-         float gloveM=step(0.23,abs(vLocal.x))*step(vLocal.y,0.36)*step(0.0,vLocal.y)*step(0.03,vLocal.z);
-         col=mix(col,vec3(0.04)*det+0.01,gloveM*0.9);
-         /* cabeza: pasamontanas negro, solo franja de ojos */
-         float headM=max(step(0.60,vLocal.y),step(0.50,vLocal.y)*step(abs(vLocal.x),0.17)*step(0.0,vLocal.z));
-         col=mix(col,vec3(0.018,0.018,0.02)*det+0.006,headM*0.97);
-         float eyeStrip=step(0.67,vLocal.y)*step(vLocal.y,0.725)*step(0.04,vLocal.z)*step(abs(vLocal.x),0.09);
-         col=mix(col,vec3(0.48,0.33,0.24)*det,eyeStrip*0.95);
-         float eyes=eyeStrip*step(abs(abs(vLocal.x)-0.047),0.017)*step(0.68,vLocal.y)*step(vLocal.y,0.715);
-         col=mix(col,vec3(0.02),eyes);
-         /* casco / boina / capucha / cinta segun variante */
-         float topM=step(0.75,vLocal.y);
-         col=mix(col,helmC,topM*0.96);
-         if(uHeadMode>2.5&&uHeadMode<3.5){ /* cinta roja */
-          float band=step(0.725,vLocal.y)*step(vLocal.y,0.79);
-          col=mix(col,vec3(0.55,0.08,0.09)*det,band*0.95);}
-         if(uHeadMode<0.5){ /* gafas encima del casco, delante */
-          float gog=step(0.775,vLocal.y)*step(vLocal.y,0.855)*step(0.035,vLocal.z)*step(abs(vLocal.x),0.135);
-          col=mix(col,vec3(0.02,0.03,0.05)*det+0.02,gog*0.96);
-          float gogHi=gog*step(0.83,vLocal.y);
-          col=mix(col,vec3(0.35,0.45,0.55),gogHi*0.55);
-          float strap=step(0.79,vLocal.y)*step(vLocal.y,0.835)*step(0.135,abs(vLocal.x));
-          col=mix(col,vec3(0.03)*det,strap*0.9);}
-         if(uHeadMode>1.5&&(uHeadMode<2.5||uHeadMode>3.5)){ /* gafas de sol */
-          float sun=step(0.66,vLocal.y)*step(vLocal.y,0.73)*step(0.04,vLocal.z)*step(abs(vLocal.x),0.115);
-          col=mix(col,vec3(0.015,0.02,0.03)*det+0.015,sun*0.97);}
-         col=mix(col,col*(0.70+0.80*texDetail/max(lum,0.03)),0.40);
-         /* costuras con pespunte: laterales de torso y pantalon, bajos y mangas */
-         float dash=step(0.45,fract(vLocal.y/0.030));
-         float seamSide=(1.0-smoothstep(0.0,0.010,abs(abs(vLocal.x)-0.245)))*dash
-          *step(-0.70,vLocal.y)*step(vLocal.y,0.58);
-         float seamHem=(1.0-smoothstep(0.0,0.010,abs(vLocal.y+0.68)))*step(0.05,abs(vLocal.x))
-          *step(abs(vLocal.x),0.25)*step(0.45,fract(vLocal.x/0.030));
-         float seamChest=(1.0-smoothstep(0.0,0.010,abs(vLocal.y-0.585)))*step(abs(vLocal.x),0.26)
-          *step(0.45,fract(vLocal.x/0.030));
-         col=mix(col,vec3(0.55,0.52,0.46)*det,max(seamSide,max(seamHem,seamChest))*0.5);
-         /* sombras de contacto: axilas, entrepierna, bajo chaleco y casco */
-         float ao=1.0-0.34*(smoothstep(0.16,0.30,abs(vLocal.x))*smoothstep(0.62,0.42,vLocal.y)*step(0.10,vLocal.y));
-         ao*=1.0-0.30*(1.0-smoothstep(0.0,0.10,abs(vLocal.x)))*step(vLocal.y,-0.02)*step(-0.55,vLocal.y);
-         ao*=1.0-0.22*step(0.02,vLocal.y)*step(vLocal.y,0.10)*step(abs(vLocal.x),0.28);
-         diffuseColor.rgb=clamp(col*ao,0.0,1.30);`)
-       .replace('#include <opaque_fragment>',`
-        {float fres=pow(1.0-max(dot(normalize(normal),normalize(vViewPosition)),0.0),3.0);
-         outgoingLight+=uAccent*fres*0.025+uAccent2*fres*fres*0.01;
-         outgoingLight*=1.04+0.05*max(normal.y,0.0);}
-        #include <opaque_fragment>`);};
-     o.material.customProgramCacheKey=()=>'mobile-avatar-v50-'+kind+'-'+(variant|0);}}});
-  const holder=new THREE.Group();holder.scale.set(1,1,1);holder.add(model);av.add(holder);
+         transformed=mix(transformed,q,max(legMask,torso));}`);};
+     o.material.customProgramCacheKey=()=>'mobile-avatar-v51-'+kind+'-'+(variant|0);}}});
+  const holder=new THREE.Group();holder.scale.set(1,1,1);holder.add(model);av.add(holder);av.scale.set(1,1.01,1);
   av.userData.glb=holder;
   /* equipo v47 por codigo sobre el modelo: radio con antena en el hombro,
      gafas sobre el casco / boina / cinta, funda en el muslo */
   const gear=new THREE.Group();av.add(gear);av.userData.gear=gear;
-  const gBlack=std({color:0x111318,roughness:.7}),gHelm=std({color:skin.helm,roughness:.55,metalness:.1});
-  const gAdd=(m,x,y,z,rx,ry,rz)=>{m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);
-   m.castShadow=true;gear.add(m);return m;};
-  gAdd(new THREE.Mesh(new THREE.BoxGeometry(.11,.17,.07),gBlack),.27,1.42,.17);
-  gAdd(new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.42,8),gBlack),.30,1.72,.15,0,0,-.07);
-  gAdd(new THREE.Mesh(new THREE.SphereGeometry(.016,10,8),gBlack),.315,1.93,.15);
-  gAdd(new THREE.Mesh(new THREE.BoxGeometry(.09,.22,.13),gBlack),.26,.82,.06);
-  if(skin.head===0){
-   for(const sx of[-1,1]){
-    gAdd(new THREE.Mesh(new THREE.BoxGeometry(.105,.075,.045),gBlack),sx*.062,1.80,.135,-.28);
-    const lens=gAdd(new THREE.Mesh(new THREE.BoxGeometry(.09,.055,.02),
-     std({color:0x1a2c3d,roughness:.15,metalness:.4})),sx*.062,1.80,.16,-.28);}
-   gAdd(new THREE.Mesh(new THREE.BoxGeometry(.24,.035,.03),gBlack),0,1.845,.115,-.28);
-  }else if(skin.head===4){
-   const beret=gAdd(new THREE.Mesh(new THREE.SphereGeometry(.155,20,12),gHelm),.03,1.845,0,0,0,.10);
-   beret.scale.set(1.1,.38,1.1);
-  }else if(skin.head===3){
-   gAdd(new THREE.Mesh(new THREE.TorusGeometry(.135,.028,10,24),
-    std({color:0xb4232c,roughness:.8})),0,1.735,0,Math.PI/2.12,0,0);
-  }
-
-  /* ===== v48: equipo tactico detallado por codigo sobre el modelo ===== */
-  {const vestM=fabricMat(new THREE.Color(skin.vest).lerp(new THREE.Color(skin.uni),.22).multiplyScalar(.82).getHex(),0,.9);
-   const webM=webbingMat(0x3a424c);
-   const uniM=fabricMat(skin.uni,skin.camo);
-   const metalM=std({color:0x8f99a3,roughness:.35,metalness:.75});
-   const lensM=std({color:0x10222f,roughness:.12,metalness:.55});
-   const B=(w,h,d,m,x,y,z,rx,ry,rz)=>gAdd(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m),x,y,z,rx,ry,rz);
-   const S=(r,m,x,y,z,sx,sy,sz)=>{const q=gAdd(new THREE.Mesh(new THREE.SphereGeometry(r,24,18),m),x,y,z);
-    q.scale.set(sx||1,sy||1,sz||1);return q;};
-   const C=(rt,rb,h,m,x,y,z,rx,ry,rz)=>gAdd(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,18),m),x,y,z,rx,ry,rz);
-   const T=(r,t,m,x,y,z,rx,ry,rz)=>gAdd(new THREE.Mesh(new THREE.TorusGeometry(r,t,10,28),m),x,y,z,rx,ry,rz);
-   /* plate carrier: placa frontal/trasera con borde, cummerbund y correas de hombro */
-   B(.35,.50,.045,vestM,0,1.22,.165,-.03); B(.35,.50,.04,vestM,0,1.22,-.165,.03);
-   B(.40,.07,.05,webM,0,1.475,.165); B(.40,.06,.05,webM,0,.975,.165);
-   for(const sx of[-1,1]){
-    B(.045,.50,.30,vestM,sx*.205,1.20,0);                 /* laterales */
-    B(.11,.30,.05,webM,sx*.155,1.50,.14,-.35);            /* correa hombro frente */
-    B(.11,.30,.05,webM,sx*.155,1.50,-.14,.35);
-    B(.13,.07,.16,vestM,sx*.155,1.585,0);                 /* hombrera acolchada */
-    B(.07,.05,.05,metalM,sx*.155,1.40,.225);              /* hebilla */
-    S(.108,uniM,sx*.255,1.475,0,1.16,1.0,1.08);           /* deltoide de soldado */
-    B(.14,.05,.18,vestM,sx*.27,1.535,0,0,0,sx*-.14);      /* placa de hombro */
-    /* pouch lateral + torniquete / luz quimica */
-    B(.06,.20,.13,vestM,sx*.24,1.08,.085);
-    C(.016,.016,.13,std({color:sx<0?0x39d353:0xff5533,roughness:.4,emissive:sx<0?0x0a3316:0x331105}),
-      sx*.24,1.25,.155,0,0,sx*.12);
-   }
-   /* tres cargadores frontales con solapa, tirador y cargador asomando */
-   for(let i=-1;i<=1;i++){
-    B(.10,.24,.055,vestM,i*.115,1.10,.21,-.04);
-    B(.105,.055,.06,webM,i*.115,1.225,.212,-.04);
-    B(.035,.09,.02,webM,i*.115,1.16,.245);
-    B(.075,.10,.04,MAT.gun2,i*.115,1.27,.20,.10);
-    for(let r=0;r<3;r++)B(.088,.014,.012,webM,i*.115,1.03+r*.07,.242);
-   }
-   /* admin pouch pecho + parche + placa */
-   B(.26,.15,.045,vestM,0,1.40,.205);
-   B(.18,.045,.015,webM,0,1.435,.232);
-   B(.12,.055,.015,police?MAT.gold:std({color:0xb4232c,roughness:.6}),-.09,1.36,.232);
-   for(let i=0;i<4;i++)B(.04,.012,.012,metalM,-.12+i*.08,1.335,.23);
-   /* cinturon tactico con hebilla, pouches y funda */
-   T(.205,.030,webM,0,.93,0,Math.PI/2,0,0).scale.set(1,1,.78);
-   B(.10,.07,.03,metalM,0,.93,.175);
-   for(const sx of[-1,1]){B(.11,.17,.06,vestM,sx*.17,.86,.14,0,sx*.25);
-    B(.115,.04,.065,webM,sx*.17,.945,.14,0,sx*.25);}
-   B(.075,.26,.10,webM,.23,.76,.04,.06);                  /* funda muslo */
-   B(.05,.10,.05,MAT.gun,.23,.92,.04,.2);                 /* pistola */
-   B(.25,.035,.14,webM,.11,.86,.02);                      /* correa muslera */
-   /* mochila con bolsillos, correas y antena */
-   B(.29,.40,.07,vestM,0,1.24,-.225);
-   B(.23,.18,.04,webM,0,1.10,-.28); B(.23,.11,.04,vestM,0,1.42,-.28);
-   for(const sx of[-1,1]){B(.05,.42,.025,webM,sx*.10,1.24,-.315);
-    B(.07,.06,.025,metalM,sx*.10,1.38,-.33);}
-   C(.045,.045,.20,uniM,-.20,1.30,-.26);                  /* botella */
-   /* casco detallado: cupula, borde, railes, NVG, auriculares y microfono */
-   if(skin.head===0){
-    S(.165,gHelm,0,1.775,-.015,1,.88,1.04);
-    C(.168,.175,.055,gHelm,0,1.715,-.01);
-    B(.20,.035,.10,gHelm,0,1.72,.145,-.22);               /* visera */
-    for(let i=0;i<5;i++)B(.018,.02,.11,webM,-.07+i*.035,1.885,-.02,-.35); /* ventilacion */
-    B(.075,.09,.035,webM,0,1.79,.155);                    /* montura NVG */
-    B(.045,.045,.02,metalM,0,1.79,.18);
-    for(const sx of[-1,1]){
-     B(.035,.055,.24,webM,sx*.165,1.76,-.01);             /* rail lateral */
-     S(.062,webM,sx*.165,1.665,0,.55,1,.9);               /* auricular */
-     B(.03,.16,.04,webM,sx*.15,1.57,.075,0,0,sx*.08);     /* correa barbilla */
-     B(.05,.04,.025,metalM,sx*.15,1.50,.09);
-    }
-    C(.008,.008,.24,webM,.17,1.60,.13,1.05,0,.45);        /* brazo micro */
-    S(.028,webM,.105,1.545,.205,1,.8,1);
-    /* gafas sobre el casco: marco, lentes con brillo y cinta */
-    T(.155,.018,webM,0,1.815,.01,Math.PI/2.25,0,0);
-    for(const sx of[-1,1]){B(.105,.075,.04,webM,sx*.06,1.825,.14,-.30);
-     B(.088,.055,.018,lensM,sx*.06,1.828,.163,-.30);}
-    B(.035,.03,.03,webM,0,1.83,.15,-.30);
-   }
-   /* braga/pasamontanas: pliegues en el cuello */
-   for(let i=0;i<3;i++)T(.105-i*.008,.016,webM,0,1.545-i*.035,.01,Math.PI/2.1,0,(i-1)*.05);
-   /* v50 brazos del modelo: bolsillo de manga, parche, codera y correas */
-   for(const sx of[-1,1]){
-    B(.032,.12,.10,uniM,sx*.342,1.38,-.01,0,0,sx*-.18);        /* bolsillo manga */
-    B(.04,.04,.115,webM,sx*.348,1.45,-.01,0,0,sx*-.18);        /* solapa */
-    B(.02,.06,.08,police?std({color:0x25bfff,roughness:.7}):std({color:0xff7a1a,roughness:.7}),
-      sx*.365,1.375,-.01,0,0,sx*-.18);                          /* parche */
-    S(.058,webM,sx*.360,1.16,-.085,.68,1.28,.55);               /* codera */
-    B(.16,.035,.16,webM,sx*.30,1.24,.10,.5,0,sx*.5);            /* correa antebrazo */
-    B(.15,.03,.15,webM,sx*.24,1.30,.22,.5,0,sx*.5);
-   }
-   /* radio pecho con pantalla, botones y cable */
-   B(.09,.16,.045,webM,-.175,1.42,.20);
-   B(.065,.05,.015,lensM,-.175,1.465,.228);
-   for(let i=0;i<3;i++)S(.011,metalM,-.205+i*.032,1.40,.228);
-   C(.007,.007,.30,webM,-.16,1.56,.16,.7,0,-.5);
-  }
   /* oculta el muneco procedural, deja solo el rifle entre las manos */
   const gun=av.userData.gun;
+  if(gun){gun.visible=false;gun.scale.setScalar(.55);gun.position.set(.06,.34,.30);gun.children.forEach(c=>{if(c.isGroup)c.visible=false;});gun.rotation.set(-.02,-.06,0);
+   gun.traverse(o=>{if(o.isMesh)o.material=std({color:0x17191c,roughness:.45,metalness:.55});});}
   av.children.slice().forEach(ch=>{if(ch!==holder&&ch!==gear&&ch!==av.userData.upper&&ch!==av.userData.blob&&!ch.userData.keepVisible)ch.visible=false;});
   if(av.userData.upper)av.userData.upper.children.slice().forEach(ch=>{if(ch!==gun&&ch!==av.userData.grip)ch.visible=false;});
    if(av.userData.grip)av.userData.grip.visible=false;

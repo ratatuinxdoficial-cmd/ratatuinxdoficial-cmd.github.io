@@ -2794,8 +2794,93 @@ function loadModel(kind){
  if(!modelCache[kind])modelCache[kind]=import('./models/'+kind+'.js').then(m=>{
   const bin=atob(m.default),buf=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
-  return new Promise((res,rej)=>gltfLoader.parse(buf.buffer,'',g=>res(g.scene),rej));});
+  return new Promise((res,rej)=>gltfLoader.parse(buf.buffer,'',g=>{poseShooting(g.scene,kind);res(g.scene);},rej));});
  return modelCache[kind];}
+
+/* v53: posicion de disparar (Leon). Los modelos CC0 no traen esqueleto:
+   deformacion tipo skinning por CPU una sola vez al cargar. Cada vertice del
+   brazo se desplaza segun su cercania a la linea hombro-codo-muneca original
+   hacia la linea objetivo con las manos en empunadura y guardamanos del
+   rifle. La figura/textura v51 no cambia; solo suben los brazos. */
+function poseShooting(scene,kind){
+ const V=a=>new THREE.Vector3(a[0],a[1],a[2]);
+ const arms=(kind==='police'?[
+  {o:[[.24,.54,0],[.42,.38,.03],[.10,.42,.30]],t:[[.24,.54,0],[.40,.36,.05],[.13,.36,.28]]},
+  {o:[[-.24,.54,0],[-.42,.38,.03],[-.06,.44,.34]],t:[[-.24,.54,0],[-.38,.34,.10],[-.02,.40,.42]]}
+ ]:[
+  {o:[[.235,.52,0],[.355,.20,.01],[.39,-.06,.03]],t:[[.235,.52,0],[.36,.22,.04],[.06,.34,.26]]},
+  {o:[[-.235,.52,0],[-.355,.20,.01],[-.39,-.06,.03]],t:[[-.235,.52,0],[-.34,.26,.20],[-.02,.38,.40]]}
+ ]).map(a=>({o:a.o.map(V),t:a.t.map(V)}));
+ const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+ const tmp=new THREE.Vector3(),cp=new THREE.Vector3();
+ function segClosest(p,a,b){const ab=tmp.copy(b).sub(a);const t=Math.min(1.6,Math.max(0,p.clone().sub(a).dot(ab)/ab.lengthSq()));
+  cp.copy(a).addScaledVector(ab,t);return{t,d:cp.distanceTo(p),point:cp.clone()};}
+ scene.traverse(o=>{if(!o.isMesh)return;
+  const pos=o.geometry.attributes.position,v=new THREE.Vector3();
+  const off=new Float32Array(pos.count*3);
+  /* rotacion rigida por segmento (hombro y codo): el brazo conserva su
+     forma y textura, solo cambia la pose a encarar el rifle */
+  const armQ=arms.map(a=>{
+   const q=(o1,o2,t1,t2)=>new THREE.Quaternion().setFromUnitVectors(
+    o2.clone().sub(o1).normalize(),t2.clone().sub(t1).normalize());
+   return{q1:q(a.o[0],a.o[1],a.t[0],a.t[1]),q2:q(a.o[1],a.o[2],a.t[1],a.t[2])};});
+  for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i);
+   if(Math.abs(v.x)<.14||v.y>.64||v.y<-.32)continue;
+   const side=v.x>0?0:1,arm=arms[side];
+   const s1=segClosest(v,arm.o[0],arm.o[1]),s2=segClosest(v,arm.o[1],arm.o[2]);
+   const use=s1.d<s2.d?{...s1,seg:0}:{...s2,seg:1};
+   let w=ss(.15,.23,Math.abs(v.x))*(1-ss(.10,.19,use.d))*(1-ss(.57,.64,v.y));
+   if(w<=0)continue;
+   const frac=use.seg===0?use.t*.5:.5+Math.min(use.t,1.25)*.5;
+   const p1=v.clone().sub(arm.o[0]).applyQuaternion(armQ[side].q1).add(arm.t[0]);
+   const p2=v.clone().sub(arm.o[1]).applyQuaternion(armQ[side].q2).add(arm.t[1]);
+   const posed=p1.lerp(p2,ss(.32,.68,frac));
+   const d=posed.sub(v).multiplyScalar(w);
+   off[i*3]=d.x;off[i*3+1]=d.y;off[i*3+2]=d.z;}
+  /* difusion laplaciana del desplazamiento sobre la malla: el doblado se
+     reparte entre triangulos vecinos, sin picos ni cuchillas */
+  const idx=o.geometry.index?o.geometry.index.array:null;
+  if(idx){const adj=Array.from({length:pos.count},()=>[]);
+   for(let f=0;f<idx.length;f+=3)for(let e=0;e<3;e++){
+    const a=idx[f+e],b=idx[f+(e+1)%3];adj[a].push(b);adj[b].push(a);}
+   let cur=off;
+   for(let it=0;it<10;it++){const nxt=new Float32Array(cur);
+    for(let i=0;i<pos.count;i++){const nb=adj[i];if(!nb.length)continue;
+     let x=0,y=0,z=0;for(const j of nb){x+=cur[j*3];y+=cur[j*3+1];z+=cur[j*3+2];}
+     const k=.42/nb.length;
+     nxt[i*3]+= (x*k-cur[i*3]*.42);nxt[i*3+1]+=(y*k-cur[i*3+1]*.42);nxt[i*3+2]+=(z*k-cur[i*3+2]*.42);}
+    cur=nxt;}
+   off.set(cur);}
+  for(let i=0;i<pos.count;i++)pos.setXYZ(i,pos.getX(i)+off[i*3],pos.getY(i)+off[i*3+1],pos.getZ(i)+off[i*3+2]);
+  pos.needsUpdate=true;o.geometry.computeVertexNormals();o.geometry.computeBoundingSphere();});
+}
+/* v53: rifle visible en las manos (empunadura mano derecha, guardamanos izquierda) */
+function makeHeldRifle(){
+ const g=new THREE.Group();
+ const body=std({color:0x191b1e,roughness:.42,metalness:.6});
+ const dark=std({color:0x101214,roughness:.55,metalness:.45});
+ const gripM=std({color:0x23211d,roughness:.8,metalness:.05});
+ const bx=(w,h,d,m,x,y,z,rx)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+  q.position.set(x,y,z);q.rotation.x=rx||0;q.castShadow=true;g.add(q);return q;};
+ const cy=(r,len,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,18),m);
+  q.position.set(x,y,z);q.rotation.x=Math.PI/2;q.castShadow=true;g.add(q);return q;};
+ bx(.065,.105,.40,body,0,0,.02);                 /* cajon de mecanismos */
+ bx(.055,.07,.30,dark,0,.015,.36);               /* guardamanos */
+ for(let i=0;i<5;i++)bx(.062,.02,.035,dark,0,-.045,.24+i*.065);
+ cy(.015,.34,body,0,.02,.66);                    /* canon */
+ cy(.024,.075,dark,0,.02,.86);                   /* bocacha */
+ bx(.055,.12,.26,gripM,0,-.025,-.30,.06);        /* culata al hombro */
+ bx(.045,.13,.055,gripM,0,-.105,-.06,.38);       /* empunadura (mano derecha) */
+ bx(.04,.17,.075,dark,0,-.145,.10,.28);          /* cargador curvo */
+ bx(.04,.13,.07,dark,0,-.20,.145,.45);
+ bx(.05,.025,.34,dark,0,.075,.10);               /* rail */
+ bx(.045,.075,.09,body,0,.115,-.02);             /* punto rojo */
+ const lens=new THREE.Mesh(new THREE.CircleGeometry(.021,20),
+  new THREE.MeshStandardMaterial({color:0x330000,emissive:0xff2211,emissiveIntensity:.7}));
+ lens.position.set(0,.12,-.068);lens.rotation.y=Math.PI;g.add(lens);
+ bx(.018,.05,.018,dark,0,.085,.52);              /* mira delantera */
+ g.position.set(.07,1.30,.28);g.rotation.y=-.02;g.scale.setScalar(.92);
+ return g;}
 function attachRealModel(av,kind,variant){
  loadModel(kind).then(src=>{
   const model=src.clone(true);
@@ -2886,12 +2971,13 @@ function attachRealModel(av,kind,variant){
          q.x*=breath;q.z*=breath;
          q.x+=(0.018*sin(uPhase-0.5)*uAmp+0.010*sin(uTime*0.43)*(1.0-uAmp))*torso;
          transformed=mix(transformed,q,max(legMask,torso));}`);};
-     o.material.customProgramCacheKey=()=>'mobile-avatar-v52-'+kind+'-'+(variant|0);}}});
+     o.material.customProgramCacheKey=()=>'mobile-avatar-v53-'+kind+'-'+(variant|0);}}});
   const holder=new THREE.Group();holder.scale.set(1,1,1);holder.add(model);av.add(holder);av.scale.set(1,1.01,1);
   av.userData.glb=holder;
   /* equipo v47 por codigo sobre el modelo: radio con antena en el hombro,
      gafas sobre el casco / boina / cinta, funda en el muslo */
   const gear=new THREE.Group();av.add(gear);av.userData.gear=gear;
+  const rifle=makeHeldRifle();gear.add(rifle);av.userData.rifle=rifle;
   /* oculta el muneco procedural, deja solo el rifle entre las manos */
   const gun=av.userData.gun;
   if(gun){gun.visible=false;gun.scale.setScalar(.55);gun.position.set(.06,.34,.30);gun.children.forEach(c=>{if(c.isGroup)c.visible=false;});gun.rotation.set(-.02,-.06,0);
@@ -2899,7 +2985,7 @@ function attachRealModel(av,kind,variant){
   av.children.slice().forEach(ch=>{if(ch!==holder&&ch!==gear&&ch!==av.userData.upper&&ch!==av.userData.blob&&!ch.userData.keepVisible)ch.visible=false;});
   if(av.userData.upper)av.userData.upper.children.slice().forEach(ch=>{if(ch!==gun&&ch!==av.userData.grip)ch.visible=false;});
    if(av.userData.grip)av.userData.grip.visible=false;
- }).catch(()=>{});}
+ }).catch(e=>console.error('modelo',kind,e));}
 attachRealModel(rival,'rival',0);attachRealModel(policePreview,'police',0);
 /* Animación procedural estilo Counter-Strike: zancada, balanceo, inclinación,
    agachado con rodillas flexionadas, salto/caída y arma siempre encarada. */
@@ -2997,6 +3083,7 @@ function animateAvatar(av,dt,speed,strafe,crouching,airborne,aimPitch,running){
   u.glb.rotation.y=.085*amp*Math.sin(u.phase-.30)+weightShift*.020;
   u.glb.scale.set(1+land*.018+breath*.004,1-cr*.035-land*.030,1+land*.018+breath*.004);
   if(u.gear){u.gear.position.copy(u.glb.position);u.gear.rotation.copy(u.glb.rotation);}
+  if(u.rifle)u.rifle.rotation.x=clamp(-(aimPitch||0),-.55,.55)*.8+u.flinch*.2;
   if(u.legU){u.legU.uPhase.value=u.phase;u.legU.uAmp.value=amp;
    u.legU.uCrouch.value=cr;u.legU.uAir.value=air;u.legU.uLean.value=u.lean;
    u.legU.uTurn.value=clamp(u.turn,-2,2);u.legU.uLand.value=land;
